@@ -1,0 +1,58 @@
+package Domain;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class GameObject {
+
+    private String name;
+    private String type;
+    private int x;
+    private int y;
+    private List<Action> actions;
+
+    public GameObject() {
+        this.actions = new ArrayList<>();
+    }
+
+    // From Diagram 7 (Display): returns list of available interactions/actions
+    public List<Action> getInteractions() {
+        return actions;
+    }
+
+    public void addAction(Action action) {
+        actions.add(action);
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public int getX() {
+        return x;
+    }
+
+    public void setX(int x) {
+        this.x = x;
+    }
+
+    public int getY() {
+        return y;
+    }
+
+    public void setY(int y) {
+        this.y = y;
+    }
+}
