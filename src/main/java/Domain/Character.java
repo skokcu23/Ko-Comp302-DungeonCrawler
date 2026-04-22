@@ -1,24 +1,108 @@
 package Domain;
 
+import Technical.GameConfig;
+
 public class Character {
 
     private int id;
     private Stats stats;
-    private int x;
-    private int y;
 
-    public Character() {
+    private double x;
+    private double y;
+
+    private double Vx;
+    private double Vy;
+
+    private double speed;
+
+    public enum Direction {
+        UP, DOWN, LEFT, RIGHT
     }
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    private Direction facing;
 
-    public Stats getStats() { return stats; }
-    public void setStats(Stats stats) { this.stats = stats; }
+    public Character() {
+        this.speed = GameConfig.ENEMY_SPEED; // default, Hero overrides
+        this.facing = Direction.DOWN;
+    }
 
-    public int getX() { return x; }
-    public void setX(int x) { this.x = x; }
+    public void placeAtTile(int tileX, int tileY) {
+        this.x = tileX * GameConfig.TILE_SIZE + GameConfig.TILE_SIZE / 2.0;
+        this.y = tileY * GameConfig.TILE_SIZE + GameConfig.TILE_SIZE / 2.0;
+    }
 
-    public int getY() { return y; }
-    public void setY(int y) { this.y = y; }
+    public int getTileX() {
+        return (int) (x / GameConfig.TILE_SIZE);
+    }
+
+    public int getTileY() {
+        return (int) (y / GameConfig.TILE_SIZE);
+    }
+
+    // === Getters and Setters ===
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public Stats getStats() {
+        return stats;
+    }
+
+    public void setStats(Stats stats) {
+        this.stats = stats;
+    }
+
+    // CHANGED: x and y are now double (pixels)
+    public double getX() {
+        return x;
+    }
+
+    public void setX(double x) {
+        this.x = x;
+    }
+
+    public double getY() {
+        return y;
+    }
+
+    public void setY(double y) {
+        this.y = y;
+    }
+
+    public double getSpeed() {
+        return speed;
+    }
+
+    public void setSpeed(double speed) {
+        this.speed = speed;
+    }
+
+    public double getVx() {
+        return Vx;
+    }
+
+    public void setVx(double Vx) {
+        this.Vx = Vx;
+    }
+
+    public double getVy() {
+        return Vy;
+    }
+
+    public void setVy(double Vy) {
+        this.Vy = Vy;
+    }
+
+    public Direction getFacing() {
+        return facing;
+    }
+
+    public void setFacing(Direction facing) {
+        this.facing = facing;
+    }
 }

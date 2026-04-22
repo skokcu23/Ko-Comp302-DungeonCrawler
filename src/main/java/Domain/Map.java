@@ -9,7 +9,7 @@ public class Map {
 
     private int width;
     private int height;
-    private Tile[][] grid;
+    private GameObject[][] grid; // items, chests, storage on the grid
 
     public Map() {
         this.width = GameConfig.MAP_DEFAULT_WIDTH;
@@ -21,65 +21,23 @@ public class Map {
         this.height = height;
     }
 
-    // From Diagram 1 (Design Map): fills the entire grid with empty Tile objects
     public void initializeEmptyMap() {
-        grid = new Tile[width][height];
+        grid = new GameObject[width][height];
         for (int x = 0; x < width; x++) {
             for (int y = 0; y < height; y++) {
-                grid[x][y] = new Tile(x, y);
+                grid[x][y] = null;
             }
         }
     }
 
     // From Diagram 1 (Design Map): places a created object on its (x, y) tile
     public void addObject(GameObject createdObject) {
-        int x = createdObject.getX();
-        int y = createdObject.getY();
+        int x = createdObject.getTileX();
+        int y = createdObject.getTileY();
 
         if (isWithinBounds(x, y)) {
-            grid[x][y].setOccupant(createdObject);
+            grid[x][y] = createdObject;
         }
-    }
-
-    // From Diagram 4 (Randomly Place Items): returns all tiles that have no
-    // occupant
-    public List<Tile> getEmptyTiles() {
-        List<Tile> emptyTiles = new ArrayList<>();
-        for (int x = 0; x < width; x++) {
-            for (int y = 0; y < height; y++) {
-                if (grid[x][y].isEmpty()) {
-                    emptyTiles.add(grid[x][y]);
-                }
-            }
-        }
-        return emptyTiles;
-    }
-
-    // From Diagram 6 (Move Hero): changes position of a character on the map
-    // Validates the target position is within bounds and not occupied by a blocking
-    // object
-    // Then updates the character's coordinates
-    public void changePosition(Character character, int x, int y) {
-        if (!isWithinBounds(x, y)) {
-            return;
-        }
-
-        Tile targetTile = grid[x][y];
-
-        // Check if the tile is occupied by a large/blocking object (wall, column,
-        // crate, chest)
-        if (!targetTile.isEmpty()) {
-            GameObject occupant = targetTile.getOccupant();
-            String type = occupant.getType();
-            // Static objects block movement
-            if (occupant instanceof Obstacle || occupant instanceof Chest || occupant instanceof Storage) {
-                return;
-            }
-            // Items on the ground do NOT block movement (hero can stand on same tile)
-        }
-
-        character.setX(x);
-        character.setY(y);
     }
 
     // From Diagram 7 (Display): returns the type of object at given coordinates
@@ -87,11 +45,11 @@ public class Map {
         if (!isWithinBounds(x, y)) {
             return null;
         }
-        Tile tile = grid[x][y];
-        if (tile.isEmpty()) {
+        GameObject obj = grid[x][y];
+        if (obj == null) {
             return null;
         }
-        return tile.getOccupant().getType();
+        return obj.getType();
     }
 
     // Helper: returns the GameObject at (x, y), or null if tile is empty or out of
@@ -102,18 +60,18 @@ public class Map {
         if (!isWithinBounds(x, y)) {
             return null;
         }
-        Tile tile = grid[x][y];
-        if (tile.isEmpty()) {
+        GameObject obj = grid[x][y];
+        if (obj == null) {
             return null;
         }
-        return tile.getOccupant();
+        return obj;
     }
 
     // Helper: removes the object from the tile at (x, y)
     // Used after taking an item from the ground (Diagram 8)
     public void removeObject(int x, int y) {
         if (isWithinBounds(x, y)) {
-            grid[x][y].setOccupant(null);
+            grid[x][y] = null;
         }
     }
 
@@ -121,18 +79,16 @@ public class Map {
     // the grid
     public void placeItems(List<GameObject> itemlist) {
         for (GameObject item : itemlist) {
-            int x = item.getX();
-            int y = item.getY();
+            int x = item.getTileX();
+            int y = item.getTileY();
             if (isWithinBounds(x, y)) {
-                grid[x][y].setOccupant(item);
+                grid[x][y] = item;
             }
         }
     }
 
-    // From Diagram 5 (Start GamePlay): places characters at random empty tiles on
-    // the map
-    public List<Character> placeCharacter(List<Character> characters) {
-        List<Tile> emptyTiles = getEmptyTiles();
+    public void placeCharacter(List<Character> characters) {
+        List<int[]> emptyTiles = getEmptyTiles();
         java.util.Random random = new java.util.Random();
 
         for (Character character : characters) {
@@ -140,12 +96,9 @@ public class Map {
                 break;
             }
             int index = random.nextInt(emptyTiles.size());
-            Tile chosenTile = emptyTiles.remove(index);
-            character.setX(chosenTile.getX());
-            character.setY(chosenTile.getY());
+            int[] chosenTile = emptyTiles.remove(index);
+            character.placeAtTile(chosenTile[0], chosenTile[1]);
         }
-
-        return characters;
     }
 
     // Helper: checks if coordinates are within map boundaries
@@ -154,12 +107,6 @@ public class Map {
     }
 
     // Helper: returns the tile at (x, y), or null if out of bounds
-    public Tile getTile(int x, int y) {
-        if (isWithinBounds(x, y)) {
-            return grid[x][y];
-        }
-        return null;
-    }
 
     public int getWidth() {
         return width;
@@ -169,7 +116,45 @@ public class Map {
         return height;
     }
 
-    public Tile[][] getGrid() {
+    public GameObject[][] getGrid() {
         return grid;
+    }
+
+    // In Map.java:
+    public List<int[]> getEmptyTiles() {
+        List<int[]> emptyTiles = new ArrayList<>();
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                if (grid[x][y] == null) {
+                    emptyTiles.add(new int[] { x, y });
+                }
+            }
+        }
+        return emptyTiles;
+    }
+
+    public boolean isWalkable(int x, int y) {
+        if (!isWithinBounds(x, y))
+            return false;
+        if (grid[x][y] instanceof Obstacle)
+            return false;
+        if (grid[x][y] instanceof Chest)
+            return false;
+        return true;
+    }
+
+    // NEW: convert pixel coordinate to tile coordinate
+    public static int pixelToTile(double pixel) {
+        return (int) (pixel / GameConfig.TILE_SIZE);
+    }
+
+    // NEW: get the center pixel position of a tile
+    public static double tileToPixelCenter(int tile) {
+        return tile * GameConfig.TILE_SIZE + GameConfig.TILE_SIZE / 2.0;
+    }
+
+    // NEW: get the top-left pixel position of a tile
+    public static int tileToPixel(int tile) {
+        return tile * GameConfig.TILE_SIZE;
     }
 }

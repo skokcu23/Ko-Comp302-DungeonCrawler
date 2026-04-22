@@ -1,6 +1,9 @@
 package Controller;
 
+import java.awt.event.KeyEvent;
+import java.util.Set;
 import java.util.List;
+import java.util.Set;
 
 import Domain.Action;
 import Domain.CharacterFactory;
@@ -66,9 +69,9 @@ public class PlayManager {
 
         this.currentMap = persistenceManager.loadMap(String.valueOf(mapID));
 
-        List<Character> placedCharacters = currentMap.placeCharacter(characters);
+        currentMap.placeCharacter(characters);
 
-        for (Character character : placedCharacters) {
+        for (Character character : characters) {
             if (character instanceof Hero) {
                 this.hero = (Hero) character;
                 break;
@@ -88,54 +91,46 @@ public class PlayManager {
     }
 
     // ========================
-    // Diagram 6 — Move Hero
+    // Diagram 6 — Move Hero (REWRITTEN for free movement)
     // ========================
 
-    // Called when the player presses an arrow key
-    // Computes the target (x, y) based on current hero position and direction
-    // Delegates movement to MovementManager.move which calls Map.changePosition
-    public void moveHero(String direction) {
-        int targetX = hero.getX();
-        int targetY = hero.getY();
+    // NEW: main game update, called every frame
+    public void moveHero(double deltaTime) {
+        if (hero == null || currentMap == null)
+            return;
 
-        switch (direction) {
-            case GameConfig.DIRECTION_NORTH:
-                targetY -= 1;
-                break;
-            case GameConfig.DIRECTION_SOUTH:
-                targetY += 1;
-                break;
-            case GameConfig.DIRECTION_EAST:
-                targetX += 1;
-                break;
-            case GameConfig.DIRECTION_WEST:
-                targetX -= 1;
-                break;
-        }
+        // Move hero
+        movementManager.moveChar(hero, deltaTime);
 
-        movementManager.move(hero, targetX, targetY);
     }
-
     // ========================
-    // Diagram 7 — Display
+    // Diagram 7 — Display (CHANGED: pixel input → tile lookup)
     // ========================
 
-    // Called when the player clicks on a tile at (x, y)
-    // 1. Gets the object type from the map via getType(x, y)
-    // 2. Retrieves the actual GameObject from the map via getObject(x, y)
-    // 3. Calls getInteractions() on the object to get the list of available actions
-    // 4. Stores the object as selectedObject for subsequent action calls (open,
-    // eat, take)
-    // Returns the action list so the UI can display it
-    public List<Action> clickObject(int x, int y) {
-        String objectType = currentMap.getType(x, y);
+    // CHANGED: x, y are now pixel coordinates from mouse click
+    // Converts to tile coordinates, then checks interaction range
+    public List<Action> clickObject(int mouseX, int mouseY) {
+        int tileX = Map.pixelToTile(mouseX);
+        int tileY = Map.pixelToTile(mouseY);
+
+        String objectType = currentMap.getType(tileX, tileY);
 
         if (objectType == null) {
             this.selectedObject = null;
             return null;
         }
 
-        GameObject object = currentMap.getObject(x, y);
+        // NEW: check if hero is close enough to interact
+        if (hero != null) {
+            double objPixelX = Map.tileToPixelCenter(tileX);
+            double objPixelY = Map.tileToPixelCenter(tileY);
+            if (objPixelX > GameConfig.INTERACTION_RANGE || objPixelY > GameConfig.INTERACTION_RANGE) {
+                this.selectedObject = null;
+                return null; // too far away
+            }
+        }
+
+        GameObject object = currentMap.getObject(tileX, tileY);
         this.selectedObject = object;
 
         List<Action> actionList = object.getInteractions();
@@ -143,17 +138,14 @@ public class PlayManager {
     }
 
     // ========================
-    // Diagram 8 — Pick an Item
+    // Diagram 8 — Pick an Item (CHANGED: pixel input)
     // ========================
 
-    // CHANGED: parameter from (Item item) to (int x, int y)
-    // Called when the player chooses the TAKE action on an object
-    // 1. Gets the object at (x, y) from the map
-    // 2. Checks that it is an Item
-    // 3. Calls hero.placeInventory(item) to add it to inventory
-    // 4. If successful, removes the item from the map
-    public void takeItem(int x, int y) {
-        GameObject object = currentMap.getObject(x, y);
+    public void takeItem(int mouseX, int mouseY) {
+        int tileX = Map.pixelToTile(mouseX);
+        int tileY = Map.pixelToTile(mouseY);
+
+        GameObject object = currentMap.getObject(tileX, tileY);
 
         if (object == null || !(object instanceof Item)) {
             return;
@@ -163,7 +155,7 @@ public class PlayManager {
         boolean success = hero.placeInventory(item);
 
         if (success) {
-            currentMap.removeObject(x, y);
+            currentMap.removeObject(tileX, tileY);
         }
     }
 

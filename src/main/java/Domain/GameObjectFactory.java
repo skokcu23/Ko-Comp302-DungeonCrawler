@@ -102,8 +102,8 @@ public class GameObjectFactory {
 
             GameObject obj = createObject(type);
             obj.setName(name);
-            obj.setX(x);
-            obj.setY(y);
+            obj.setTileX(x);
+            obj.setTileY(y);
             itemlist.add(obj);
 
             searchFrom = blockEnd;

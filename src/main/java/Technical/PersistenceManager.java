@@ -9,7 +9,6 @@ import java.util.List;
 import Domain.GameObject;
 import Domain.GameObjectFactory;
 import Domain.Map;
-import Domain.Tile;
 
 public class PersistenceManager {
 
@@ -19,11 +18,6 @@ public class PersistenceManager {
         this.gameObjectFactory = gameObjectFactory;
     }
 
-    // From Diagram 2 (Save Map): serializes the map into JSON and writes it to a
-    // file
-    // Iterates through the map grid, collects all non-empty tiles and their
-    // objects,
-    // then builds a JSON string and delegates to writeJson
     public void saveMap(Map map) {
         StringBuilder json = new StringBuilder();
         json.append("{\n");
@@ -32,20 +26,22 @@ public class PersistenceManager {
         json.append("  \"objects\": [\n");
 
         boolean first = true;
-        Tile[][] grid = map.getGrid();
-        for (int x = 0; x < map.getWidth(); x++) {
-            for (int y = 0; y < map.getHeight(); y++) {
-                Tile tile = grid[x][y];
-                if (!tile.isEmpty()) {
-                    GameObject obj = tile.getOccupant();
+        GameObject[][] grid = map.getGrid();
+
+        for (int x = 0; x < GameConfig.MAP_DEFAULT_WIDTH; x++) {
+            for (int y = 0; y < GameConfig.MAP_DEFAULT_HEIGHT; y++) {
+                // Since the grid now holds GameObject directly, we check for null
+                GameObject obj = grid[x][y];
+
+                if (obj != null) {
                     if (!first) {
                         json.append(",\n");
                     }
                     json.append("    {");
                     json.append("\"name\": \"").append(obj.getName()).append("\", ");
                     json.append("\"type\": \"").append(obj.getType()).append("\", ");
-                    json.append("\"x\": ").append(obj.getX()).append(", ");
-                    json.append("\"y\": ").append(obj.getY());
+                    json.append("\"x\": ").append(obj.getTileX()).append(", ");
+                    json.append("\"y\": ").append(obj.getTileY());
                     json.append("}");
                     first = false;
                 }

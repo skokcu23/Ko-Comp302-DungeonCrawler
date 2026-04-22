@@ -1,11 +1,14 @@
 package Domain;
 
+import Technical.GameConfig;
+
 public class Hero extends Character {
 
     private Inventory inventory;
 
     public Hero() {
         this.inventory = new Inventory();
+        this.setSpeed(GameConfig.HERO_SPEED); // ADD THIS LINE
     }
 
     // From Diagram 8 (Pick an Item): attempts to place an item into the hero's

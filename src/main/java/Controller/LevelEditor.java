@@ -5,7 +5,6 @@ import java.util.List;
 import Domain.GameObject;
 import Domain.GameObjectFactory;
 import Domain.Map;
-import Domain.Tile;
 import Technical.PersistenceManager;
 
 public class LevelEditor {
@@ -23,19 +22,19 @@ public class LevelEditor {
     // 1. Uses factory to create a Map (composite property of LevelEditor)
     // 2. Calls initializeEmptyMap() on the map to fill grid with empty Tile objects
     public void startDesign() {
-        currentMap = gameObjectFactory.createMap();
+        currentMap = new Map();
         currentMap.initializeEmptyMap();
     }
 
-    // From Diagram 1 (Design Map): called by anonymous to place an object on the
-    // map
-    // 1. Calls factory's createObject to get a new GameObject of the given type
-    // 2. Sets the object's position to (x, y)
-    // 3. Calls map's addObject to place it on the grid
-    public void placeObject(String type, int x, int y) {
+    // REPLACE the existing placeObject method:
+    public void placeObject(String type, int mouseX, int mouseY) {
+        // Convert pixel click to tile coordinates
+        int tileX = Map.pixelToTile(mouseX);
+        int tileY = Map.pixelToTile(mouseY);
+
         GameObject createdObject = gameObjectFactory.createObject(type);
-        createdObject.setX(x);
-        createdObject.setY(y);
+        createdObject.setTileX(tileX);
+        createdObject.setTileY(tileY);
         currentMap.addObject(createdObject);
     }
 
@@ -52,19 +51,16 @@ public class LevelEditor {
     // 3. For each created item, picks a random empty tile, assigns its coordinates,
     // and calls map.addObject to place it on the grid
     public void randomlyPlaceItems(int itemCount) {
-        List<Tile> emptyTiles = currentMap.getEmptyTiles();
+        List<int[]> emptyTiles = currentMap.getEmptyTiles();
         List<GameObject> createdItemsList = gameObjectFactory.createRandomItem(itemCount);
-
-        java.util.Random random = new java.util.Random();
 
         for (GameObject item : createdItemsList) {
             if (emptyTiles.isEmpty()) {
                 break;
             }
-            int index = random.nextInt(emptyTiles.size());
-            Tile chosenTile = emptyTiles.remove(index);
-            item.setX(chosenTile.getX());
-            item.setY(chosenTile.getY());
+            int[] chosenTile = emptyTiles.removeFirst();
+            item.setTileX(chosenTile[0]);
+            item.setTileY(chosenTile[1]);
             currentMap.addObject(item);
         }
     }

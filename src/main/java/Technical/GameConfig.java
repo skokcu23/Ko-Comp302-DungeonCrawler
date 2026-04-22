@@ -82,4 +82,35 @@ public final class GameConfig {
     public static final String[] ITEM_TYPES = {
         "potion", "key", "gem", "sword", "armor", "ring", "scroll", "bow", "food"
     };
+    // ========================
+    // Tile & Rendering Settings (NEW)
+    // ========================
+    public static final int TILE_SIZE = 32; // pixels per tile
+    public static final int MAP_PIXEL_WIDTH = MAP_DEFAULT_WIDTH * TILE_SIZE; // 1024
+    public static final int MAP_PIXEL_HEIGHT = MAP_DEFAULT_HEIGHT * TILE_SIZE; // 1024
+
+    // ========================
+    // Character Movement (NEW)
+    // ========================
+    public static final double HERO_SPEED = 180.0; // pixels per second
+    public static final double ENEMY_SPEED = 100.0; // pixels per second
+    public static final double DIAGONAL_FACTOR = 0.7071; // 1/sqrt(2)
+
+    // ========================
+    // Character Hitbox (NEW)
+    // ========================
+    public static final int HITBOX_WIDTH = 24; // slightly smaller than tile
+    public static final int HITBOX_HEIGHT = 28;
+    public static final int HITBOX_OFFSET_X = -12; // centered on character position
+    public static final int HITBOX_OFFSET_Y = -14;
+
+    // ========================
+    // Interaction (NEW)
+    // ========================
+    public static final double INTERACTION_RANGE = 64.0; // pixels, ~2 tiles
+    // ========================
+    // Game Loop (NEW)
+    // ========================
+    public static final int TARGET_FPS = 60;
+    public static final int FRAME_DELAY_MS = 1000 / TARGET_FPS; // ~16ms
 }
