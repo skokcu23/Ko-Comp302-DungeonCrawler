@@ -34,6 +34,7 @@ public class GameObjectFactory {
                 object = new Chest();
                 object.setName(type);
                 object.setType(type);
+                object.addAction("Open Chest");
                 break;
 
             case "crate":

@@ -1,7 +1,8 @@
 package Controller;
 
 import java.util.List;
-
+import java.awt.event.KeyEvent;
+import java.util.Set;
 import Domain.Action;
 import Domain.CharacterFactory;
 import Domain.Chest;
@@ -24,8 +25,6 @@ public class PlayManager {
     private GameObjectFactory gameObjectFactory;
     private MovementManager movementManager;
 
-    // The currently selected/clicked object — set by clickObject, used by
-    // clickOpen, clickEat
     private GameObject selectedObject;
 
     public PlayManager() {
@@ -35,37 +34,15 @@ public class PlayManager {
         this.movementManager = new MovementManager();
     }
 
-    // ========================
-    // Diagram 3 — Load Map
-    // ========================
-
-    // Called by anonymous to load a previously saved map
-    // Delegates to persistenceManager.loadMap which creates, initializes, reads
-    // JSON,
-    // creates objects via factory, and places them on the map
-    // Also updates movementManager's map reference
     public void requestLoad(String mapName) {
         Map loadedMap = persistenceManager.loadMap(mapName);
         this.currentMap = loadedMap;
         this.movementManager.setMap(currentMap);
     }
 
-    // ========================
-    // Diagram 5 — Start GamePlay
-    // ========================
-
-    // Called by anonymous with a mapID
-    // 1. Initializes characters via CharacterFactory (creates Hero with stats)
-    // 2. Loads the specified map using the Load Map sequence
-    // 3. Places characters on the map at random empty positions
-    // 4. Extracts the Hero reference from placed characters
-    // 5. Updates movementManager's map reference
-    // 6. Calls startGamePlay() to begin the game loop
-    public void startGame(int mapID) {
+    public void startGame(String mapName) {
         List<Character> characters = characterFactory.initializeCharacters();
-
-        this.currentMap = persistenceManager.loadMap(String.valueOf(mapID));
-
+        this.currentMap = persistenceManager.loadMap(mapName);
         currentMap.placeCharacter(characters);
 
         for (Character character : characters) {
@@ -77,21 +54,18 @@ public class PlayManager {
 
         this.movementManager.setMap(currentMap);
 
-        startGamePlay();
+        // DEBUG
+        System.out.println("Map loaded. Grid contents:");
+        for (int x = 0; x < currentMap.getWidth(); x++) {
+            for (int y = 0; y < currentMap.getHeight(); y++) {
+                GameObject obj = currentMap.getObject(x, y);
+                if (obj != null) {
+                    System.out.println("  " + obj.getType() + " at (" + x + "," + y + ")");
+                }
+            }
+        }
     }
 
-    // Begins the gameplay loop — sets up game timer, enables input, starts enemy
-    // spawns
-    public void startGamePlay() {
-        // TODO: start game loop (render loop, input handling, enemy spawn timer every
-        // 9s)
-    }
-
-    // ========================
-    // Diagram 6 — Move Hero (REWRITTEN for free movement)
-    // ========================
-
-    // NEW: main game update, called every frame
     public void moveHero(double deltaTime) {
         if (hero == null || currentMap == null)
             return;
@@ -100,12 +74,31 @@ public class PlayManager {
         movementManager.moveChar(hero, deltaTime);
 
     }
-    // ========================
-    // Diagram 7 — Display (CHANGED: pixel input → tile lookup)
-    // ========================
 
-    // CHANGED: x, y are now pixel coordinates from mouse click
-    // Converts to tile coordinates, then checks interaction range
+    public void handleInput(Set<Integer> pressedKeys) {
+        if (hero == null)
+            return;
+
+        double vx = 0, vy = 0;
+
+        if (pressedKeys.contains(KeyEvent.VK_W) || pressedKeys.contains(KeyEvent.VK_UP))
+            vy = -hero.getSpeed();
+        if (pressedKeys.contains(KeyEvent.VK_S) || pressedKeys.contains(KeyEvent.VK_DOWN))
+            vy = hero.getSpeed();
+        if (pressedKeys.contains(KeyEvent.VK_A) || pressedKeys.contains(KeyEvent.VK_LEFT))
+            vx = -hero.getSpeed();
+        if (pressedKeys.contains(KeyEvent.VK_D) || pressedKeys.contains(KeyEvent.VK_RIGHT))
+            vx = hero.getSpeed();
+
+        if (vx != 0 && vy != 0) {
+            vx *= GameConfig.DIAGONAL_FACTOR;
+            vy *= GameConfig.DIAGONAL_FACTOR;
+        }
+
+        hero.setVx(vx);
+        hero.setVy(vy);
+    }
+
     public List<Action> clickObject(int mouseX, int mouseY) {
         int tileX = Map.pixelToTile(mouseX);
         int tileY = Map.pixelToTile(mouseY);
@@ -135,9 +128,19 @@ public class PlayManager {
         return actionList;
     }
 
-    // ========================
-    // Diagram 8 — Pick an Item (CHANGED: pixel input)
-    // ========================
+    public List<Action> clickInventoryItem(int index) {
+        if (hero == null || hero.getInventory() == null) {
+            return null;
+        }
+        Item item = hero.getInventory().getItem(index);
+        if (item == null) {
+            this.selectedObject = null;
+            return null;
+        }
+        this.selectedObject = item;
+
+        return item.getInteractions();
+    }
 
     public void takeItem(int mouseX, int mouseY) {
         int tileX = Map.pixelToTile(mouseX);
@@ -157,14 +160,6 @@ public class PlayManager {
         }
     }
 
-    // ========================
-    // Diagram 9 — Open Container
-    // ========================
-
-    // Called when the player chooses the OPEN action on a selected container
-    // Uses the selectedObject set by clickObject
-    // Calls getItems() on the container (Chest) to retrieve its contents
-    // Returns the item list so the UI can display the container contents
     public List<Item> clickOpen() {
         if (selectedObject == null || !(selectedObject instanceof Chest)) {
             return null;
@@ -175,15 +170,6 @@ public class PlayManager {
         return itemList;
     }
 
-    // ========================
-    // Diagram 10 — Eat Item
-    // ========================
-
-    // Called when the player chooses the EAT action on a selected item
-    // Uses the selectedObject set by clickObject (can also be an inventory item)
-    // 1. Gets the item's stats via getStats()
-    // 2. Pipes those stats to hero.updateStats() to apply the effect
-    // 3. If successful, removes the consumed item from inventory (consumable)
     public void clickEat() {
         if (selectedObject == null || !(selectedObject instanceof Item)) {
             return;

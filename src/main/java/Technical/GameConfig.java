@@ -33,14 +33,6 @@ public final class GameConfig {
     public static final int INVENTORY_MAX_SIZE = 8; // 2 rows x 4 columns
 
     // ========================
-    // Movement Directions
-    // ========================
-    public static final String DIRECTION_NORTH = "north";
-    public static final String DIRECTION_SOUTH = "south";
-    public static final String DIRECTION_EAST = "east";
-    public static final String DIRECTION_WEST = "west";
-
-    // ========================
     // Persistence / Save Files
     // ========================
     public static final String DEFAULT_SAVE_FILE_NAME = "map_save.json";
