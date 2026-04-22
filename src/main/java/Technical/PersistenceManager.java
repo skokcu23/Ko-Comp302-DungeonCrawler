@@ -28,8 +28,8 @@ public class PersistenceManager {
         boolean first = true;
         GameObject[][] grid = map.getGrid();
 
-        for (int x = 0; x < GameConfig.MAP_DEFAULT_WIDTH; x++) {
-            for (int y = 0; y < GameConfig.MAP_DEFAULT_HEIGHT; y++) {
+        for (int x = 0; x < map.getWidth(); x++) {
+            for (int y = 0; y < map.getHeight(); y++) {
                 // Since the grid now holds GameObject directly, we check for null
                 GameObject obj = grid[x][y];
 

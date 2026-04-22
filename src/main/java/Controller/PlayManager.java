@@ -1,9 +1,6 @@
 package Controller;
 
-import java.awt.event.KeyEvent;
-import java.util.Set;
 import java.util.List;
-import java.util.Set;
 
 import Domain.Action;
 import Domain.CharacterFactory;
@@ -122,11 +119,12 @@ public class PlayManager {
 
         // NEW: check if hero is close enough to interact
         if (hero != null) {
-            double objPixelX = Map.tileToPixelCenter(tileX);
-            double objPixelY = Map.tileToPixelCenter(tileY);
-            if (objPixelX > GameConfig.INTERACTION_RANGE || objPixelY > GameConfig.INTERACTION_RANGE) {
+            int dist = Math.max(
+                    Math.abs(hero.getTileX() - tileX),
+                    Math.abs(hero.getTileY() - tileY));
+            if (dist > GameConfig.INTERACTION_TILE_RANGE) {
                 this.selectedObject = null;
-                return null; // too far away
+                return null;
             }
         }
 

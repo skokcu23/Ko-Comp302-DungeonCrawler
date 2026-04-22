@@ -2,7 +2,8 @@ package Technical;
 
 /**
  * Global configuration class that holds all game constants in one place.
- * Any magic number or hardcoded value used across the codebase should be defined here.
+ * Any magic number or hardcoded value used across the codebase should be
+ * defined here.
  */
 public final class GameConfig {
 
@@ -29,7 +30,7 @@ public final class GameConfig {
     // ========================
     // Inventory
     // ========================
-    public static final int INVENTORY_MAX_SIZE = 8;  // 2 rows x 4 columns
+    public static final int INVENTORY_MAX_SIZE = 8; // 2 rows x 4 columns
 
     // ========================
     // Movement Directions
@@ -73,14 +74,14 @@ public final class GameConfig {
     // ========================
     // Container Random Fill
     // ========================
-    public static final int CONTAINER_FILL_THRESHOLD = 8;  // roll 8+ on 1-10 to add item
+    public static final int CONTAINER_FILL_THRESHOLD = 8; // roll 8+ on 1-10 to add item
     public static final int CONTAINER_FILL_MAX_ROLL = 10;
 
     // ========================
     // Random Item Types (used by GameObjectFactory)
     // ========================
     public static final String[] ITEM_TYPES = {
-        "potion", "key", "gem", "sword", "armor", "ring", "scroll", "bow", "food"
+            "potion", "key", "gem", "sword", "armor", "ring", "scroll", "bow", "food"
     };
     // ========================
     // Tile & Rendering Settings (NEW)
@@ -97,18 +98,10 @@ public final class GameConfig {
     public static final double DIAGONAL_FACTOR = 0.7071; // 1/sqrt(2)
 
     // ========================
-    // Character Hitbox (NEW)
-    // ========================
-    public static final int HITBOX_WIDTH = 24; // slightly smaller than tile
-    public static final int HITBOX_HEIGHT = 28;
-    public static final int HITBOX_OFFSET_X = -12; // centered on character position
-    public static final int HITBOX_OFFSET_Y = -14;
-
-    // ========================
     // Interaction (NEW)
     // ========================
-    public static final double INTERACTION_RANGE = 64.0; // pixels, ~2 tiles
-    // ========================
+    public static final int INTERACTION_TILE_RANGE = 1; // pixels, ~2 tiles
+    // =======================
     // Game Loop (NEW)
     // ========================
     public static final int TARGET_FPS = 60;
