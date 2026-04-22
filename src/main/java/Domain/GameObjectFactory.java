@@ -21,6 +21,7 @@ public class GameObjectFactory {
     // The type determines which subclass to instantiate
     public GameObject createObject(String type) {
         GameObject object;
+        List<String> actionList = new ArrayList<>();
 
         switch (type) {
             case "wall":
@@ -30,11 +31,12 @@ public class GameObjectFactory {
                 object.setType(type);
                 break;
 
-            case "chest":
-                object = new Chest();
+            case "chest":        
+                actionList.clear();
+                actionList.add("open");
+                object = new Chest(actionList);
                 object.setName(type);
                 object.setType(type);
-                object.addAction("Open Chest");
                 break;
 
             case "crate":
@@ -44,19 +46,78 @@ public class GameObjectFactory {
                 break;
 
             case "potion":
-            case "key":
-            case "gem":
-            case "sword":
-            case "armor":
-            case "ring":
-            case "scroll":
-            case "bow":
+                actionList.clear();
+                actionList.add("drink");
+                actionList.add("take");
+                object = new Item(actionList);
+                object.setName(type);
+                object.setType(type);
+                break;
             case "food":
-                object = new Item();
+                actionList.clear();
+                actionList.add("eat");
+                actionList.add("take");
+                object = new Item(actionList);
                 object.setName(type);
                 object.setType(type);
                 break;
 
+            case "key":
+                actionList.clear();
+                actionList.add("use");
+                actionList.add("take");
+                object = new Item(actionList);
+                object.setName(type);
+                object.setType(type);
+                break;
+            case "gem":
+                actionList.clear();
+                actionList.add("take");
+                object = new Item(actionList);
+                object.setName(type);
+                object.setType(type);
+                break;
+            case "sword":
+                actionList.clear();
+                actionList.add("equip");
+                actionList.add("take");
+                object = new Item(actionList);
+                object.setName(type);
+                object.setType(type);
+                break;
+            case "armor":
+                actionList.clear();
+                actionList.add("equip");
+                actionList.add("take");
+                object = new Item(actionList);
+                object.setName(type);
+                object.setType(type);
+                break;
+            case "ring":
+                actionList.clear();
+                actionList.add("equip");
+                actionList.add("take");
+                object = new Item(actionList);
+                object.setName(type);
+                object.setType(type);
+                break;
+            case "scroll":
+                actionList.clear();
+                actionList.add("read");
+                actionList.add("take");
+                object = new Item(actionList);
+                object.setName(type);
+                object.setType(type);
+                break;
+            case "bow":
+                actionList.clear();
+                actionList.add("equip");
+                actionList.add("take");
+                object = new Item(actionList);
+                object.setName(type);
+                object.setType(type);
+                break;
+                
             default:
                 object = new GameObject();
                 object.setName(type);

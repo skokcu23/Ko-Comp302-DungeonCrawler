@@ -1,8 +1,17 @@
 package Domain;
 
-public interface Action {
+public class Action {
+    String actionName;
 
-    String getActionName();
+    public Action(String actionName) {
+        this.actionName = actionName;
+    }
 
-    void execute();
+    public String getActionName() {
+        return actionName;
+    }
+
+    public void execute() {
+        // IMPLEMENT
+    }
 }

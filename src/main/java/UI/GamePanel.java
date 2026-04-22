@@ -60,16 +60,16 @@ public class GamePanel extends JPanel implements GameListener, KeyListener, Mous
                     if (obj instanceof Obstacle) {
                         g2.setColor(new Color(60, 60, 60));
                         g2.fillRect(px + m, py + m, s, s);
-                        System.out.println("Obstacle");
+                        //System.out.println("Obstacle");
                     } else if (obj instanceof Chest) {
                         g2.setColor(new Color(180, 130, 50));
                         g2.fillRect(px + m, py + m, s, s);
-                        System.out.println("chest");
+                        //System.out.println("chest");
 
                     } else if (obj instanceof Item) {
                         g2.setColor(new Color(50, 200, 80));
                         g2.fillOval(px + m, py + m, s, s);
-                        System.out.println("Obstacle");
+                        //System.out.println("Obstacle");
 
                     }
                 }

@@ -55,7 +55,7 @@ public class PlayManager {
         this.movementManager.setMap(currentMap);
 
         // DEBUG
-        System.out.println("Map loaded. Grid contents:");
+        /*System.out.println("Map loaded. Grid contents:");
         for (int x = 0; x < currentMap.getWidth(); x++) {
             for (int y = 0; y < currentMap.getHeight(); y++) {
                 GameObject obj = currentMap.getObject(x, y);
@@ -63,7 +63,7 @@ public class PlayManager {
                     System.out.println("  " + obj.getType() + " at (" + x + "," + y + ")");
                 }
             }
-        }
+        }*/
     }
 
     public void moveHero(double deltaTime) {

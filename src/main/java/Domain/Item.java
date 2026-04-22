@@ -1,11 +1,16 @@
 package Domain;
 
+import java.util.List;
+
 public class Item extends GameObject {
 
     private String type;
     private Stats stats;
 
-    public Item() {
+    public Item(List<String> actionList) {
+        for (int i = 0; i < actionList.size(); i++) {
+            this.addAction(new Action(actionList.get(i)));
+        }
     }
 
     // From Diagram 10 (Eat Item): returns the stats of the item
