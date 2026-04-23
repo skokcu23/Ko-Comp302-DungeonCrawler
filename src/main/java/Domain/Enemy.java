@@ -17,4 +17,29 @@ public class Enemy extends Character {
     public void setType(String type) {
         this.type = type; // was: empty body
     }
+    public void updateAI(Hero hero){
+        int dx = Math.abs(this.getTileX()- hero.getTileX());
+        int dy = Math.abs(this.getTileY()- hero.getTileY());
+        int distance = Math.max(dx, dy);
+        if (distance <= GameConfig.KNIGHT_VISION_RANGE) {
+            System.out.println(getType()+"sees the hero!");
+            double moveX = hero.getX() - this.getX();
+            double moveY = hero.getY() - this.getY();
+        }
+        else {
+            System.out.println(getType()+"does not see the hero.");
+            if (this.getVx() == 0 && this.getVy() == 0) {
+            pickRandomDirection();
+        }
+        }
+        
+    }
+    private void pickRandomDirection() {
+    int dir = new java.util.Random().nextInt(4);
+    switch (dir) {
+        case 0 -> { setVx(0);            setVy(-getSpeed()); } // up
+        case 1 -> { setVx(0);            setVy(getSpeed());  } // down
+        case 2 -> { setVx(-getSpeed());  setVy(0);           } // left
+        case 3 -> { setVx(getSpeed());   setVy(0);           } // right
+    }
 }

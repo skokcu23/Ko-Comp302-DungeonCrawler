@@ -84,7 +84,18 @@ public class GamePanel extends JPanel implements GameListener, KeyListener, Mous
             g2.setColor(new Color(50, 120, 220));
             g2.fillOval(drawX, drawY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
         }
-        drawHUD(g2,hero);
+
+        List<Enemy> enemies = currentState.getEnemies();
+        if (enemies != null) {
+            for (Enemy enemy : enemies) {
+                int ex = (int) enemy.getX() - GameConfig.TILE_SIZE / 2;
+                int ey = (int) enemy.getY() - GameConfig.TILE_SIZE / 2;
+                g2.setColor(new Color(200, 50, 50));
+                g2.fillOval(ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+            }
+        }
+
+        drawHUD(g2, hero);
     }
     private void drawHUD(Graphics2D g2, Hero hero) {
     int x = GameConfig.MAP_PIXEL_WIDTH;

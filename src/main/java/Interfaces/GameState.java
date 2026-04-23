@@ -1,16 +1,20 @@
 package Interfaces;
 
+import Domain.Enemy;
 import Domain.Map;
 import Domain.Hero;
+import java.util.List;
 
 public class GameState {
 
     private final Map map;
     private final Hero hero;
+    private final List<Enemy> enemies;
 
-    public GameState(Map map, Hero hero) {
+    public GameState(Map map, Hero hero, List<Enemy> enemies) {
         this.map = map;
         this.hero = hero;
+        this.enemies = enemies;
     }
 
     public Map getMap() {
@@ -19,5 +23,9 @@ public class GameState {
 
     public Hero getHero() {
         return hero;
+    }
+
+    public List<Enemy> getEnemies() {
+        return enemies;
     }
 }

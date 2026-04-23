@@ -1,31 +1,37 @@
 package Controller;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.awt.event.KeyEvent;
 import java.util.Set;
 import Domain.Action;
 import Domain.CharacterFactory;
 import Domain.Chest;
+import Domain.Enemy;
 import Domain.GameObject;
 import Domain.GameObjectFactory;
 import Domain.Hero;
 import Domain.Item;
+import Domain.Knight;
 import Domain.Map;
+import Domain.Sorcerer;
 import Domain.Stats;
 import Domain.Character;
 import Technical.GameConfig;
 import Technical.PersistenceManager;
 
 public class PlayManager {
-
+    
     private Map currentMap;
     private Hero hero;
     private CharacterFactory characterFactory;
     private PersistenceManager persistenceManager;
     private GameObjectFactory gameObjectFactory;
     private MovementManager movementManager;
-
+    
     private GameObject selectedObject;
+    private List<Enemy> enemies = new ArrayList<>();
 
     public PlayManager() {
         this.gameObjectFactory = new GameObjectFactory();
@@ -69,11 +75,17 @@ public class PlayManager {
     public void moveHero(double deltaTime) {
         if (hero == null || currentMap == null)
             return;
-
-        // Move hero
         movementManager.moveChar(hero, deltaTime);
-
     }
+
+    public void updateEnemies(double deltaTime) {
+        for (Enemy enemy : enemies) {
+            enemy.updateAI(hero);
+            movementManager.moveChar(enemy, deltaTime);
+        }
+    }
+    
+
 
     public void handleInput(Set<Integer> pressedKeys) {
         if (hero == null)
@@ -186,6 +198,32 @@ public class PlayManager {
             this.selectedObject = null;
         }
     }
+    public void spawnEnemy() {
+        if (currentMap == null || hero == null) return;
+        if (enemies.size() >= GameConfig.MAX_ENEMIES_ON_FLOOR) return;
+
+        Random rand = new Random();
+        double roll = rand.nextDouble();
+
+        Enemy enemy;
+        if (roll < GameConfig.KNIGHT_SPAWN_CHANCE) {
+            enemy = new Knight();
+            enemy.setType("Knight");
+        } else if (roll < GameConfig.KNIGHT_SPAWN_CHANCE + GameConfig.SORCERER_SPAWN_CHANCE) {
+            enemy = new Sorcerer();
+            enemy.setType("Sorcerer");
+        } else {
+            return;
+        }
+
+        List<int[]> emptyTiles = currentMap.getEmptyTiles();
+        if (emptyTiles.isEmpty()) return;
+
+        int[] tile = emptyTiles.get(rand.nextInt(emptyTiles.size()));
+        enemy.placeAtTile(tile[0], tile[1]);
+        enemies.add(enemy);
+        System.out.println("Spawned " + enemy.getType() + " at tile (" + tile[0] + "," + tile[1] + ")");
+    }   
 
     // ========================
     // Getters
@@ -202,4 +240,7 @@ public class PlayManager {
     public GameObject getSelectedObject() {
         return selectedObject;
     }
+    public List<Enemy> getEnemies() {
+    return enemies;
+}
 }

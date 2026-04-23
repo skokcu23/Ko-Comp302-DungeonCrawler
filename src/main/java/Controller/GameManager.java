@@ -17,7 +17,7 @@ public class GameManager {
     private Timer gameLoop;
     private long lastTime;
     private Set<Integer> pressedKeys;
-
+    private double spawnTimer = 0;
     public GameManager() {
         this.playManager = new PlayManager();
         this.pressedKeys = new HashSet<>();
@@ -55,17 +55,21 @@ public class GameManager {
         double deltaTime = (now - lastTime) / 1_000_000_000.0;
         lastTime = now;
 
-        // 1. Input → velocity
         playManager.handleInput(pressedKeys);
-
-        // 2. Update game state
         playManager.moveHero(deltaTime);
+        playManager.updateEnemies(deltaTime);
 
-        // 3. Build snapshot and notify UI
+        spawnTimer += deltaTime;
+        if (spawnTimer >= GameConfig.ENEMY_SPAWN_INTERVAL_SECONDS) {
+            playManager.spawnEnemy();
+            spawnTimer = 0;
+        }
+
         if (listener != null) {
             GameState state = new GameState(
                     playManager.getCurrentMap(),
-                    playManager.getHero());
+                    playManager.getHero(),
+                    playManager.getEnemies());
             listener.onRepaint(state);
         }
     }
