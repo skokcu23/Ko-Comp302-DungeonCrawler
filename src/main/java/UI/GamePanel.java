@@ -14,12 +14,14 @@ import java.awt.event.*;
 
 public class GamePanel extends JPanel implements GameListener, KeyListener, MouseListener {
 
+    private static final int HUD_WIDTH = 200;
+
     private GameManager gameManager;
     private GameState currentState;
 
     public GamePanel(GameManager gameManager) {
         this.gameManager = gameManager;
-        setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
+        setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
         setFocusable(true);
         addKeyListener(this);
         addMouseListener(this);
@@ -82,7 +84,60 @@ public class GamePanel extends JPanel implements GameListener, KeyListener, Mous
             g2.setColor(new Color(50, 120, 220));
             g2.fillOval(drawX, drawY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
         }
+        drawHUD(g2,hero);
     }
+    private void drawHUD(Graphics2D g2, Hero hero) {
+    int x = GameConfig.MAP_PIXEL_WIDTH;
+    g2.setColor(new Color(30, 30, 30));
+    g2.fillRect(x, 0, HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT);
+
+    if (hero == null)
+        return;
+
+    // Stats Section
+    Stats stats = hero.getStats();
+    g2.setColor(Color.WHITE);
+    g2.setFont(new Font("Monospaced", Font.BOLD, 14));
+    g2.drawString("STATS", x + 10, 25);
+
+    g2.setFont(new Font("Monospaced", Font.PLAIN, 12));
+    g2.setColor(Color.LIGHT_GRAY);
+    g2.drawString("HP:     " + stats.getHp(),     x + 10, 50);
+    g2.drawString("MANA:   " + stats.getMana(),   x + 10, 70);
+    g2.drawString("ENERGY: " + stats.getEnergy(), x + 10, 90);
+    g2.drawString("STR:    " + stats.getStr(),    x + 10, 110);
+    g2.drawString("DEF:    " + stats.getDef(),    x + 10, 130);
+
+    // Inventory
+    g2.setColor(Color.WHITE);
+    g2.setFont(new Font("Monospaced", Font.BOLD, 14));
+    g2.drawString("INVENTORY", x + 10, 165);
+
+    Inventory inv = hero.getInventory();
+    int slotSize = 40;
+    int startX = x + 10;
+    int startY = 175;
+
+    for (int row = 0; row < 2; row++) {
+        for (int col = 0; col < 4; col++) {
+            int idx = row * 4 + col;
+            int sx = startX + col * slotSize;
+            int sy = startY + row * slotSize;
+
+            g2.setColor(new Color(60, 60, 75));
+            g2.fillRect(sx, sy, slotSize - 2, slotSize - 2);
+            g2.setColor(Color.GRAY);
+            g2.drawRect(sx, sy, slotSize - 2, slotSize - 2);
+
+            Item item = inv.getItem(idx);
+            if (item != null) {
+                g2.setColor(new Color(80, 200, 100));
+                g2.fillOval(sx + 8, sy + 8, slotSize - 18, slotSize - 18);
+            }
+        }
+    }
+}
+ 
 
 
     @Override
