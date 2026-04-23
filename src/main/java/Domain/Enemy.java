@@ -22,9 +22,14 @@ public class Enemy extends Character {
         int dy = Math.abs(this.getTileY()- hero.getTileY());
         int distance = Math.max(dx, dy);
         if (distance <= GameConfig.KNIGHT_VISION_RANGE) {
-            System.out.println(getType()+"sees the hero!");
+            System.out.println(getType() + " is CHASING hero (dist=" + distance + ")");
             double moveX = hero.getX() - this.getX();
             double moveY = hero.getY() - this.getY();
+            double length = Math.sqrt(moveX * moveX + moveY * moveY);
+            if (length > 0) {
+                this.setVx((moveX / length) * this.getSpeed());
+                this.setVy((moveY / length) * this.getSpeed());
+            }
         }
         else {
             System.out.println(getType()+"does not see the hero.");
@@ -42,4 +47,4 @@ public class Enemy extends Character {
         case 2 -> { setVx(-getSpeed());  setVy(0);           } // left
         case 3 -> { setVx(getSpeed());   setVy(0);           } // right
     }
-}
+}}

@@ -72,10 +72,24 @@ public class PlayManager {
         }*/
     }
 
+    private static final double ENERGY_DRAIN_PER_SECOND = 2.0;
+    private double energyAccumulator = 0.0;
+
     public void moveHero(double deltaTime) {
         if (hero == null || currentMap == null)
             return;
         movementManager.moveChar(hero, deltaTime);
+
+        boolean moving = hero.getVx() != 0 || hero.getVy() != 0;
+        if (moving) {
+            energyAccumulator += ENERGY_DRAIN_PER_SECOND * deltaTime;
+            int drain = (int) energyAccumulator;
+            if (drain >= 1) {
+                energyAccumulator -= drain;
+                int current = hero.getStats().getEnergy();
+                hero.getStats().setEnergy(Math.max(0, current - drain));
+            }
+        }
     }
 
     public void updateEnemies(double deltaTime) {
