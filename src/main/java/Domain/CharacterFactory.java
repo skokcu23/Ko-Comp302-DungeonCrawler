@@ -9,7 +9,33 @@ import Technical.GameConfig;
 
 public class CharacterFactory {
 
+    private final Random random = new Random();
+
     public CharacterFactory() {
+    }
+
+    public Enemy createEnemy() {
+        double roll = random.nextDouble();
+
+        Enemy enemy;
+        if (roll < GameConfig.KNIGHT_SPAWN_CHANCE) {
+            enemy = new Knight();
+            enemy.setType("Knight");
+            Stats stats = new Stats();
+            stats.setHp(GameConfig.KNIGHT_STARTING_HP);
+            stats.setDef(GameConfig.KNIGHT_DEF);
+            enemy.setStats(stats);
+        } else if (roll < GameConfig.KNIGHT_SPAWN_CHANCE + GameConfig.SORCERER_SPAWN_CHANCE) {
+            enemy = new Sorcerer();
+            enemy.setType("Sorcerer");
+            Stats stats = new Stats();
+            stats.setHp(GameConfig.SORCERER_STARTING_HP);
+            enemy.setStats(stats);
+        } else {
+            return null;
+        }
+
+        return enemy;
     }
 
     // From Diagram 5 (Start GamePlay): creates and returns the list of characters

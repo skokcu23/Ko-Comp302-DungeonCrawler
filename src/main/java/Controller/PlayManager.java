@@ -13,9 +13,7 @@ import Domain.GameObject;
 import Domain.GameObjectFactory;
 import Domain.Hero;
 import Domain.Item;
-import Domain.Knight;
 import Domain.Map;
-import Domain.Sorcerer;
 import Domain.Stats;
 import Domain.Character;
 import Technical.GameConfig;
@@ -218,23 +216,13 @@ public class PlayManager {
         if (currentMap == null || hero == null) return;
         if (enemies.size() >= GameConfig.MAX_ENEMIES_ON_FLOOR) return;
 
-        Random rand = new Random();
-        double roll = rand.nextDouble();
-
-        Enemy enemy;
-        if (roll < GameConfig.KNIGHT_SPAWN_CHANCE) {
-            enemy = new Knight();
-            enemy.setType("Knight");
-        } else if (roll < GameConfig.KNIGHT_SPAWN_CHANCE + GameConfig.SORCERER_SPAWN_CHANCE) {
-            enemy = new Sorcerer();
-            enemy.setType("Sorcerer");
-        } else {
-            return;
-        }
+        Enemy enemy = characterFactory.createEnemy();
+        if (enemy == null) return;
 
         List<int[]> emptyTiles = currentMap.getEmptyTiles();
         if (emptyTiles.isEmpty()) return;
 
+        Random rand = new Random();
         int[] tile = emptyTiles.get(rand.nextInt(emptyTiles.size()));
         enemy.placeAtTile(tile[0], tile[1]);
         enemies.add(enemy);
