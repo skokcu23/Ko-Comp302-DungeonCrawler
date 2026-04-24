@@ -149,21 +149,21 @@ public class PlayManager {
         this.selectedObject = object;
 
         List<Action> actionList = object.getInteractions();
-        return actionList;
-    }
+        List<Action> enhancedActions = new ArrayList<>();
 
-    public List<Action> clickInventoryItem(int index) {
-        if (hero == null || hero.getInventory() == null) {
-            return null;
-        }
-        Item item = hero.getInventory().getItem(index);
-        if (item == null) {
-            this.selectedObject = null;
-            return null;
-        }
-        this.selectedObject = item;
+        for (Action action : actionList) {
+            String actionName = action.getActionName();
 
-        return item.getInteractions();
+            if (actionName.equals("take")) {
+                int finalTileX = tileX;
+                int finalTileY = tileY;
+                enhancedActions.add(new Action("take", () -> takeItem(finalTileX * GameConfig.TILE_SIZE, finalTileY * GameConfig.TILE_SIZE)));
+            } else {
+                enhancedActions.add(action);
+            }
+        }
+
+        return enhancedActions;
     }
 
     public void takeItem(int mouseX, int mouseY) {
@@ -183,6 +183,22 @@ public class PlayManager {
             currentMap.removeObject(tileX, tileY);
         }
     }
+
+    public List<Action> clickInventoryItem(int index) {
+        if (hero == null || hero.getInventory() == null) {
+            return null;
+        }
+        Item item = hero.getInventory().getItem(index);
+        if (item == null) {
+            this.selectedObject = null;
+            return null;
+        }
+        this.selectedObject = item;
+
+        return item.getInteractions();
+    }
+
+
 
     public List<Item> clickOpen() {
         if (selectedObject == null || !(selectedObject instanceof Chest)) {
