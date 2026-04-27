@@ -3,11 +3,14 @@ package Domain;
 import java.util.ArrayList;
 import java.util.List;
 
+import Controller.PlayManager;
 import Technical.GameConfig;
 
 public class GameObjectFactory {
+    private final PlayManager playManager;
 
-    public GameObjectFactory() {
+    public GameObjectFactory(PlayManager playManager) {
+        this.playManager = playManager;
     }
 
     // From Diagram 1 (Design Map): creates a new Map instance
@@ -19,9 +22,9 @@ public class GameObjectFactory {
     // From Diagram 1 (Design Map): creates a GameObject based on the given type
     // string
     // The type determines which subclass to instantiate
-    public GameObject createObject(String type) {
+    public GameObject createObject(String type, int tileX, int tileY) {
         GameObject object;
-        List<String> actionList = new ArrayList<>();
+        List<Action> actionList = new ArrayList<>();
 
         switch (type) {
             case "wall":
@@ -48,11 +51,11 @@ public class GameObjectFactory {
             case "potion":
                 actionList.clear();
                 actionList.add("drink");
-                actionList.add("take");
-                object = new Item(actionList);
+                actionList.add(new Action("take", () -> playManager.takeItem(tileX * GameConfig.TILE_SIZE, tileY * GameConfig.TILE_SIZE)));
                 object.setName(type);
                 object.setType(type);
                 break;
+
             case "food":
                 actionList.clear();
                 actionList.add("eat");
@@ -127,6 +130,10 @@ public class GameObjectFactory {
 
         return object;
     }
+
+
+
+
 
     // From Diagram 3 (Load Map): parses JSON mapData string and creates GameObjects
     // Reads each object entry from the JSON "objects" array,

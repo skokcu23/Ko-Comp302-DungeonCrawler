@@ -34,7 +34,7 @@ public class PlayManager {
     private List<Enemy> enemies = new ArrayList<>();
 
     public PlayManager() {
-        this.gameObjectFactory = new GameObjectFactory();
+        this.gameObjectFactory = new GameObjectFactory(this);
         this.persistenceManager = new PersistenceManager(gameObjectFactory);
         this.characterFactory = new CharacterFactory();
         this.movementManager = new MovementManager();
@@ -151,21 +151,7 @@ public class PlayManager {
         this.selectedObject = object;
 
         List<Action> actionList = object.getInteractions();
-        List<Action> enhancedActions = new ArrayList<>();
-
-        for (Action action : actionList) {
-            String actionName = action.getActionName();
-
-            if (actionName.equals("take")) {
-                int finalTileX = tileX;
-                int finalTileY = tileY;
-                enhancedActions.add(new Action("take", () -> takeItem(finalTileX * GameConfig.TILE_SIZE, finalTileY * GameConfig.TILE_SIZE)));
-            } else {
-                enhancedActions.add(action);
-            }
-        }
-
-        return enhancedActions;
+        return actionList;
     }
 
     public void takeItem(int mouseX, int mouseY) {
