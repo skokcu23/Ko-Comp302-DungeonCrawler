@@ -28,7 +28,12 @@ final class TakeAction implements Action {
     @Override
     public void execute(int x, int y, GameManager gameManager) {
         PlayManager playManager = gameManager.getPlayManager();
-        playManager.takeItem(x, y);
+        GameObject object = playManager.takeItem(x, y);
+
+        // if the item was successfully taken, remove the "take" action from the object.
+        if (object != null) {
+            object.removeAction(this);
+        }
     }
 }
 

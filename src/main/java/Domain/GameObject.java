@@ -24,6 +24,10 @@ public class GameObject {
         actions.add(action);
     }
 
+    public void removeAction(Action action) {
+        actions.remove(action);
+    }
+
     public String getName() {
         return name;
     }

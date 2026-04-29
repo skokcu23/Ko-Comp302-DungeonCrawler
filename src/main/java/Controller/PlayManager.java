@@ -152,7 +152,7 @@ public class PlayManager {
         return actionList;
     }
 
-    public void takeItem(int x, int y) {
+    public GameObject takeItem(int x, int y) {
 
         int tileX = x;
         int tileY = y;
@@ -160,7 +160,7 @@ public class PlayManager {
         GameObject object = currentMap.getObject(tileX, tileY);
 
         if (object == null || !(object instanceof Item)) {
-            return;
+            return null;
         }
 
         Item item = (Item) object;
@@ -168,7 +168,9 @@ public class PlayManager {
 
         if (success) {
             currentMap.removeObject(tileX, tileY);
+            return object;
         }
+        return null;
     }
 
     public List<Action> clickInventoryItem(int index) {

@@ -161,10 +161,33 @@ public class GamePanel extends JPanel implements GameListener, KeyListener, Mous
 
     @Override
     public void mouseClicked(MouseEvent e) {
-        List<Action> actions = gameManager.mouseClicked(e.getX(), e.getY());
-        
-        if (actions != null && !actions.isEmpty()) {
-            showActionMenu(e.getX(), e.getY(), actions);
+        int x = e.getX();
+        int y = e.getY();
+
+        // Check if click is on map or inventory
+        if (x < GameConfig.MAP_PIXEL_WIDTH) {
+            // Map click
+            List<Action> actions = gameManager.mouseClicked(x, y);
+            if (actions != null && !actions.isEmpty()) {
+                showActionMenu(x, y, actions);
+            }
+        } else {
+            // Inventory click
+            int hudX = x - GameConfig.MAP_PIXEL_WIDTH;
+            int slotSize = 40;
+            int startX = 10;
+            int startY = 175;
+
+            int col = (hudX - startX) / slotSize;
+            int row = (y - startY) / slotSize;
+
+            if (col >= 0 && col < 4 && row >= 0 && row < 2) {
+                int index = row * 4 + col;
+                List<Action> actions = gameManager.inventoryItemClicked(index);
+                if (actions != null && !actions.isEmpty()) {
+                    showActionMenu(x, y, actions);
+                }
+            }
         }
     }
 
@@ -176,7 +199,9 @@ public class GamePanel extends JPanel implements GameListener, KeyListener, Mous
             item.addActionListener(new ActionListener() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
-                    action.execute(Map.pixelToTile(x), Map.pixelToTile(y), gameManager);
+                    int tileX = Map.pixelToTile(x);
+                    int tileY = Map.pixelToTile(y);
+                    action.execute(tileX, tileY, gameManager);
                     repaint(); // Refresh UI after action
                 }
             });
