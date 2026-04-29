@@ -32,7 +32,7 @@ public class LevelEditor {
         int tileX = Map.pixelToTile(mouseX);
         int tileY = Map.pixelToTile(mouseY);
 
-        GameObject createdObject = gameObjectFactory.createObject(type, tileX, tileY);
+        GameObject createdObject = gameObjectFactory.createObject(type);
         currentMap.addObject(createdObject);
     }
 
