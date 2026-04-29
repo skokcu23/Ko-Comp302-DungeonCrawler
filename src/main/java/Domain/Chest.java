@@ -7,12 +7,11 @@ public class Chest extends GameObject {
 
     private List<Item> items;
 
-    public Chest(List<String> actionList) {
-        this.items = new ArrayList<>(); // ADD THIS
-
-        for (int i = 0; i < actionList.size(); i++) {
-            this.addAction(new Action(actionList.get(i)));
-        }
+    public Chest(String type) {
+        this.setName(type);
+        this.setType(type);
+        this.items = new ArrayList<>();
+        this.addAction(Actions.OPEN);
     }
 
     public List<Item> getItems() {

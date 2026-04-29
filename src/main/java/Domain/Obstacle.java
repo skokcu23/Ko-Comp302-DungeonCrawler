@@ -2,9 +2,10 @@ package Domain;
 
 public class Obstacle extends GameObject {
 
-    private String type;
     private Stats stats;
 
-    public Obstacle() {
+    public Obstacle(String type) {
+        this.setType(type);
+        this.setName(type); // Set the name of the obstacle to its type for easier identification
     }
 }

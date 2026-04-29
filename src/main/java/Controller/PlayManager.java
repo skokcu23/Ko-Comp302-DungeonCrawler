@@ -148,27 +148,14 @@ public class PlayManager {
         GameObject object = currentMap.getObject(tileX, tileY);
         this.selectedObject = object;
 
-        List<Action> actionList = object.getInteractions();
-        List<Action> enhancedActions = new ArrayList<>();
-
-        for (Action action : actionList) {
-            String actionName = action.getActionName();
-
-            if (actionName.equals("take")) {
-                int finalTileX = tileX;
-                int finalTileY = tileY;
-                enhancedActions.add(new Action("take", () -> takeItem(finalTileX * GameConfig.TILE_SIZE, finalTileY * GameConfig.TILE_SIZE)));
-            } else {
-                enhancedActions.add(action);
-            }
-        }
-
-        return enhancedActions;
+        List<Action> actionList = selectedObject.getInteractions();
+        return actionList;
     }
 
-    public void takeItem(int mouseX, int mouseY) {
-        int tileX = Map.pixelToTile(mouseX);
-        int tileY = Map.pixelToTile(mouseY);
+    public void takeItem(int x, int y) {
+
+        int tileX = x;
+        int tileY = y;
 
         GameObject object = currentMap.getObject(tileX, tileY);
 
