@@ -8,20 +8,20 @@ public class Storage extends GameObject {
     private int size;
     private List<Item> storedItems;
 
-    public Storage() {
-        this.storedItems = new ArrayList<>(); // ADD THIS
+    public Storage(String type) {
+        this.storedItems = new ArrayList<>();
+        this.setName(type);
+        this.setType(type);
     }
 
-    public List<Item> getStoredItems() {
-        return storedItems; // was: return null;
-    }
+    public List<Item> getStoredItems() { return storedItems; }
 
     public boolean addItem(Item item) {
-        storedItems.add(item); // was: return false;
+        storedItems.add(item);
         return true;
     }
 
     public boolean removeItem(Item item) {
-        return storedItems.remove(item); // was: return false;
+        return storedItems.remove(item);
     }
 }

@@ -18,6 +18,7 @@ public class GameManager {
     private long lastTime;
     private Set<Integer> pressedKeys;
     private double spawnTimer = 0;
+
     public GameManager() {
         this.playManager = new PlayManager();
         this.pressedKeys = new HashSet<>();
@@ -90,5 +91,9 @@ public class GameManager {
 
     public List<Action> inventoryItemClicked(int index) {
         return playManager.clickInventoryItem(index);
+    }
+
+    public PlayManager getPlayManager() {
+        return playManager;
     }
 }

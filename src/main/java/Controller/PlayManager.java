@@ -32,7 +32,7 @@ public class PlayManager {
     private List<Enemy> enemies = new ArrayList<>();
 
     public PlayManager() {
-        this.gameObjectFactory = new GameObjectFactory(this);
+        this.gameObjectFactory = new GameObjectFactory();
         this.persistenceManager = new PersistenceManager(gameObjectFactory);
         this.characterFactory = new CharacterFactory();
         this.movementManager = new MovementManager();
@@ -148,13 +148,14 @@ public class PlayManager {
         GameObject object = currentMap.getObject(tileX, tileY);
         this.selectedObject = object;
 
-        List<Action> actionList = object.getInteractions();
+        List<Action> actionList = selectedObject.getInteractions();
         return actionList;
     }
 
-    public void takeItem(int mouseX, int mouseY) {
-        int tileX = Map.pixelToTile(mouseX);
-        int tileY = Map.pixelToTile(mouseY);
+    public void takeItem(int x, int y) {
+
+        int tileX = x;
+        int tileY = y;
 
         GameObject object = currentMap.getObject(tileX, tileY);
 

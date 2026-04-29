@@ -18,6 +18,7 @@ public class Hero extends Character {
         if (inventory.isFull()) {
             return false;
         }
+        System.out.println("Item added to inventory: ");
         return inventory.addItem(item);
     }
 

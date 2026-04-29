@@ -3,14 +3,11 @@ package Domain;
 import java.util.ArrayList;
 import java.util.List;
 
-import Controller.PlayManager;
 import Technical.GameConfig;
 
 public class GameObjectFactory {
-    private final PlayManager playManager;
 
-    public GameObjectFactory(PlayManager playManager) {
-        this.playManager = playManager;
+    public GameObjectFactory() {
     }
 
     // From Diagram 1 (Design Map): creates a new Map instance
@@ -22,118 +19,82 @@ public class GameObjectFactory {
     // From Diagram 1 (Design Map): creates a GameObject based on the given type
     // string
     // The type determines which subclass to instantiate
-    public GameObject createObject(String type, int tileX, int tileY) {
+    public GameObject createObject(String type) {
         GameObject object;
-        List<Action> actionList = new ArrayList<>();
 
         switch (type) {
             case "wall":
             case "column":
-                object = new Obstacle();
-                object.setName(type);
-                object.setType(type);
+                object = new Obstacle(type);
                 break;
 
             case "chest":        
-                actionList.clear();
-                actionList.add("open");
-                object = new Chest(actionList);
-                object.setName(type);
-                object.setType(type);
+                object = new Chest(type);
                 break;
 
             case "crate":
-                object = new Storage();
-                object.setName(type);
-                object.setType(type);
+                object = new Storage(type);
                 break;
 
             case "potion":
-                actionList.clear();
-                actionList.add("drink");
-                actionList.add(new Action("take", () -> playManager.takeItem(tileX * GameConfig.TILE_SIZE, tileY * GameConfig.TILE_SIZE)));
-                object.setName(type);
-                object.setType(type);
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.DRINK);
                 break;
-
             case "food":
-                actionList.clear();
-                actionList.add("eat");
-                actionList.add("take");
-                object = new Item(actionList);
-                object.setName(type);
-                object.setType(type);
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.EAT);
                 break;
 
             case "key":
-                actionList.clear();
-                actionList.add("use");
-                actionList.add("take");
-                object = new Item(actionList);
-                object.setName(type);
-                object.setType(type);
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.USE);
                 break;
+
             case "gem":
-                actionList.clear();
-                actionList.add("take");
-                object = new Item(actionList);
-                object.setName(type);
-                object.setType(type);
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
                 break;
+
             case "sword":
-                actionList.clear();
-                actionList.add("equip");
-                actionList.add("take");
-                object = new Item(actionList);
-                object.setName(type);
-                object.setType(type);
+                object = new Item(type);
+                object.addAction(Actions.EQUIP);
+                object.addAction(Actions.TAKE);
                 break;
+
             case "armor":
-                actionList.clear();
-                actionList.add("equip");
-                actionList.add("take");
-                object = new Item(actionList);
-                object.setName(type);
-                object.setType(type);
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.EQUIP);
                 break;
+
             case "ring":
-                actionList.clear();
-                actionList.add("equip");
-                actionList.add("take");
-                object = new Item(actionList);
-                object.setName(type);
-                object.setType(type);
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.EQUIP);
                 break;
+
             case "scroll":
-                actionList.clear();
-                actionList.add("read");
-                actionList.add("take");
-                object = new Item(actionList);
-                object.setName(type);
-                object.setType(type);
+                object = new Item(type);
+                object.addAction(Actions.READ);
+                object.addAction(Actions.TAKE);
                 break;
+
             case "bow":
-                actionList.clear();
-                actionList.add("equip");
-                actionList.add("take");
-                object = new Item(actionList);
-                object.setName(type);
-                object.setType(type);
+                object = new Item(type);
+                object.addAction(Actions.EQUIP);
+                object.addAction(Actions.TAKE);
                 break;
                 
             default:
                 object = new GameObject();
-                object.setName(type);
-                object.setType(type);
                 break;
         }
 
         return object;
     }
-
-
-
-
 
     // From Diagram 3 (Load Map): parses JSON mapData string and creates GameObjects
     // Reads each object entry from the JSON "objects" array,
