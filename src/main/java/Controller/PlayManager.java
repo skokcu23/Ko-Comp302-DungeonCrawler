@@ -31,6 +31,7 @@ public class PlayManager {
     private GameObjectFactory gameObjectFactory;
     private MovementManager movementManager;
     private ShadowClone activeShadowClone;
+    private Item activeShadowScroll;
     private GameObject selectedObject;
     private List<Enemy> enemies = new ArrayList<>();
 
@@ -269,21 +270,25 @@ public class PlayManager {
     }  
     public void spawnShadowClone() {
         if (currentMap == null) return;
+        // only one scroll on the map at a time
+        if (activeShadowScroll != null && currentMap.getObject(activeShadowScroll.getTileX(), activeShadowScroll.getTileY()) == activeShadowScroll) return;
 
         List<int[]> emptyTiles = currentMap.getEmptyTiles();
         if (emptyTiles.isEmpty()) return;
 
         Random rand = new Random();
         int[] tile = emptyTiles.get(rand.nextInt(emptyTiles.size()));
-        Item scroll = (Item) gameObjectFactory.createObject("scroll");
-        scroll.setTileX(tile[0]);
-        scroll.setTileY(tile[1]);
-        currentMap.addObject(scroll);
+        activeShadowScroll = (Item) gameObjectFactory.createObject("scroll");
+        activeShadowScroll.setTileX(tile[0]);
+        activeShadowScroll.setTileY(tile[1]);
+        currentMap.addObject(activeShadowScroll);
         System.out.println("Spawned Shadow Clone scroll at tile (" + tile[0] + "," + tile[1] + ")");
     }
 
     public void summonShadowClone() {
         if (hero == null || currentMap == null) return;
+        // only one clone at a time
+        if (activeShadowClone != null && !activeShadowClone.isExpired()) return;
 
         int[] adjacentTile = findAdjacentEmptyTile(hero.getTileX(), hero.getTileY());
         if (adjacentTile == null) return;
@@ -291,6 +296,7 @@ public class PlayManager {
         ShadowClone clone = characterFactory.createShadowClone();
         clone.placeAtTile(adjacentTile[0], adjacentTile[1]);
         this.activeShadowClone = clone;
+        this.activeShadowScroll = null;
     }
 
     private int[] findAdjacentEmptyTile(int tileX, int tileY) {
