@@ -1,97 +1,221 @@
 package technical;
 
-import java.io.FileWriter;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-import java.util.List;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import domain.*;
+import technical.SaveDTOs.*;
 
-import domain.GameObject;
-import domain.GameObjectFactory;
-import domain.Map;
+import java.io.*;
+import java.nio.file.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 
 public class PersistenceManager {
 
-    private GameObjectFactory gameObjectFactory;
+    private static final String SAVES_DIR = "saves";
+    private static final DateTimeFormatter FORMATTER =
+        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
+    private final GameObjectFactory gameObjectFactory;
 
     public PersistenceManager(GameObjectFactory gameObjectFactory) {
         this.gameObjectFactory = gameObjectFactory;
+        new File(SAVES_DIR).mkdirs(); // create /saves if missing
     }
 
-    public void saveMap(Map map) {
-        StringBuilder json = new StringBuilder();
-        json.append("{\n");
-        json.append("  \"width\": ").append(map.getWidth()).append(",\n");
-        json.append("  \"height\": ").append(map.getHeight()).append(",\n");
-        json.append("  \"objects\": [\n");
+    // ─── Save ─────────────────────────────────────────────────────────────────
 
-        boolean first = true;
-        GameObject[][] grid = map.getGrid();
+    public void saveGame(Map map, Hero hero, String saveName) {
+        SaveFileDTO dto = new SaveFileDTO();
+        dto.saveName = saveName;
+        dto.savedAt  = LocalDateTime.now().format(FORMATTER);
+        dto.map      = toMapDTO(map);
+        dto.hero     = toHeroDTO(hero);
 
-        for (int x = 0; x < map.getWidth(); x++) {
-            for (int y = 0; y < map.getHeight(); y++) {
-                // Since the grid now holds GameObject directly, we check for null
-                GameObject obj = grid[x][y];
+        String json     = gson.toJson(dto);
+        String filePath = SAVES_DIR + File.separator + saveName + ".json";
 
-                if (obj != null) {
-                    if (!first) {
-                        json.append(",\n");
-                    }
-                    json.append("    {");
-                    json.append("\"name\": \"").append(obj.getName()).append("\", ");
-                    json.append("\"type\": \"").append(obj.getType()).append("\", ");
-                    json.append("\"x\": ").append(obj.getTileX()).append(", ");
-                    json.append("\"y\": ").append(obj.getTileY());
-                    json.append("}");
-                    first = false;
-                }
-            }
-        }
-
-        json.append("\n  ]\n");
-        json.append("}");
-
-        String fileName = "map_save.json";
-        writeJson(fileName, json.toString());
-    }
-
-    // From Diagram 2 (Save Map): writes the JSON data string to a file on disk
-    public void writeJson(String fileName, String data) {
-        try (FileWriter writer = new FileWriter(fileName)) {
-            writer.write(data);
+        try (FileWriter writer = new FileWriter(filePath)) {
+            writer.write(json);
         } catch (IOException e) {
             e.printStackTrace();
         }
     }
 
-    // From Diagram 3 (Load Map): loads a map from a JSON file
-    // 1. Creates a new Map via the factory and initializes it
-    // 2. Reads JSON data from file using readJson with the given mapId
-    // 3. Uses the factory to create GameObjects from the parsed data
-    // 4. Places the created objects on the map via placeItems
-    // 5. Returns the fully loaded map
+    private MapDTO toMapDTO(Map map) {
+        MapDTO dto    = new MapDTO();
+        dto.width     = map.getWidth();
+        dto.height    = map.getHeight();
+        dto.objects   = new ArrayList<>();
+
+        GameObject[][] grid = map.getGrid();
+        for (int x = 0; x < map.getWidth(); x++) {
+            for (int y = 0; y < map.getHeight(); y++) {
+                GameObject obj = grid[x][y];
+                if (obj != null) {
+                    GameObjectDTO objDTO = new GameObjectDTO();
+                    objDTO.name = obj.getName();
+                    objDTO.type = obj.getType();
+                    objDTO.x    = obj.getTileX();
+                    objDTO.y    = obj.getTileY();
+                    dto.objects.add(objDTO);
+                }
+            }
+        }
+        return dto;
+    }
+
+    private HeroDTO toHeroDTO(Hero hero) {
+        HeroDTO dto = new HeroDTO();
+        dto.x       = hero.getX();
+        dto.y       = hero.getY();
+
+        // Stats
+        Stats stats  = hero.getStats();
+        StatsDTO sDTO = new StatsDTO();
+        sDTO.hp      = stats.getHp();
+        sDTO.mana    = stats.getMana();
+        sDTO.str     = stats.getStr();
+        sDTO.def     = stats.getDef();
+        sDTO.energy  = stats.getEnergy();
+        dto.stats    = sDTO;
+
+        // Inventory
+        dto.inventory = new ArrayList<>();
+        Inventory inv = hero.getInventory();
+        for (Item item : inv.getItems()) {
+            InventoryItemDTO iDTO = new InventoryItemDTO();
+            iDTO.name = item.getName();
+            iDTO.type = item.getType();
+            dto.inventory.add(iDTO);
+        }
+
+        return dto;
+    }
+
+    // ─── Load ─────────────────────────────────────────────────────────────────
+
+    public SaveData loadGame(String filePath) {
+        String json = readFile(filePath);
+        if (json == null) return null;
+
+        SaveFileDTO dto = gson.fromJson(json, SaveFileDTO.class);
+
+        Map  map  = buildMap(dto.map);
+        Hero hero = buildHero(dto.hero);
+
+        return new SaveData(map, hero);
+    }
+
+    private Map buildMap(MapDTO dto) {
+        Map map = gameObjectFactory.createMap();
+        map.initializeEmptyMap();
+
+        if (dto == null || dto.objects == null) return map;
+
+        List<GameObject> objects = new ArrayList<>();
+        for (GameObjectDTO objDTO : dto.objects) {
+            GameObject obj = gameObjectFactory.createObject(objDTO.type);
+            obj.setName(objDTO.name);
+            obj.setTileX(objDTO.x);
+            obj.setTileY(objDTO.y);
+            objects.add(obj);
+        }
+
+        map.placeItems(objects);
+        return map;
+    }
+
+    private Hero buildHero(HeroDTO dto) {
+        Hero hero = new Hero();
+        if (dto == null) return hero;
+
+        hero.setX(dto.x);
+        hero.setY(dto.y);
+
+        if (dto.stats != null) {
+            Stats stats = hero.getStats();
+            stats.setHp(dto.stats.hp);
+            stats.setMana(dto.stats.mana);
+            stats.setStr(dto.stats.str);
+            stats.setDef(dto.stats.def);
+            stats.setEnergy(dto.stats.energy);
+        }
+
+        if (dto.inventory != null) {
+            for (InventoryItemDTO iDTO : dto.inventory) {
+                GameObject obj = gameObjectFactory.createObject(iDTO.type);
+                if (obj instanceof Item item) {
+                    item.setName(iDTO.name);
+                    hero.placeInventory(item);
+                }
+            }
+        }
+
+        return hero;
+    }
+
+    // ─── Save file listing (for LoadGameScreen) ───────────────────────────────
+
+    public File[] listSaveFiles() {
+        File dir    = new File(SAVES_DIR);
+        File[] files = dir.listFiles((d, name) -> name.endsWith(".json"));
+        return files != null ? files : new File[0];
+    }
+
+    public SaveMetadata readMetadata(File file) {
+        String json = readFile(file.getPath());
+        if (json == null) return null;
+
+        // Only parse the top-level fields — fast, no need to parse full state
+        SaveFileDTO dto = gson.fromJson(json, SaveFileDTO.class);
+        return new SaveMetadata(dto.saveName, dto.savedAt, file.getPath());
+    }
+
+    // ─── Legacy map-only load (keep for startGame compatibility) ──────────────
+
     public Map loadMap(String mapName) {
         Map map = gameObjectFactory.createMap();
         map.initializeEmptyMap();
 
-        String mapData = readJson(mapName, 0);
-
-        if (mapData != null) {
-            List<GameObject> itemlist = gameObjectFactory.createObjects(mapData);
-            map.placeItems(itemlist);
+        String json = readFile(mapName);
+        if (json != null) {
+            List<GameObject> items = gameObjectFactory.createObjects(json);
+            map.placeItems(items);
         }
 
         return map;
     }
 
-    // From Diagram 3 (Load Map): reads the JSON content from the given file path
-    public String readJson(String file, int mapId) {
+    // PersistenceManager — for LevelEditor (map-only save)
+    public void saveMap(Map map) {
+        MapDTO dto    = toMapDTO(map);
+        String json   = gson.toJson(dto);
+        String path   = "maps" + File.separator + "map_save.json";
+
+        try (FileWriter writer = new FileWriter(path)) {
+            writer.write(json);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    // ─── Helpers ──────────────────────────────────────────────────────────────
+
+    private String readFile(String path) {
         try {
-            String content = new String(Files.readAllBytes(Paths.get(file)));
-            return content;
+            return new String(Files.readAllBytes(Paths.get(path)));
         } catch (IOException e) {
             e.printStackTrace();
             return null;
         }
     }
+
+    // ─── Data holders ─────────────────────────────────────────────────────────
+
+    public record SaveData(Map map, Hero hero) {}
+    public record SaveMetadata(String saveName, String savedAt, String filePath) {}
 }

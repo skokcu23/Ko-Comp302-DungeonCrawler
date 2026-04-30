@@ -24,7 +24,7 @@ public class MainMenuScreen extends JPanel implements Screen {
 
     private void buildUI() {
         // Title
-        JLabel title = new JLabel("MY GAME", SwingConstants.CENTER);
+        JLabel title = new JLabel("KURAWLER", SwingConstants.CENTER);
         title.setFont(new Font("Monospaced", Font.BOLD, 56));
         title.setForeground(new Color(220, 215, 200));
         title.setBorder(BorderFactory.createEmptyBorder(HEIGHT / 6, 0, 0, 0));

@@ -82,6 +82,22 @@ public class GameManager {
         }
     }
 
+    public void pauseGame() {
+        stopLoop();
+    }
+
+    public void resumeGame() {
+        startLoop();
+    }
+
+    public void saveGame(String saveName) {
+        playManager.getPersistenceManager().saveGame(
+            playManager.getCurrentMap(),
+            playManager.getHero(),
+            saveName
+        );
+    }
+
     // === Input forwarding (called by UI) ===
 
     public void keyPressed(int keyCode) {

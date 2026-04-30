@@ -14,7 +14,11 @@ import java.util.List;
 import java.awt.*;
 import java.awt.event.*;
 
+
 public class GameScreen extends JPanel implements GameListener, KeyListener, MouseListener, Screen {
+    
+    private Rectangle saveBtnBounds;
+    private boolean saveBtnHovered = false;
 
     private static final int HUD_WIDTH = 200;
 
@@ -23,9 +27,86 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
 
     public GameScreen() {
         setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
+        setLayout(null);          // ← needed for absolute positioning
         setFocusable(true);
         addKeyListener(this);
         addMouseListener(this);
+        buildHUDPanel();        // ← add this
+    }
+
+    private void buildHUDPanel() {
+        // A Swing panel that sits on top of the HUD area
+        JPanel hudPanel = new JPanel();
+        hudPanel.setPreferredSize(new Dimension(HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
+        hudPanel.setOpaque(false);     // let paintComponent draw the dark HUD behind it
+        hudPanel.setLayout(new BorderLayout());
+
+        // Save button pinned to bottom of HUD
+        JButton saveBtn = new JButton("SAVE GAME");
+        saveBtn.setFont(new Font("Monospaced", Font.BOLD, 12));
+        saveBtn.setBackground(new Color(60, 60, 75));
+        saveBtn.setForeground(new Color(220, 215, 200));
+        saveBtn.setFocusPainted(false);
+        saveBtn.setBorder(BorderFactory.createLineBorder(new Color(100, 100, 120), 1));
+        saveBtn.setOpaque(true);
+        saveBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        saveBtn.setPreferredSize(new Dimension(HUD_WIDTH - 20, 36));
+
+        saveBtn.addMouseListener(new MouseAdapter() {
+            public void mouseEntered(MouseEvent e) {
+                saveBtn.setBackground(new Color(80, 80, 100));
+            }
+            public void mouseExited(MouseEvent e) {
+                saveBtn.setBackground(new Color(60, 60, 75));
+            }
+        });
+        saveBtn.addActionListener(e -> showSaveDialog());
+
+        // Wrap in a panel with padding so it sits neatly at the bottom
+        JPanel btnWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        btnWrapper.setOpaque(false);
+        btnWrapper.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
+        btnWrapper.add(saveBtn);
+
+        hudPanel.add(btnWrapper, BorderLayout.SOUTH);
+
+        // Pin the whole HUD panel to the right side of GameScreen
+        add(hudPanel, BorderLayout.EAST);
+    }
+
+    private void showSaveDialog() {
+        // Pause key input while dialog is open
+        gameManager.pauseGame();
+
+        JTextField nameField = new JTextField(15);
+        nameField.setFont(new Font("Monospaced", Font.PLAIN, 14));
+
+        JPanel panel = new JPanel();
+        panel.add(new JLabel("Save name: "));
+        panel.add(nameField);
+
+        int result = JOptionPane.showConfirmDialog(
+            this, panel, "Save Game",
+            JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE
+        );
+
+        if (result == JOptionPane.OK_OPTION) {
+            String saveName = nameField.getText().trim();
+            if (!saveName.isBlank()) {
+                gameManager.saveGame(saveName);
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Saved as \"" + saveName + "\"",
+                    "Game Saved",
+                    JOptionPane.INFORMATION_MESSAGE
+                );
+            }
+        }
+
+        // Resume and re-grab focus
+        gameManager.resumeGame();
+        SwingUtilities.invokeLater(this::requestFocusInWindow);
     }
 
     @Override
@@ -160,9 +241,26 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
                 }
             }
         }
-    }
- 
 
+        int btnW = 160;
+        int btnH = 36;
+        int btnX = x + (HUD_WIDTH - btnW) / 2;
+        int btnY = GameConfig.MAP_PIXEL_HEIGHT - btnH - 120;
+        saveBtnBounds = new Rectangle(btnX, btnY, btnW, btnH);
+
+        g2.setColor(saveBtnHovered ? new Color(80, 80, 100) : new Color(60, 60, 75));
+        g2.fillRect(btnX, btnY, btnW, btnH);
+        g2.setColor(new Color(100, 100, 120));
+        g2.drawRect(btnX, btnY, btnW, btnH);
+
+        g2.setColor(new Color(220, 215, 200));
+        g2.setFont(new Font("Monospaced", Font.BOLD, 13));
+        FontMetrics fm = g2.getFontMetrics();
+        String label = "SAVE GAME";
+        int textX = btnX + (btnW - fm.stringWidth(label)) / 2;
+        int textY = btnY + (btnH + fm.getAscent() - fm.getDescent()) / 2;
+        g2.drawString(label, textX, textY);
+    }
 
     @Override
     public void keyPressed(KeyEvent e) {
@@ -178,6 +276,11 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
     public void mouseClicked(MouseEvent e) {
         int x = e.getX();
         int y = e.getY();
+
+        if (saveBtnBounds != null && saveBtnBounds.contains(x, y)) {
+            showSaveDialog();
+            return;
+        }
 
         // Check if click is on map or inventory
         if (x < GameConfig.MAP_PIXEL_WIDTH) {

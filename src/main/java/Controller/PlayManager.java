@@ -104,6 +104,10 @@ public class PlayManager {
             movementManager.moveChar(enemy, deltaTime);
         }
     }
+
+    public PersistenceManager getPersistenceManager() {
+        return this.persistenceManager;
+    }
     
 
 
