@@ -1,6 +1,6 @@
-package Domain;
+package domain;
 
-import Technical.GameConfig;
+import technical.GameConfig;
 
 public class Hero extends Character {
 

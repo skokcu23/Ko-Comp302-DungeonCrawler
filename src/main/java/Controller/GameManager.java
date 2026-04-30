@@ -1,9 +1,9 @@
-package Controller;
+package controller;
 
-import Interfaces.GameListener;
-import Interfaces.GameState;
-import Technical.GameConfig;
-import Domain.Action;
+import domain.Action;
+import interfaces.GameListener;
+import interfaces.GameState;
+import technical.GameConfig;
 
 import javax.swing.Timer;
 import java.util.List;
@@ -12,16 +12,22 @@ import java.util.Set;
 
 public class GameManager {
 
-    private PlayManager playManager;
+    private static GameManager instance;
     private GameListener listener;
     private Timer gameLoop;
     private long lastTime;
     private Set<Integer> pressedKeys;
     private double spawnTimer = 0;
 
+    private PlayManager playManager = PlayManager.getInstance();
+
     public GameManager() {
-        this.playManager = new PlayManager();
         this.pressedKeys = new HashSet<>();
+    }
+
+    public static GameManager getInstance() {
+        if (instance == null) instance = new GameManager();
+        return instance;
     }
 
     // === UI registration ===

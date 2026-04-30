@@ -1,26 +1,28 @@
-package Controller;
+package controller;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.awt.event.KeyEvent;
 import java.util.Set;
-import Domain.Action;
-import Domain.CharacterFactory;
-import Domain.Chest;
-import Domain.Enemy;
-import Domain.GameObject;
-import Domain.GameObjectFactory;
-import Domain.Hero;
-import Domain.Item;
-import Domain.Map;
-import Domain.Stats;
-import Domain.Character;
-import Technical.GameConfig;
-import Technical.PersistenceManager;
+
+import domain.Action;
+import domain.Character;
+import domain.CharacterFactory;
+import domain.Chest;
+import domain.Enemy;
+import domain.GameObject;
+import domain.GameObjectFactory;
+import domain.Hero;
+import domain.Item;
+import domain.Map;
+import domain.Stats;
+import technical.GameConfig;
+import technical.PersistenceManager;
 
 public class PlayManager {
     
+    private static PlayManager instance;
     private Map currentMap;
     private Hero hero;
     private CharacterFactory characterFactory;
@@ -36,6 +38,11 @@ public class PlayManager {
         this.persistenceManager = new PersistenceManager(gameObjectFactory);
         this.characterFactory = new CharacterFactory();
         this.movementManager = new MovementManager();
+    }
+
+    public static PlayManager getInstance(){
+        if (instance == null) instance = new PlayManager();
+        return instance;
     }
 
     public void requestLoad(String mapName) {

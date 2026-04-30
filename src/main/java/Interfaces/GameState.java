@@ -1,9 +1,10 @@
-package Interfaces;
+package interfaces;
 
-import Domain.Enemy;
-import Domain.Map;
-import Domain.Hero;
 import java.util.List;
+
+import domain.Enemy;
+import domain.Hero;
+import domain.Map;
 
 public class GameState {
 

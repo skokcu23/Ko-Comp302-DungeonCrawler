@@ -1,32 +1,47 @@
-package UI;
+package screens;
 
-import Interfaces.GameListener;
-import Interfaces.GameState;
-import Controller.GameManager;
-import Domain.*;
-import Domain.Action;
-import Technical.GameConfig;
+import domain.*;
+import domain.Action;
+import interfaces.GameListener;
+import interfaces.GameState;
+import interfaces.Screen;
+import technical.GameConfig;
+import controller.GameManager;
+
 
 import javax.swing.*;
 import java.util.List;
 import java.awt.*;
 import java.awt.event.*;
 
-public class GamePanel extends JPanel implements GameListener, KeyListener, MouseListener {
+public class GameScreen extends JPanel implements GameListener, KeyListener, MouseListener, Screen {
 
     private static final int HUD_WIDTH = 200;
 
-    private GameManager gameManager;
+    private GameManager gameManager = GameManager.getInstance();
     private GameState currentState;
 
-    public GamePanel(GameManager gameManager) {
-        this.gameManager = gameManager;
+    public GameScreen() {
         setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
         setFocusable(true);
         addKeyListener(this);
         addMouseListener(this);
     }
 
+    @Override
+    public void onEnter() {
+        GameManager.getInstance().setGameListener(this);
+        GameManager.getInstance().startGame();
+        
+        // Request focus so KeyListener works
+        SwingUtilities.invokeLater(() -> requestFocusInWindow());
+    }
+
+    @Override
+    public void onExit() {
+        //GameManager.getInstance().pauseGame();
+    }
+    
     @Override
     public void onRepaint(GameState state) {
         this.currentState = state;

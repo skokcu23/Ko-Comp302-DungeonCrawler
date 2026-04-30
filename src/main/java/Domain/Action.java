@@ -1,7 +1,7 @@
-package Domain;
+package domain;
 
-import Controller.GameManager;
-import Controller.PlayManager;
+import controller.GameManager;
+import controller.PlayManager;
 
 public interface Action {
     String getActionName();

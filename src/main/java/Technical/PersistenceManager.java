@@ -1,4 +1,4 @@
-package Technical;
+package technical;
 
 import java.io.FileWriter;
 import java.io.IOException;
@@ -6,9 +6,9 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.List;
 
-import Domain.GameObject;
-import Domain.GameObjectFactory;
-import Domain.Map;
+import domain.GameObject;
+import domain.GameObjectFactory;
+import domain.Map;
 
 public class PersistenceManager {
 

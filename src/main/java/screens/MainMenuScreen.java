@@ -1,0 +1,76 @@
+package screens;
+
+import interfaces.Screen;
+import technical.GameConfig;
+import controller.GameManager;
+import controller.ScreenManager;
+import controller.ScreenManager.ScreenType;
+
+import java.awt.*;
+import javax.swing.*;
+
+public class MainMenuScreen extends JPanel implements Screen {
+
+    private static final int HUD_WIDTH = 200;
+    private static final int WIDTH  = GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH;
+    private static final int HEIGHT = GameConfig.MAP_PIXEL_HEIGHT;
+
+    public MainMenuScreen() {
+        setPreferredSize(new Dimension(WIDTH, HEIGHT));
+        setBackground(new Color(20, 20, 30));
+        setLayout(new BorderLayout());
+        buildUI();
+    }
+
+    private void buildUI() {
+        // Title
+        JLabel title = new JLabel("MY GAME", SwingConstants.CENTER);
+        title.setFont(new Font("Monospaced", Font.BOLD, 56));
+        title.setForeground(new Color(220, 215, 200));
+        title.setBorder(BorderFactory.createEmptyBorder(HEIGHT / 6, 0, 0, 0));
+        add(title, BorderLayout.NORTH);
+
+        // Button panel
+        JPanel buttons = new JPanel();
+        buttons.setOpaque(false);
+        buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS));
+
+        buttons.add(menuButton("New Game",      () -> startNewGame()));
+        buttons.add(Box.createVerticalStrut(15));
+        
+        //buttons.add(menuButton("Load Game",     () -> ScreenManager.getInstance().showScreen(ScreenManager.LOAD_GAME)));
+        //buttons.add(Box.createVerticalStrut(15));
+        
+        //buttons.add(menuButton("Achievements",  () -> ScreenManager.getInstance().showScreen(ScreenManager.ACHIEVEMENTS)));
+        //buttons.add(Box.createVerticalStrut(15));
+        
+        //buttons.add(menuButton("Settings",      () -> ScreenManager.getInstance().showScreen(ScreenManager.SETTINGS)));
+        //buttons.add(Box.createVerticalStrut(15));
+        
+        buttons.add(menuButton("Quit",          () -> System.exit(0)));
+
+        JPanel center = new JPanel(new GridBagLayout()); // centers the button column
+        center.setOpaque(false);
+        center.add(buttons);
+        add(center, BorderLayout.CENTER);
+    }
+
+    private JButton menuButton(String text, Runnable action) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("Arial", Font.PLAIN, 22));
+        btn.setPreferredSize(new Dimension(220, 50));
+        btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btn.setFocusPainted(false);
+        btn.addActionListener(e -> action.run());
+        return btn;
+    }
+
+    private void startNewGame() {
+        GameScreen gameScreen = (GameScreen) ScreenManager.getInstance()
+            .getScreen(ScreenType.GAME);
+        ScreenManager.getInstance().showScreen(ScreenType.GAME);
+    }
+
+    @Override public void onEnter() { /* play menu music */ }
+    @Override public void onExit()  { /* stop music */ }
+}

@@ -1,8 +1,8 @@
-package Controller;
+package controller;
 
-import Domain.Map;
-import Domain.Character;
-import Technical.GameConfig;
+import domain.Character;
+import domain.Map;
+import technical.GameConfig;
 
 public class MovementManager {
 
