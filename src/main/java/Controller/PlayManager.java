@@ -52,6 +52,14 @@ public class PlayManager {
         this.movementManager.setMap(currentMap);
     }
 
+    public void loadGame(Map map, Hero hero) {
+        this.currentMap = map;
+        this.hero = hero;
+        this.enemies = new ArrayList<>();
+        this.movementManager.setMap(currentMap); // ← was missing
+    }
+
+
     public void startGame(String mapName) {
         List<Character> characters = characterFactory.initializeCharacters();
         this.currentMap = persistenceManager.loadMap(mapName);

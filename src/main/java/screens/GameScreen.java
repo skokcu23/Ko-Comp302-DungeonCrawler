@@ -112,9 +112,12 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
     @Override
     public void onEnter() {
         GameManager.getInstance().setGameListener(this);
-        GameManager.getInstance().startGame();
-        
-        // Request focus so KeyListener works
+
+        if (!GameManager.getInstance().isLoadedGame()) {
+            GameManager.getInstance().startGame(); // new game only
+        }
+        // if loaded game, loop is already running from loadGame()
+
         SwingUtilities.invokeLater(() -> requestFocusInWindow());
     }
 

@@ -38,8 +38,8 @@ public class MainMenuScreen extends JPanel implements Screen {
         buttons.add(menuButton("New Game",      () -> startNewGame()));
         buttons.add(Box.createVerticalStrut(15));
         
-        //buttons.add(menuButton("Load Game",     () -> ScreenManager.getInstance().showScreen(ScreenManager.LOAD_GAME)));
-        //buttons.add(Box.createVerticalStrut(15));
+        buttons.add(menuButton("Load Game",     () -> ScreenManager.getInstance().showScreen(ScreenManager.ScreenType.LOAD_GAME)));
+        buttons.add(Box.createVerticalStrut(15));
         
         //buttons.add(menuButton("Achievements",  () -> ScreenManager.getInstance().showScreen(ScreenManager.ACHIEVEMENTS)));
         //buttons.add(Box.createVerticalStrut(15));

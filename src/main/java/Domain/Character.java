@@ -22,8 +22,9 @@ public class Character {
     private Direction facing;
 
     public Character() {
-        this.speed = GameConfig.ENEMY_SPEED; // default, Hero overrides
+        this.speed  = GameConfig.ENEMY_SPEED;
         this.facing = Direction.DOWN;
+        this.stats  = new Stats();    // ← initialize here so getStats() is never null
     }
 
     public void placeAtTile(int tileX, int tileY) {

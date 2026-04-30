@@ -138,6 +138,10 @@ public class PersistenceManager {
 
         if (dto.stats != null) {
             Stats stats = hero.getStats();
+            if (stats == null) {          // ← Hero/Character never initializes Stats
+                stats = new Stats();
+                hero.setStats(stats);
+            }
             stats.setHp(dto.stats.hp);
             stats.setMana(dto.stats.mana);
             stats.setStr(dto.stats.str);
@@ -157,7 +161,6 @@ public class PersistenceManager {
 
         return hero;
     }
-
     // ─── Save file listing (for LoadGameScreen) ───────────────────────────────
 
     public File[] listSaveFiles() {

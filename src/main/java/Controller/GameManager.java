@@ -4,6 +4,7 @@ import domain.Action;
 import interfaces.GameListener;
 import interfaces.GameState;
 import technical.GameConfig;
+import technical.PersistenceManager;
 
 import javax.swing.Timer;
 import java.util.List;
@@ -18,6 +19,7 @@ public class GameManager {
     private long lastTime;
     private Set<Integer> pressedKeys;
     private double spawnTimer = 0;
+    private boolean isLoadedGame = false;
 
     private PlayManager playManager = PlayManager.getInstance();
 
@@ -40,8 +42,13 @@ public class GameManager {
     // === Game lifecycle ===
 
     public void startGame() {
-        playManager.startGame("test_map.json");
+        isLoadedGame = false;     // ← mark as new game
+        playManager.startGame("maps/test_map.json");
         startLoop();
+    }
+
+    public boolean isLoadedGame() {
+        return isLoadedGame;
     }
 
     // === Game loop ===
@@ -97,6 +104,17 @@ public class GameManager {
             saveName
         );
     }
+
+    public void loadGame(String filePath) {
+        stopLoop();
+        PersistenceManager.SaveData data = playManager.getPersistenceManager().loadGame(filePath);
+        if (data != null) {
+            playManager.loadGame(data.map(), data.hero());
+            isLoadedGame = true;  // ← mark as loaded
+            startLoop();
+        }
+    }
+
 
     // === Input forwarding (called by UI) ===
 
