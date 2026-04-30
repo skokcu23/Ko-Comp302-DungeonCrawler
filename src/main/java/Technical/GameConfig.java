@@ -98,4 +98,9 @@ public final class GameConfig {
     // ========================
     public static final int TARGET_FPS = 60;
     public static final int FRAME_DELAY_MS = 1000 / TARGET_FPS; // ~16ms
+    // =======================
+    // Shadow Clone Settings (NEW)
+    // =======================
+    public static final int SHADOW_CLONE_SPAWN_INTERVAL_SECONDS = 15;
+    public static final long SHADOW_CLONE_DURATION_MS = 7000; // 7 seconds
 }

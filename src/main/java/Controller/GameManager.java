@@ -19,6 +19,7 @@ public class GameManager {
     private long lastTime;
     private Set<Integer> pressedKeys;
     private double spawnTimer = 0;
+    private double ShadowCloneSpawnTimer = 0;
     private boolean isLoadedGame = false;
 
     private PlayManager playManager = PlayManager.getInstance();
@@ -73,7 +74,11 @@ public class GameManager {
         playManager.handleInput(pressedKeys);
         playManager.moveHero(deltaTime);
         playManager.updateEnemies(deltaTime);
-
+        ShadowCloneSpawnTimer += deltaTime;
+        if (ShadowCloneSpawnTimer >= GameConfig.SHADOW_CLONE_SPAWN_INTERVAL_SECONDS) {
+            playManager.spawnShadowClone();
+            ShadowCloneSpawnTimer = 0;
+        }
         spawnTimer += deltaTime;
         if (spawnTimer >= GameConfig.ENEMY_SPAWN_INTERVAL_SECONDS) {
             playManager.spawnEnemy();
@@ -84,7 +89,8 @@ public class GameManager {
             GameState state = new GameState(
                     playManager.getCurrentMap(),
                     playManager.getHero(),
-                    playManager.getEnemies());
+                    playManager.getEnemies(),
+                    playManager.getActiveShadowClone());
             listener.onRepaint(state);
         }
     }

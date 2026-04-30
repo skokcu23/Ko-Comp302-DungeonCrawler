@@ -14,6 +14,10 @@ public class CharacterFactory {
     public CharacterFactory() {
     }
 
+    public ShadowClone createShadowClone() {
+        return new ShadowClone(GameConfig.SHADOW_CLONE_DURATION_MS);
+    }
+
     public Enemy createEnemy() {
         double roll = random.nextDouble();
 

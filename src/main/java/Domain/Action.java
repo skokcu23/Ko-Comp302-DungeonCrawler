@@ -83,7 +83,12 @@ final class ReadAction implements Action {
 
     @Override
     public void execute(int x, int y, GameManager gameManager) {
-        // ...
+        PlayManager playManager = gameManager.getPlayManager();
+        playManager.summonShadowClone();
+
+
+
+        
     }
 }
 

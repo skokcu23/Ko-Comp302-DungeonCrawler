@@ -17,13 +17,13 @@ public class Enemy extends Character {
     public void setType(String type) {
         this.type = type; // was: empty body
     }
-    public void updateAI(Hero hero){
-        int dx = Math.abs(this.getTileX()- hero.getTileX());
-        int dy = Math.abs(this.getTileY()- hero.getTileY());
+    public void updateAI(Character target){
+        int dx = Math.abs(this.getTileX()- target.getTileX());
+        int dy = Math.abs(this.getTileY()- target.getTileY());
         int distance = Math.max(dx, dy);
         if (distance <= GameConfig.KNIGHT_VISION_RANGE) {
-            double moveX = hero.getX() - this.getX();
-            double moveY = hero.getY() - this.getY();
+            double moveX = target.getX() - this.getX();
+            double moveY = target.getY() - this.getY();
             double length = Math.sqrt(moveX * moveX + moveY * moveY);
             if (length > 0) {
                 this.setVx((moveX / length) * this.getSpeed());

@@ -2,6 +2,7 @@ package screens;
 
 import domain.*;
 import domain.Action;
+import domain.ShadowClone;
 import interfaces.GameListener;
 import interfaces.GameState;
 import interfaces.Screen;
@@ -165,6 +166,9 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
                         g2.setColor(new Color(180, 130, 50));
                         g2.fillRect(px + m, py + m, s, s);
 
+                    } else if (obj instanceof Item && "scroll".equals(obj.getType())) {
+                        g2.setColor(new Color(140, 60, 220));
+                        g2.fillOval(px + m, py + m, s, s);
                     } else if (obj instanceof Item) {
                         g2.setColor(new Color(50, 200, 80));
                         g2.fillOval(px + m, py + m, s, s);
@@ -179,6 +183,14 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
             int drawY = (int) hero.getY() - GameConfig.TILE_SIZE / 2;
             g2.setColor(new Color(50, 120, 220));
             g2.fillOval(drawX, drawY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+        }
+
+        ShadowClone shadowClone = currentState.getShadowClone();
+        if (shadowClone != null && !shadowClone.isExpired()) {
+            int scX = (int) shadowClone.getX() - GameConfig.TILE_SIZE / 2;
+            int scY = (int) shadowClone.getY() - GameConfig.TILE_SIZE / 2;
+            g2.setColor(new Color(140, 90, 220));
+            g2.fillOval(scX, scY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
         }
 
         List<Enemy> enemies = currentState.getEnemies();

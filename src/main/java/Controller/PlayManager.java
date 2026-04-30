@@ -19,6 +19,7 @@ import domain.Map;
 import domain.Stats;
 import technical.GameConfig;
 import technical.PersistenceManager;
+import domain.ShadowClone;
 
 public class PlayManager {
     
@@ -29,7 +30,7 @@ public class PlayManager {
     private PersistenceManager persistenceManager;
     private GameObjectFactory gameObjectFactory;
     private MovementManager movementManager;
-    
+    private ShadowClone activeShadowClone;
     private GameObject selectedObject;
     private List<Enemy> enemies = new ArrayList<>();
 
@@ -94,6 +95,14 @@ public class PlayManager {
             return;
         movementManager.moveChar(hero, deltaTime);
 
+        if (activeShadowClone != null) {
+            if (activeShadowClone.isExpired()) {
+                activeShadowClone = null;
+            } else {
+                movementManager.moveChar(activeShadowClone, deltaTime);
+            }
+        }
+
         boolean moving = hero.getVx() != 0 || hero.getVy() != 0;
         if (moving) {
             energyAccumulator += ENERGY_DRAIN_PER_SECOND * deltaTime;
@@ -107,8 +116,10 @@ public class PlayManager {
     }
 
     public void updateEnemies(double deltaTime) {
+        domain.Character target = (activeShadowClone != null && !activeShadowClone.isExpired())
+                ? activeShadowClone : hero;
         for (Enemy enemy : enemies) {
-            enemy.updateAI(hero);
+            enemy.updateAI(target);
             movementManager.moveChar(enemy, deltaTime);
         }
     }
@@ -141,6 +152,11 @@ public class PlayManager {
 
         hero.setVx(vx);
         hero.setVy(vy);
+
+        if (activeShadowClone != null && !activeShadowClone.isExpired()) {
+            activeShadowClone.setVx(-vx);
+            activeShadowClone.setVy(-vy);
+        }
     }
 
     public List<Action> clickObject(int mouseX, int mouseY) {
@@ -250,7 +266,43 @@ public class PlayManager {
         enemy.placeAtTile(tile[0], tile[1]);
         enemies.add(enemy);
         System.out.println("Spawned " + enemy.getType() + " at tile (" + tile[0] + "," + tile[1] + ")");
-    }   
+    }  
+    public void spawnShadowClone() {
+        if (currentMap == null) return;
+
+        List<int[]> emptyTiles = currentMap.getEmptyTiles();
+        if (emptyTiles.isEmpty()) return;
+
+        Random rand = new Random();
+        int[] tile = emptyTiles.get(rand.nextInt(emptyTiles.size()));
+        Item scroll = (Item) gameObjectFactory.createObject("scroll");
+        scroll.setTileX(tile[0]);
+        scroll.setTileY(tile[1]);
+        currentMap.addObject(scroll);
+        System.out.println("Spawned Shadow Clone scroll at tile (" + tile[0] + "," + tile[1] + ")");
+    }
+
+    public void summonShadowClone() {
+        if (hero == null || currentMap == null) return;
+
+        int[] adjacentTile = findAdjacentEmptyTile(hero.getTileX(), hero.getTileY());
+        if (adjacentTile == null) return;
+
+        ShadowClone clone = characterFactory.createShadowClone();
+        clone.placeAtTile(adjacentTile[0], adjacentTile[1]);
+        this.activeShadowClone = clone;
+    }
+
+    private int[] findAdjacentEmptyTile(int tileX, int tileY) {
+        int[][] directions = {{0,-1},{0,1},{-1,0},{1,0}};
+        for (int[] d : directions) {
+            int nx = tileX + d[0];
+            int ny = tileY + d[1];
+            if (currentMap.isWalkable(nx, ny) && currentMap.getObject(nx, ny) == null)
+                return new int[]{nx, ny};
+        }
+        return null;
+    } 
 
     // ========================
     // Getters
@@ -266,6 +318,10 @@ public class PlayManager {
 
     public GameObject getSelectedObject() {
         return selectedObject;
+    }
+
+    public ShadowClone getActiveShadowClone() {
+        return activeShadowClone;
     }
     public List<Enemy> getEnemies() {
     return enemies;
