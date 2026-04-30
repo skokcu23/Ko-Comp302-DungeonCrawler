@@ -33,7 +33,8 @@ public class PlayManager {
     private GameObject selectedObject;
     private List<Enemy> enemies = new ArrayList<>();
 
-    public PlayManager() {
+    // Private constructor for singleton class.
+    private PlayManager() {
         this.gameObjectFactory = new GameObjectFactory();
         this.persistenceManager = new PersistenceManager(gameObjectFactory);
         this.characterFactory = new CharacterFactory();

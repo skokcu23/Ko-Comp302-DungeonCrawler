@@ -21,7 +21,8 @@ public class GameManager {
 
     private PlayManager playManager = PlayManager.getInstance();
 
-    public GameManager() {
+    // Private constructor for singleton class.
+    private GameManager() {
         this.pressedKeys = new HashSet<>();
     }
 
