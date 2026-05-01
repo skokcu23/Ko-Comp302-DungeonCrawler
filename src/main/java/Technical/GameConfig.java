@@ -1,4 +1,4 @@
-package technical;
+package Technical;
 
 /**
  * Global configuration class that holds all game constants in one place.

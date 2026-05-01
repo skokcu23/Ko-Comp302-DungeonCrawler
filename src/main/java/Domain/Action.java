@@ -1,10 +1,11 @@
-package domain;
+package Domain;
 
-import controller.GameManager;
-import controller.PlayManager;
+import Controller.GameManager;
+import Controller.PlayManager;
 
 public interface Action {
     String getActionName();
+
     void execute(int x, int y, GameManager gameManager);
 }
 
@@ -17,12 +18,15 @@ final class Actions {
     public static final Action READ = new ReadAction();
     public static final Action OPEN = new OpenAction();
 
-    private Actions() {}
+    private Actions() {
+    }
 }
 
 final class TakeAction implements Action {
     @Override
-    public String getActionName() { return "take"; }
+    public String getActionName() {
+        return "take";
+    }
 
     // X and Y are the tile coordinates of the object being interacted with
     @Override
@@ -39,7 +43,9 @@ final class TakeAction implements Action {
 
 final class UseAction implements Action {
     @Override
-    public String getActionName() { return "use"; }
+    public String getActionName() {
+        return "use";
+    }
 
     @Override
     public void execute(int x, int y, GameManager gameManager) {
@@ -49,7 +55,9 @@ final class UseAction implements Action {
 
 final class DrinkAction implements Action {
     @Override
-    public String getActionName() { return "drink"; }
+    public String getActionName() {
+        return "drink";
+    }
 
     @Override
     public void execute(int x, int y, GameManager gameManager) {
@@ -59,7 +67,9 @@ final class DrinkAction implements Action {
 
 final class EatAction implements Action {
     @Override
-    public String getActionName() { return "eat"; }
+    public String getActionName() {
+        return "eat";
+    }
 
     @Override
     public void execute(int x, int y, GameManager gameManager) {
@@ -69,7 +79,9 @@ final class EatAction implements Action {
 
 final class EquipAction implements Action {
     @Override
-    public String getActionName() { return "equip"; }
+    public String getActionName() {
+        return "equip";
+    }
 
     @Override
     public void execute(int x, int y, GameManager gameManager) {
@@ -79,22 +91,23 @@ final class EquipAction implements Action {
 
 final class ReadAction implements Action {
     @Override
-    public String getActionName() { return "read"; }
+    public String getActionName() {
+        return "read";
+    }
 
     @Override
     public void execute(int x, int y, GameManager gameManager) {
         PlayManager playManager = gameManager.getPlayManager();
         playManager.summonShadowClone();
 
-
-
-        
     }
 }
 
 final class OpenAction implements Action {
     @Override
-    public String getActionName() { return "open"; }
+    public String getActionName() {
+        return "open";
+    }
 
     @Override
     public void execute(int x, int y, GameManager gameManager) {
@@ -102,28 +115,26 @@ final class OpenAction implements Action {
     }
 }
 
-
-
 /*
-public class Action {
-    String actionName;
-    private Runnable handler;
-
-    public Action(String actionName) {
-        this.actionName = actionName;
-    }
-
-    public Action(String actionName, Runnable handler) {
-        this.actionName = actionName;
-        this.handler = handler;
-    }
-
-    public String getActionName() {
-        return actionName;
-    }
-
-    public void execute(int x, int y, ) {
-        if (handler != null) handler.run();
-    }
-}
-*/
+ * public class Action {
+ * String actionName;
+ * private Runnable handler;
+ * 
+ * public Action(String actionName) {
+ * this.actionName = actionName;
+ * }
+ * 
+ * public Action(String actionName, Runnable handler) {
+ * this.actionName = actionName;
+ * this.handler = handler;
+ * }
+ * 
+ * public String getActionName() {
+ * return actionName;
+ * }
+ * 
+ * public void execute(int x, int y, ) {
+ * if (handler != null) handler.run();
+ * }
+ * }
+ */

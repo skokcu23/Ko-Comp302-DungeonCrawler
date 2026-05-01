@@ -1,10 +1,10 @@
-package screens;
+package Screens;
 
-import controller.*;
-import technical.GameConfig;
-import technical.PersistenceManager;
-import technical.PersistenceManager.SaveMetadata;
-import interfaces.Screen;
+import Controller.*;
+import Technical.GameConfig;
+import Technical.PersistenceManager;
+import Technical.PersistenceManager.SaveMetadata;
+import Interfaces.Screen;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -14,8 +14,8 @@ import java.io.File;
 public class LoadGameScreen extends JPanel implements Screen {
 
     private static final int HUD_WIDTH = 200;
-    private static final int WIDTH     = GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH;
-    private static final int HEIGHT    = GameConfig.MAP_PIXEL_HEIGHT;
+    private static final int WIDTH = GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH;
+    private static final int HEIGHT = GameConfig.MAP_PIXEL_HEIGHT;
 
     private JPanel saveListPanel;
     private JLabel statusLabel;
@@ -38,8 +38,8 @@ public class LoadGameScreen extends JPanel implements Screen {
         title.setForeground(new Color(220, 215, 200));
         topBar.add(title, BorderLayout.WEST);
 
-        JButton backBtn = navButton("← Back", () ->
-            ScreenManager.getInstance().showScreen(ScreenManager.ScreenType.MAIN_MENU));
+        JButton backBtn = navButton("← Back",
+                () -> ScreenManager.getInstance().showScreen(ScreenManager.ScreenType.MAIN_MENU));
         topBar.add(backBtn, BorderLayout.EAST);
 
         add(topBar, BorderLayout.NORTH);
@@ -69,7 +69,7 @@ public class LoadGameScreen extends JPanel implements Screen {
         saveListPanel.removeAll();
 
         PersistenceManager pm = GameManager.getInstance()
-            .getPlayManager().getPersistenceManager();
+                .getPlayManager().getPersistenceManager();
         File[] files = pm.listSaveFiles();
 
         if (files.length == 0) {
@@ -100,9 +100,8 @@ public class LoadGameScreen extends JPanel implements Screen {
         card.setPreferredSize(new Dimension(WIDTH - 80, 80));
         card.setBackground(new Color(40, 40, 55));
         card.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(80, 80, 100), 1),
-            new EmptyBorder(12, 16, 12, 16)
-        ));
+                BorderFactory.createLineBorder(new Color(80, 80, 100), 1),
+                new EmptyBorder(12, 16, 12, 16)));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         // Left — save name + timestamp
@@ -127,7 +126,7 @@ public class LoadGameScreen extends JPanel implements Screen {
         JButton loadBtn = actionButton("LOAD", new Color(50, 120, 220), () -> {
             statusLabel.setText("Loading " + meta.saveName() + "...");
             GameScreen gameScreen = (GameScreen) ScreenManager.getInstance()
-                .getScreen(ScreenManager.ScreenType.GAME);
+                    .getScreen(ScreenManager.ScreenType.GAME);
             GameManager.getInstance().loadGame(meta.filePath());
             GameManager.getInstance().setGameListener(gameScreen);
             ScreenManager.getInstance().showScreen(ScreenManager.ScreenType.GAME);
@@ -139,6 +138,7 @@ public class LoadGameScreen extends JPanel implements Screen {
             public void mouseEntered(java.awt.event.MouseEvent e) {
                 card.setBackground(new Color(50, 50, 70));
             }
+
             public void mouseExited(java.awt.event.MouseEvent e) {
                 card.setBackground(new Color(40, 40, 55));
             }
@@ -180,5 +180,6 @@ public class LoadGameScreen extends JPanel implements Screen {
     }
 
     @Override
-    public void onExit() {}
+    public void onExit() {
+    }
 }

@@ -1,9 +1,9 @@
-package domain;
+package Domain;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import technical.GameConfig;
+import Technical.GameConfig;
 
 public class GameObjectFactory {
 
@@ -28,7 +28,7 @@ public class GameObjectFactory {
                 object = new Obstacle(type);
                 break;
 
-            case "chest":        
+            case "chest":
                 object = new Chest(type);
                 break;
 
@@ -87,7 +87,7 @@ public class GameObjectFactory {
                 object.addAction(Actions.EQUIP);
                 object.addAction(Actions.TAKE);
                 break;
-                
+
             default:
                 object = new GameObject();
                 break;

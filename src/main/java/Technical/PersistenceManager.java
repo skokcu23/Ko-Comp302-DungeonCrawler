@@ -1,9 +1,9 @@
-package technical;
+package Technical;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import domain.*;
-import technical.SaveDTOs.*;
+import Domain.*;
+import Technical.SaveDTOs.*;
 
 import java.io.*;
 import java.nio.file.*;
@@ -15,8 +15,7 @@ import java.util.List;
 public class PersistenceManager {
 
     private static final String SAVES_DIR = "saves";
-    private static final DateTimeFormatter FORMATTER =
-        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
     private final GameObjectFactory gameObjectFactory;
@@ -31,11 +30,11 @@ public class PersistenceManager {
     public void saveGame(Map map, Hero hero, String saveName) {
         SaveFileDTO dto = new SaveFileDTO();
         dto.saveName = saveName;
-        dto.savedAt  = LocalDateTime.now().format(FORMATTER);
-        dto.map      = toMapDTO(map);
-        dto.hero     = toHeroDTO(hero);
+        dto.savedAt = LocalDateTime.now().format(FORMATTER);
+        dto.map = toMapDTO(map);
+        dto.hero = toHeroDTO(hero);
 
-        String json     = gson.toJson(dto);
+        String json = gson.toJson(dto);
         String filePath = SAVES_DIR + File.separator + saveName + ".json";
 
         try (FileWriter writer = new FileWriter(filePath)) {
@@ -46,10 +45,10 @@ public class PersistenceManager {
     }
 
     private MapDTO toMapDTO(Map map) {
-        MapDTO dto    = new MapDTO();
-        dto.width     = map.getWidth();
-        dto.height    = map.getHeight();
-        dto.objects   = new ArrayList<>();
+        MapDTO dto = new MapDTO();
+        dto.width = map.getWidth();
+        dto.height = map.getHeight();
+        dto.objects = new ArrayList<>();
 
         GameObject[][] grid = map.getGrid();
         for (int x = 0; x < map.getWidth(); x++) {
@@ -59,8 +58,8 @@ public class PersistenceManager {
                     GameObjectDTO objDTO = new GameObjectDTO();
                     objDTO.name = obj.getName();
                     objDTO.type = obj.getType();
-                    objDTO.x    = obj.getTileX();
-                    objDTO.y    = obj.getTileY();
+                    objDTO.x = obj.getTileX();
+                    objDTO.y = obj.getTileY();
                     dto.objects.add(objDTO);
                 }
             }
@@ -70,18 +69,18 @@ public class PersistenceManager {
 
     private HeroDTO toHeroDTO(Hero hero) {
         HeroDTO dto = new HeroDTO();
-        dto.x       = hero.getX();
-        dto.y       = hero.getY();
+        dto.x = hero.getX();
+        dto.y = hero.getY();
 
         // Stats
-        Stats stats  = hero.getStats();
+        Stats stats = hero.getStats();
         StatsDTO sDTO = new StatsDTO();
-        sDTO.hp      = stats.getHp();
-        sDTO.mana    = stats.getMana();
-        sDTO.str     = stats.getStr();
-        sDTO.def     = stats.getDef();
-        sDTO.energy  = stats.getEnergy();
-        dto.stats    = sDTO;
+        sDTO.hp = stats.getHp();
+        sDTO.mana = stats.getMana();
+        sDTO.str = stats.getStr();
+        sDTO.def = stats.getDef();
+        sDTO.energy = stats.getEnergy();
+        dto.stats = sDTO;
 
         // Inventory
         dto.inventory = new ArrayList<>();
@@ -100,11 +99,12 @@ public class PersistenceManager {
 
     public SaveData loadGame(String filePath) {
         String json = readFile(filePath);
-        if (json == null) return null;
+        if (json == null)
+            return null;
 
         SaveFileDTO dto = gson.fromJson(json, SaveFileDTO.class);
 
-        Map  map  = buildMap(dto.map);
+        Map map = buildMap(dto.map);
         Hero hero = buildHero(dto.hero);
 
         return new SaveData(map, hero);
@@ -114,7 +114,8 @@ public class PersistenceManager {
         Map map = gameObjectFactory.createMap();
         map.initializeEmptyMap();
 
-        if (dto == null || dto.objects == null) return map;
+        if (dto == null || dto.objects == null)
+            return map;
 
         List<GameObject> objects = new ArrayList<>();
         for (GameObjectDTO objDTO : dto.objects) {
@@ -131,14 +132,15 @@ public class PersistenceManager {
 
     private Hero buildHero(HeroDTO dto) {
         Hero hero = new Hero();
-        if (dto == null) return hero;
+        if (dto == null)
+            return hero;
 
         hero.setX(dto.x);
         hero.setY(dto.y);
 
         if (dto.stats != null) {
             Stats stats = hero.getStats();
-            if (stats == null) {          // ← Hero/Character never initializes Stats
+            if (stats == null) { // ← Hero/Character never initializes Stats
                 stats = new Stats();
                 hero.setStats(stats);
             }
@@ -164,14 +166,15 @@ public class PersistenceManager {
     // ─── Save file listing (for LoadGameScreen) ───────────────────────────────
 
     public File[] listSaveFiles() {
-        File dir    = new File(SAVES_DIR);
+        File dir = new File(SAVES_DIR);
         File[] files = dir.listFiles((d, name) -> name.endsWith(".json"));
         return files != null ? files : new File[0];
     }
 
     public SaveMetadata readMetadata(File file) {
         String json = readFile(file.getPath());
-        if (json == null) return null;
+        if (json == null)
+            return null;
 
         // Only parse the top-level fields — fast, no need to parse full state
         SaveFileDTO dto = gson.fromJson(json, SaveFileDTO.class);
@@ -195,9 +198,9 @@ public class PersistenceManager {
 
     // PersistenceManager — for LevelEditor (map-only save)
     public void saveMap(Map map) {
-        MapDTO dto    = toMapDTO(map);
-        String json   = gson.toJson(dto);
-        String path   = "maps" + File.separator + "map_save.json";
+        MapDTO dto = toMapDTO(map);
+        String json = gson.toJson(dto);
+        String path = "maps" + File.separator + "map_save.json";
 
         try (FileWriter writer = new FileWriter(path)) {
             writer.write(json);
@@ -219,6 +222,9 @@ public class PersistenceManager {
 
     // ─── Data holders ─────────────────────────────────────────────────────────
 
-    public record SaveData(Map map, Hero hero) {}
-    public record SaveMetadata(String saveName, String savedAt, String filePath) {}
+    public record SaveData(Map map, Hero hero) {
+    }
+
+    public record SaveMetadata(String saveName, String savedAt, String filePath) {
+    }
 }

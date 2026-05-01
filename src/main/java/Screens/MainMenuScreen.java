@@ -1,10 +1,10 @@
-package screens;
+package Screens;
 
-import interfaces.Screen;
-import technical.GameConfig;
-import controller.GameManager;
-import controller.ScreenManager;
-import controller.ScreenManager.ScreenType;
+import Interfaces.Screen;
+import Technical.GameConfig;
+import Controller.GameManager;
+import Controller.ScreenManager;
+import Controller.ScreenManager.ScreenType;
 
 import java.awt.*;
 import javax.swing.*;
@@ -12,7 +12,7 @@ import javax.swing.*;
 public class MainMenuScreen extends JPanel implements Screen {
 
     private static final int HUD_WIDTH = 200;
-    private static final int WIDTH  = GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH;
+    private static final int WIDTH = GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH;
     private static final int HEIGHT = GameConfig.MAP_PIXEL_HEIGHT;
 
     public MainMenuScreen() {
@@ -35,19 +35,22 @@ public class MainMenuScreen extends JPanel implements Screen {
         buttons.setOpaque(false);
         buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS));
 
-        buttons.add(menuButton("New Game",      () -> startNewGame()));
+        buttons.add(menuButton("New Game", () -> startNewGame()));
         buttons.add(Box.createVerticalStrut(15));
-        
-        buttons.add(menuButton("Load Game",     () -> ScreenManager.getInstance().showScreen(ScreenManager.ScreenType.LOAD_GAME)));
+
+        buttons.add(menuButton("Load Game",
+                () -> ScreenManager.getInstance().showScreen(ScreenManager.ScreenType.LOAD_GAME)));
         buttons.add(Box.createVerticalStrut(15));
-        
-        //buttons.add(menuButton("Achievements",  () -> ScreenManager.getInstance().showScreen(ScreenManager.ACHIEVEMENTS)));
-        //buttons.add(Box.createVerticalStrut(15));
-        
-        //buttons.add(menuButton("Settings",      () -> ScreenManager.getInstance().showScreen(ScreenManager.SETTINGS)));
-        //buttons.add(Box.createVerticalStrut(15));
-        
-        buttons.add(menuButton("Quit",          () -> System.exit(0)));
+
+        // buttons.add(menuButton("Achievements", () ->
+        // ScreenManager.getInstance().showScreen(ScreenManager.ACHIEVEMENTS)));
+        // buttons.add(Box.createVerticalStrut(15));
+
+        // buttons.add(menuButton("Settings", () ->
+        // ScreenManager.getInstance().showScreen(ScreenManager.SETTINGS)));
+        // buttons.add(Box.createVerticalStrut(15));
+
+        buttons.add(menuButton("Quit", () -> System.exit(0)));
 
         JPanel center = new JPanel(new GridBagLayout()); // centers the button column
         center.setOpaque(false);
@@ -67,10 +70,15 @@ public class MainMenuScreen extends JPanel implements Screen {
 
     private void startNewGame() {
         GameScreen gameScreen = (GameScreen) ScreenManager.getInstance()
-            .getScreen(ScreenType.GAME);
+                .getScreen(ScreenType.GAME);
         ScreenManager.getInstance().showScreen(ScreenType.GAME);
     }
 
-    @Override public void onEnter() { /* play menu music */ }
-    @Override public void onExit()  { /* stop music */ }
+    @Override
+    public void onEnter() {
+        /* play menu music */ }
+
+    @Override
+    public void onExit() {
+        /* stop music */ }
 }

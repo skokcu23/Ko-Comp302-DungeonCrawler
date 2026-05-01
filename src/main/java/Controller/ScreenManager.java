@@ -1,8 +1,8 @@
-package controller;
+package Controller;
 
 import javax.swing.*;
 
-import interfaces.Screen;
+import Interfaces.Screen;
 
 import java.awt.*;
 import java.util.HashMap;
@@ -25,7 +25,7 @@ public class ScreenManager {
 
     private ScreenManager() {
         cardLayout = new CardLayout();
-        container  = new JPanel(cardLayout);
+        container = new JPanel(cardLayout);
 
         frame = new JFrame("My Game");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -35,7 +35,8 @@ public class ScreenManager {
     }
 
     public static ScreenManager getInstance() {
-        if (instance == null) instance = new ScreenManager();
+        if (instance == null)
+            instance = new ScreenManager();
         return instance;
     }
 
@@ -60,7 +61,9 @@ public class ScreenManager {
         return screens.get(type);
     }
 
-    public JFrame getFrame() { return frame; }
+    public JFrame getFrame() {
+        return frame;
+    }
 
     public void launch() {
         frame.pack();

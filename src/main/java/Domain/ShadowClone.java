@@ -1,6 +1,6 @@
-package domain;
+package Domain;
 
-import technical.GameConfig;
+import Technical.GameConfig;
 
 public class ShadowClone extends Character {
     private final long duration;

@@ -1,11 +1,11 @@
-package interfaces;
+package Interfaces;
 
 import java.util.List;
 
-import domain.Enemy;
-import domain.Hero;
-import domain.Map;
-import domain.ShadowClone;
+import Domain.Enemy;
+import Domain.Hero;
+import Domain.Map;
+import Domain.ShadowClone;
 
 public class GameState {
 
@@ -21,8 +21,19 @@ public class GameState {
         this.shadowClone = shadowClone;
     }
 
-    public Map getMap() { return map; }
-    public Hero getHero() { return hero; }
-    public List<Enemy> getEnemies() { return enemies; }
-    public ShadowClone getShadowClone() { return shadowClone; }
+    public Map getMap() {
+        return map;
+    }
+
+    public Hero getHero() {
+        return hero;
+    }
+
+    public List<Enemy> getEnemies() {
+        return enemies;
+    }
+
+    public ShadowClone getShadowClone() {
+        return shadowClone;
+    }
 }

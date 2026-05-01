@@ -1,4 +1,4 @@
-package technical;
+package Technical;
 
 import java.util.List;
 
