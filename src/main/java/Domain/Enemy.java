@@ -1,13 +1,13 @@
-package domain;
+package Domain;
 
-import technical.GameConfig;
+import Technical.GameConfig;
 
 public class Enemy extends Character {
 
     private String type;
 
     public Enemy() {
-        this.setSpeed(GameConfig.ENEMY_SPEED);  // ADD THIS LINE
+        this.setSpeed(GameConfig.ENEMY_SPEED); // ADD THIS LINE
     }
 
     public String getType() {
@@ -17,9 +17,10 @@ public class Enemy extends Character {
     public void setType(String type) {
         this.type = type; // was: empty body
     }
-    public void updateAI(Hero hero){
-        int dx = Math.abs(this.getTileX()- hero.getTileX());
-        int dy = Math.abs(this.getTileY()- hero.getTileY());
+
+    public void updateAI(Hero hero) {
+        int dx = Math.abs(this.getTileX() - hero.getTileX());
+        int dy = Math.abs(this.getTileY() - hero.getTileY());
         int distance = Math.max(dx, dy);
         if (distance <= GameConfig.KNIGHT_VISION_RANGE) {
             double moveX = hero.getX() - this.getX();
@@ -29,20 +30,33 @@ public class Enemy extends Character {
                 this.setVx((moveX / length) * this.getSpeed());
                 this.setVy((moveY / length) * this.getSpeed());
             }
-        }
-        else {
+        } else {
             if (this.getVx() == 0 && this.getVy() == 0) {
-            pickRandomDirection();
+                pickRandomDirection();
+            }
         }
-        }
-        
+
     }
+
     private void pickRandomDirection() {
-    int dir = new java.util.Random().nextInt(4);
-    switch (dir) {
-        case 0 -> { setVx(0);            setVy(-getSpeed()); } // up
-        case 1 -> { setVx(0);            setVy(getSpeed());  } // down
-        case 2 -> { setVx(-getSpeed());  setVy(0);           } // left
-        case 3 -> { setVx(getSpeed());   setVy(0);           } // right
+        int dir = new java.util.Random().nextInt(4);
+        switch (dir) {
+            case 0 -> {
+                setVx(0);
+                setVy(-getSpeed());
+            } // up
+            case 1 -> {
+                setVx(0);
+                setVy(getSpeed());
+            } // down
+            case 2 -> {
+                setVx(-getSpeed());
+                setVy(0);
+            } // left
+            case 3 -> {
+                setVx(getSpeed());
+                setVy(0);
+            } // right
+        }
     }
-}}
+}

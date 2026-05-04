@@ -1,10 +1,10 @@
-package controller;
+package Controller;
 
-import domain.Action;
-import interfaces.GameListener;
-import interfaces.GameState;
-import technical.GameConfig;
-import technical.PersistenceManager;
+import Domain.Action;
+import Interfaces.GameListener;
+import Interfaces.GameState;
+import Technical.GameConfig;
+import Technical.PersistenceManager;
 
 import javax.swing.Timer;
 import java.util.List;
@@ -29,7 +29,8 @@ public class GameManager {
     }
 
     public static GameManager getInstance() {
-        if (instance == null) instance = new GameManager();
+        if (instance == null)
+            instance = new GameManager();
         return instance;
     }
 
@@ -42,7 +43,7 @@ public class GameManager {
     // === Game lifecycle ===
 
     public void startGame() {
-        isLoadedGame = false;     // ← mark as new game
+        isLoadedGame = false; // ← mark as new game
         playManager.startGame("maps/test_map.json");
         startLoop();
     }
@@ -99,10 +100,9 @@ public class GameManager {
 
     public void saveGame(String saveName) {
         playManager.getPersistenceManager().saveGame(
-            playManager.getCurrentMap(),
-            playManager.getHero(),
-            saveName
-        );
+                playManager.getCurrentMap(),
+                playManager.getHero(),
+                saveName);
     }
 
     public void loadGame(String filePath) {
@@ -110,11 +110,10 @@ public class GameManager {
         PersistenceManager.SaveData data = playManager.getPersistenceManager().loadGame(filePath);
         if (data != null) {
             playManager.loadGame(data.map(), data.hero());
-            isLoadedGame = true;  // ← mark as loaded
+            isLoadedGame = true; // ← mark as loaded
             startLoop();
         }
     }
-
 
     // === Input forwarding (called by UI) ===
 

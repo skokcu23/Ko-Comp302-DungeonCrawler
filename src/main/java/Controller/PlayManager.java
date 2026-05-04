@@ -1,4 +1,4 @@
-package controller;
+package Controller;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -6,22 +6,22 @@ import java.util.Random;
 import java.awt.event.KeyEvent;
 import java.util.Set;
 
-import domain.Action;
-import domain.Character;
-import domain.CharacterFactory;
-import domain.Chest;
-import domain.Enemy;
-import domain.GameObject;
-import domain.GameObjectFactory;
-import domain.Hero;
-import domain.Item;
-import domain.Map;
-import domain.Stats;
-import technical.GameConfig;
-import technical.PersistenceManager;
+import Domain.Action;
+import Domain.Character;
+import Domain.CharacterFactory;
+import Domain.Chest;
+import Domain.Enemy;
+import Domain.GameObject;
+import Domain.GameObjectFactory;
+import Domain.Hero;
+import Domain.Item;
+import Domain.Map;
+import Domain.Stats;
+import Technical.GameConfig;
+import Technical.PersistenceManager;
 
 public class PlayManager {
-    
+
     private static PlayManager instance;
     private Map currentMap;
     private Hero hero;
@@ -29,7 +29,7 @@ public class PlayManager {
     private PersistenceManager persistenceManager;
     private GameObjectFactory gameObjectFactory;
     private MovementManager movementManager;
-    
+
     private GameObject selectedObject;
     private List<Enemy> enemies = new ArrayList<>();
 
@@ -41,8 +41,9 @@ public class PlayManager {
         this.movementManager = new MovementManager();
     }
 
-    public static PlayManager getInstance(){
-        if (instance == null) instance = new PlayManager();
+    public static PlayManager getInstance() {
+        if (instance == null)
+            instance = new PlayManager();
         return instance;
     }
 
@@ -59,7 +60,6 @@ public class PlayManager {
         this.movementManager.setMap(currentMap); // ← was missing
     }
 
-
     public void startGame(String mapName) {
         List<Character> characters = characterFactory.initializeCharacters();
         this.currentMap = persistenceManager.loadMap(mapName);
@@ -75,15 +75,17 @@ public class PlayManager {
         this.movementManager.setMap(currentMap);
 
         // DEBUG
-        /*System.out.println("Map loaded. Grid contents:");
-        for (int x = 0; x < currentMap.getWidth(); x++) {
-            for (int y = 0; y < currentMap.getHeight(); y++) {
-                GameObject obj = currentMap.getObject(x, y);
-                if (obj != null) {
-                    System.out.println("  " + obj.getType() + " at (" + x + "," + y + ")");
-                }
-            }
-        }*/
+        /*
+         * System.out.println("Map loaded. Grid contents:");
+         * for (int x = 0; x < currentMap.getWidth(); x++) {
+         * for (int y = 0; y < currentMap.getHeight(); y++) {
+         * GameObject obj = currentMap.getObject(x, y);
+         * if (obj != null) {
+         * System.out.println("  " + obj.getType() + " at (" + x + "," + y + ")");
+         * }
+         * }
+         * }
+         */
     }
 
     private static final double ENERGY_DRAIN_PER_SECOND = 2.0;
@@ -116,8 +118,6 @@ public class PlayManager {
     public PersistenceManager getPersistenceManager() {
         return this.persistenceManager;
     }
-    
-
 
     public void handleInput(Set<Integer> pressedKeys) {
         if (hero == null)
@@ -207,8 +207,6 @@ public class PlayManager {
         return item.getInteractions();
     }
 
-
-
     public List<Item> clickOpen() {
         if (selectedObject == null || !(selectedObject instanceof Chest)) {
             return null;
@@ -235,22 +233,27 @@ public class PlayManager {
             this.selectedObject = null;
         }
     }
+
     public void spawnEnemy() {
-        if (currentMap == null || hero == null) return;
-        if (enemies.size() >= GameConfig.MAX_ENEMIES_ON_FLOOR) return;
+        if (currentMap == null || hero == null)
+            return;
+        if (enemies.size() >= GameConfig.MAX_ENEMIES_ON_FLOOR)
+            return;
 
         Enemy enemy = characterFactory.createEnemy();
-        if (enemy == null) return;
+        if (enemy == null)
+            return;
 
         List<int[]> emptyTiles = currentMap.getEmptyTiles();
-        if (emptyTiles.isEmpty()) return;
+        if (emptyTiles.isEmpty())
+            return;
 
         Random rand = new Random();
         int[] tile = emptyTiles.get(rand.nextInt(emptyTiles.size()));
         enemy.placeAtTile(tile[0], tile[1]);
         enemies.add(enemy);
         System.out.println("Spawned " + enemy.getType() + " at tile (" + tile[0] + "," + tile[1] + ")");
-    }   
+    }
 
     // ========================
     // Getters
@@ -267,7 +270,8 @@ public class PlayManager {
     public GameObject getSelectedObject() {
         return selectedObject;
     }
+
     public List<Enemy> getEnemies() {
-    return enemies;
-}
+        return enemies;
+    }
 }

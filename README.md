@@ -150,13 +150,13 @@ GameObject ──→ Action
 - `Action` is minimal — only two methods (`getActionName`, `execute`)
 
 **Room for improvement:**
-- There are no other interfaces in the codebase. As the system grows, introducing `Interactable` (for objects with actions), `Passable` (for movement checks), `Serializable` (for save/load), and `Damageable` (for combat) would prevent classes from depending on methods they do not use.
+- There are no other Interfaces. in the codebase. As the system grows, introducing `Interactable` (for objects with actions), `Passable` (for movement checks), `Serializable` (for save/load), and `Damageable` (for combat) would prevent classes from depending on methods they do not use.
 
 ### Dependency Inversion Principle (DIP)
 
 **Violations:**
 - `PlayManager` and `LevelEditor` directly instantiate concrete classes (`new GameObjectFactory()`, `new PersistenceManager(...)`, `new CharacterFactory()`) in their constructors. No abstraction layer exists between controllers and their dependencies.
-- **Fix for later:** Introduce constructor injection. Define interfaces like `IGameObjectFactory`, `IPersistenceManager`, and inject them. This also makes unit testing with mocks possible without relying on the file system.
+- **Fix for later:** Introduce constructor injection. Define Interfaces. like `IGameObjectFactory`, `IPersistenceManager`, and inject them. This also makes unit testing with mocks possible without relying on the file system.
 
 ### Overall SOLID Score
 

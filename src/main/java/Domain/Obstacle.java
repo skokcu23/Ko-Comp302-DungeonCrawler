@@ -1,4 +1,4 @@
-package domain;
+package Domain;
 
 public class Obstacle extends GameObject {
 

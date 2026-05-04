@@ -1,6 +1,6 @@
-package domain;
+package Domain;
 
-import technical.GameConfig;
+import Technical.GameConfig;
 
 public class Character {
 
@@ -22,9 +22,9 @@ public class Character {
     private Direction facing;
 
     public Character() {
-        this.speed  = GameConfig.ENEMY_SPEED;
+        this.speed = GameConfig.ENEMY_SPEED;
         this.facing = Direction.DOWN;
-        this.stats  = new Stats();    // ← initialize here so getStats() is never null
+        this.stats = new Stats(); // ← initialize here so getStats() is never null
     }
 
     public void placeAtTile(int tileX, int tileY) {

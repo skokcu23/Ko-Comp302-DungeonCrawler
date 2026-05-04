@@ -1,4 +1,4 @@
-package domain;
+package Domain;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +14,9 @@ public class Storage extends GameObject {
         this.setType(type);
     }
 
-    public List<Item> getStoredItems() { return storedItems; }
+    public List<Item> getStoredItems() {
+        return storedItems;
+    }
 
     public boolean addItem(Item item) {
         storedItems.add(item);

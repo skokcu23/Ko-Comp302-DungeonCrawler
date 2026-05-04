@@ -1,8 +1,8 @@
-package controller;
+package Controller;
 
-import domain.Character;
-import domain.Map;
-import technical.GameConfig;
+import Domain.Character;
+import Domain.Map;
+import Technical.GameConfig;
 
 public class MovementManager {
 
@@ -39,7 +39,6 @@ public class MovementManager {
         double maxY = GameConfig.MAP_PIXEL_HEIGHT - halfTile;
         character.setX(Math.max(halfTile, Math.min(maxX, character.getX())));
         character.setY(Math.max(halfTile, Math.min(maxY, character.getY())));
-        
 
     }
 

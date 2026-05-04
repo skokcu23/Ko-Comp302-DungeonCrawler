@@ -1,22 +1,20 @@
 package screens;
 
-import domain.*;
-import domain.Action;
-import interfaces.GameListener;
-import interfaces.GameState;
-import interfaces.Screen;
-import technical.GameConfig;
-import controller.GameManager;
-
+import Domain.*;
+import Domain.Action;
+import Interfaces.GameListener;
+import Interfaces.GameState;
+import Interfaces.Screen;
+import Technical.GameConfig;
+import Controller.GameManager;
 
 import javax.swing.*;
 import java.util.List;
 import java.awt.*;
 import java.awt.event.*;
 
-
 public class GameScreen extends JPanel implements GameListener, KeyListener, MouseListener, Screen {
-    
+
     private Rectangle saveBtnBounds;
     private boolean saveBtnHovered = false;
 
@@ -27,18 +25,18 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
 
     public GameScreen() {
         setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
-        setLayout(null);          // ← needed for absolute positioning
+        setLayout(null); // ← needed for absolute positioning
         setFocusable(true);
         addKeyListener(this);
         addMouseListener(this);
-        buildHUDPanel();        // ← add this
+        buildHUDPanel(); // ← add this
     }
 
     private void buildHUDPanel() {
         // A Swing panel that sits on top of the HUD area
         JPanel hudPanel = new JPanel();
         hudPanel.setPreferredSize(new Dimension(HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
-        hudPanel.setOpaque(false);     // let paintComponent draw the dark HUD behind it
+        hudPanel.setOpaque(false); // let paintComponent draw the dark HUD behind it
         hudPanel.setLayout(new BorderLayout());
 
         // Save button pinned to bottom of HUD
@@ -56,6 +54,7 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
             public void mouseEntered(MouseEvent e) {
                 saveBtn.setBackground(new Color(80, 80, 100));
             }
+
             public void mouseExited(MouseEvent e) {
                 saveBtn.setBackground(new Color(60, 60, 75));
             }
@@ -86,21 +85,19 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
         panel.add(nameField);
 
         int result = JOptionPane.showConfirmDialog(
-            this, panel, "Save Game",
-            JOptionPane.OK_CANCEL_OPTION,
-            JOptionPane.PLAIN_MESSAGE
-        );
+                this, panel, "Save Game",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE);
 
         if (result == JOptionPane.OK_OPTION) {
             String saveName = nameField.getText().trim();
             if (!saveName.isBlank()) {
                 gameManager.saveGame(saveName);
                 JOptionPane.showMessageDialog(
-                    this,
-                    "Saved as \"" + saveName + "\"",
-                    "Game Saved",
-                    JOptionPane.INFORMATION_MESSAGE
-                );
+                        this,
+                        "Saved as \"" + saveName + "\"",
+                        "Game Saved",
+                        JOptionPane.INFORMATION_MESSAGE);
             }
         }
 
@@ -123,9 +120,9 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
 
     @Override
     public void onExit() {
-        //GameManager.getInstance().pauseGame();
+        // GameManager.getInstance().pauseGame();
     }
-    
+
     @Override
     public void onRepaint(GameState state) {
         this.currentState = state;
@@ -210,11 +207,11 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
 
         g2.setFont(new Font("Monospaced", Font.PLAIN, 12));
         g2.setColor(Color.LIGHT_GRAY);
-        g2.drawString("HP:     " + stats.getHp(),     x + 10, 50);
-        g2.drawString("MANA:   " + stats.getMana(),   x + 10, 70);
+        g2.drawString("HP:     " + stats.getHp(), x + 10, 50);
+        g2.drawString("MANA:   " + stats.getMana(), x + 10, 70);
         g2.drawString("ENERGY: " + stats.getEnergy(), x + 10, 90);
-        g2.drawString("STR:    " + stats.getStr(),    x + 10, 110);
-        g2.drawString("DEF:    " + stats.getDef(),    x + 10, 130);
+        g2.drawString("STR:    " + stats.getStr(), x + 10, 110);
+        g2.drawString("DEF:    " + stats.getDef(), x + 10, 130);
 
         // Inventory
         g2.setColor(Color.WHITE);
