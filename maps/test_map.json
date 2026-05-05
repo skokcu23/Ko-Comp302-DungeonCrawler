@@ -861,8 +861,8 @@
             "y": 18
         },
         {
-            "name": "potion",
-            "type": "potion",
+            "name": "scroll",
+            "type": "scroll",
             "x": 5,
             "y": 5
         },

@@ -2,23 +2,23 @@ package Controller;
 
 import java.util.List;
 import Domain.Enemy;
-import Domain.Hero;
+import Interfaces.World;
 
 public class EnemyUpdateManager {
 
     private List<Enemy> enemies;
     MovementManager movementManager;
-    Hero hero;
+    private World world;
 
-    public EnemyUpdateManager(List<Enemy> enemies, MovementManager movementManager, Hero hero) {
+    public EnemyUpdateManager(List<Enemy> enemies, MovementManager movementManager, World world) {
         this.enemies = enemies;
         this.movementManager = movementManager;
-        this.hero = hero;
+        this.world = world;
     }
 
     public void update(double deltaTime) {
         for (Enemy enemy : enemies) {
-            enemy.updateAI(hero);
+            enemy.updateAI(world);
             movementManager.moveChar(enemy, deltaTime);
         }
     }

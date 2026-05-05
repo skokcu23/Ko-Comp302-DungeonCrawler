@@ -1,5 +1,6 @@
 package Domain;
 
+import Interfaces.World;
 import Technical.GameConfig;
 
 public class Enemy extends Character {
@@ -18,13 +19,12 @@ public class Enemy extends Character {
         this.type = type; // was: empty body
     }
 
-    public void updateAI(Hero hero) {
-        int dx = Math.abs(this.getTileX() - hero.getTileX());
-        int dy = Math.abs(this.getTileY() - hero.getTileY());
-        int distance = Math.max(dx, dy);
-        if (distance <= GameConfig.KNIGHT_VISION_RANGE) {
-            double moveX = hero.getX() - this.getX();
-            double moveY = hero.getY() - this.getY();
+    public void updateAI(World world) {
+        Character target = pickTarget(world);
+
+        if (target != null) {
+            double moveX = target.getX() - this.getX();
+            double moveY = target.getY() - this.getY();
             double length = Math.sqrt(moveX * moveX + moveY * moveY);
             if (length > 0) {
                 this.setVx((moveX / length) * this.getSpeed());
@@ -35,7 +35,23 @@ public class Enemy extends Character {
                 pickRandomDirection();
             }
         }
+    }
 
+    protected Character pickTarget(World world) {
+        Character best = null;
+        double bestDist = Double.MAX_VALUE;
+
+        for (Character c : world.getPursueTargets()) {
+            int dx = Math.abs(this.getTileX() - c.getTileX());
+            int dy = Math.abs(this.getTileY() - c.getTileY());
+            int distance = Math.max(dx, dy);
+
+            if (distance <= GameConfig.KNIGHT_VISION_RANGE && distance < bestDist) {
+                best = c;
+                bestDist = distance;
+            }
+        }
+        return best;
     }
 
     private void pickRandomDirection() {

@@ -52,7 +52,7 @@ public class PlayManager implements World {
         this.movementManager.setMap(currentMap);
         this.inputHandler = new InputHandler(hero);
         this.enemySpawner = new EnemySpawner(currentMap, hero, enemies, characterFactory);
-        this.updateManager = new EnemyUpdateManager(enemies, movementManager, hero);
+        this.updateManager = new EnemyUpdateManager(enemies, movementManager, this);
     }
 
     public void loadGame(Map map, Hero hero) {
@@ -237,5 +237,14 @@ public class PlayManager implements World {
     @Override
     public List<ShadowClone> getClones() {
         return clones;
+    }
+
+    @Override
+    public List<Character> getPursueTargets() {
+        List<Character> targets = new ArrayList<>();
+        if (hero != null)
+            targets.add(hero);
+        targets.addAll(clones);
+        return targets;
     }
 }

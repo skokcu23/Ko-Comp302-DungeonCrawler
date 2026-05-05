@@ -109,4 +109,10 @@ public class FakeWorld implements World {
         }
     }
 
+    @Override
+    public List<Character> getPursueTargets() {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'getPursueTargets'");
+    }
+
 }

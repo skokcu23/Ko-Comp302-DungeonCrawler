@@ -61,4 +61,6 @@ public interface World {
      * of the hero's motion and have their own status containers.
      */
     List<ShadowClone> getClones();
+
+    List<Character> getPursueTargets();
 }
