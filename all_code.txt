@@ -2,6 +2,45 @@ package Interfaces;
 
 import java.util.List;
 
+import Domain.Character;
+import Domain.Enemy;
+import Domain.Hero;
+import Domain.Map;
+
+/**
+ * The mutable game world that statuses and effects act upon.
+ * Read-only views are accessed through getters; mutations go through the
+ * named methods below so all changes funnel through a single, observable
+ * surface.
+ */
+public interface World {
+
+    // === Read access ===
+
+    Map getMap();
+
+    Hero getHero();
+
+    List<Enemy> getEnemies();
+
+    // === Mutations ===
+
+    /**
+     * Schedules removal of an entity (hero or enemy) from the world.
+     * Removal may be deferred until the current tick phase completes,
+     * so callers should not assume the entity is gone immediately.
+     */
+    void removeEntity(Character entity);
+
+    /**
+     * Adds a newly created entity to the world. The entity must already
+     * have its position set.
+     */
+    void spawnEntity(Character entity);
+}package Interfaces;
+
+import java.util.List;
+
 import Domain.Enemy;
 import Domain.Hero;
 import Domain.Map;
@@ -690,6 +729,8 @@ public class Character {
 
     private double speed;
 
+    private final StatusContainer statusContainer; // NEW
+
     public enum Direction {
         UP, DOWN, LEFT, RIGHT
     }
@@ -700,6 +741,7 @@ public class Character {
         this.speed = GameConfig.ENEMY_SPEED;
         this.facing = Direction.DOWN;
         this.stats = new Stats(); // ← initialize here so getStats() is never null
+        this.statusContainer = new StatusContainer(); // NEW
     }
 
     public void placeAtTile(int tileX, int tileY) {
@@ -780,6 +822,10 @@ public class Character {
 
     public void setFacing(Direction facing) {
         this.facing = facing;
+    }
+
+    public StatusContainer getStatusContainer() { // NEW
+        return statusContainer;
     }
 }package Domain;
 
@@ -967,6 +1013,39 @@ public class Map {
     }
 }
 package Domain;
+
+import Interfaces.World;
+
+/**
+ * Removes its owner from the world after a fixed duration.
+ * Used for time-bound entities like the Shadow Clone.
+ */
+public class LifetimeStatus implements Status {
+
+    private double timeRemaining;
+
+    public LifetimeStatus(double durationSeconds) {
+        if (durationSeconds <= 0) {
+            throw new IllegalArgumentException("Lifetime must be positive");
+        }
+        this.timeRemaining = durationSeconds;
+    }
+
+    @Override
+    public void tick(double deltaTime, Character owner, World world) {
+        timeRemaining -= deltaTime;
+    }
+
+    @Override
+    public boolean isExpired() {
+        return timeRemaining <= 0;
+    }
+
+    @Override
+    public void onExpire(Character owner, World world) {
+        world.removeEntity(owner);
+    }
+}package Domain;
 
 import Controller.GameManager;
 import Controller.PlayManager;
@@ -1193,6 +1272,62 @@ public class CharacterFactory {
 package Domain;
 
 import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Optional;
+
+import Interfaces.World;
+
+/**
+ * Holds the active statuses on a single Character. The container ticks all
+ * statuses, removes expired ones, and lets systems query for specific types.
+ */
+public class StatusContainer {
+
+    private final List<Status> statuses = new ArrayList<>();
+
+    public void add(Status status) {
+        statuses.add(status);
+    }
+
+    /**
+     * Ticks every status, then removes any that report expired.
+     * Safe against statuses removing themselves; for statuses that mutate
+     * the wider world (e.g. removing the owner from the enemies list), that
+     * mutation should go through World.removeEntity, not direct list edits.
+     */
+    public void tickAll(double deltaTime, Character owner, World world) {
+        Iterator<Status> it = statuses.iterator();
+        while (it.hasNext()) {
+            Status s = it.next();
+            s.tick(deltaTime, owner, world);
+            if (s.isExpired()) {
+                s.onExpire(owner, world);
+                it.remove();
+            }
+        }
+    }
+
+    /**
+     * Returns the first status of the given type, if present.
+     * Use this when you need to read the status's data, not just check existence.
+     */
+    @SuppressWarnings("unchecked")
+    public <T extends Status> Optional<T> getStatus(Class<T> type) {
+        for (Status s : statuses) {
+            if (type.isInstance(s)) {
+                return Optional.of((T) s);
+            }
+        }
+        return Optional.empty();
+    }
+
+    public boolean hasStatus(Class<? extends Status> type) {
+        return getStatus(type).isPresent();
+    }
+}package Domain;
+
+import java.util.ArrayList;
 import java.util.List;
 
 public class Chest extends GameObject {
@@ -1211,6 +1346,33 @@ public class Chest extends GameObject {
     }
 }
 package Domain;
+
+import Interfaces.World;
+
+/**
+ * A time-bound or condition-bound piece of behavior attached to a Character.
+ * Statuses are ticked each frame by StatusTickSystem and removed when expired.
+ */
+public interface Status {
+
+    /**
+     * Called every frame. Update internal timers or apply over-time effects here.
+     */
+    void tick(double deltaTime, Character owner, World world);
+
+    /**
+     * Whether this status should be removed from its owner's container.
+     * Checked after every tick.
+     */
+    boolean isExpired();
+
+    /**
+     * Called exactly once, right before the status is removed.
+     * Use this for cleanup that must run regardless of why removal happened
+     * (natural expiry, dispel effect, owner death, etc.).
+     */
+    void onExpire(Character owner, World world);
+}package Domain;
 
 import Technical.GameConfig;
 
@@ -1787,7 +1949,8 @@ public class Main {
         MovementManager movementManager = new MovementManager();
         PersistenceManager persistenceManager = new PersistenceManager(gameObjectFactory);
         PlayManager playManager = new PlayManager(characterFactory, persistenceManager, movementManager);
-        GameManager gameManager = new GameManager(playManager);
+        StatusTickSystem statusTickSystem = new StatusTickSystem(); // NEW
+        GameManager gameManager = new GameManager(playManager, statusTickSystem); // CHANGED
 
         SwingUtilities.invokeLater(() -> {
             GameScreen gameScreen = new GameScreen(gameManager);
@@ -1926,12 +2089,14 @@ import Domain.Enemy;
 import Domain.GameObject;
 import Domain.Hero;
 import Domain.Item;
+import Domain.LifetimeStatus;
 import Domain.Map;
 import Domain.Stats;
+import Interfaces.World;
 import Technical.GameConfig;
 import Technical.PersistenceManager;
 
-public class PlayManager {
+public class PlayManager implements World {
 
     private Map currentMap;
     private Hero hero;
@@ -1993,6 +2158,7 @@ public class PlayManager {
         enemies.clear();
 
         initializeSubsystems();
+
     }
 
     public void moveHero(double deltaTime) {
@@ -2137,6 +2303,7 @@ public class PlayManager {
         return currentMap;
     }
 
+    @Override
     public Hero getHero() {
         return hero;
     }
@@ -2145,12 +2312,36 @@ public class PlayManager {
         return selectedObject;
     }
 
+    @Override
     public List<Enemy> getEnemies() {
         return enemies;
     }
 
     public PersistenceManager getPersistenceManager() {
         return this.persistenceManager;
+    }
+
+    @Override
+    public Map getMap() {
+        return currentMap;
+    }
+
+    @Override
+    public void removeEntity(Character entity) {
+        if (entity instanceof Enemy enemy) {
+            enemies.remove(enemy);
+        }
+        // Note: we deliberately do not remove the Hero here.
+        // Hero death is a game-over condition handled elsewhere; statuses
+        // shouldn't be able to silently delete the player.
+    }
+
+    @Override
+    public void spawnEntity(Character entity) {
+        if (entity instanceof Enemy enemy) {
+            enemies.add(enemy);
+        }
+        // Hero spawning is handled by startGame/loadGame, not by this method.
     }
 }
 package Controller;
@@ -2311,6 +2502,37 @@ public class MovementManager {
     }
 }package Controller;
 
+import java.util.List;
+
+import Domain.Enemy;
+import Interfaces.World;
+
+/**
+ * Ticks every Character's status container once per frame.
+ * This is the only place where statuses get ticked; nothing else should
+ * call StatusContainer.tickAll directly.
+ */
+public class StatusTickSystem {
+
+    public void update(double deltaTime, World world) {
+        // Tick the hero first.
+        if (world.getHero() != null) {
+            world.getHero()
+                    .getStatusContainer()
+                    .tickAll(deltaTime, world.getHero(), world);
+        }
+
+        // Snapshot the enemies list before iterating.
+        // A status's onExpire may call world.removeEntity, which mutates
+        // the same list we're iterating. Snapshotting avoids that hazard
+        // without relying on the order we happen to iterate in.
+        List<Enemy> snapshot = new java.util.ArrayList<>(world.getEnemies());
+        for (Enemy enemy : snapshot) {
+            enemy.getStatusContainer().tickAll(deltaTime, enemy, world);
+        }
+    }
+}package Controller;
+
 import Domain.Action;
 import Interfaces.GameListener;
 import Interfaces.GameState;
@@ -2330,9 +2552,11 @@ public class GameManager {
     private double spawnTimer = 0;
     private PlayManager playManager;
     private boolean isSessionInitialized = false;
+    private StatusTickSystem statusTickSystem; // NEW
 
-    public GameManager(PlayManager playManager) {
+    public GameManager(PlayManager playManager, StatusTickSystem statusTickSystem) {
         this.playManager = playManager;
+        this.statusTickSystem = statusTickSystem; // NEW
         this.pressedKeys = new HashSet<>();
     }
 
@@ -2372,6 +2596,7 @@ public class GameManager {
         playManager.handleInput(pressedKeys);
         playManager.moveHero(deltaTime);
         playManager.updateEnemies(deltaTime);
+        statusTickSystem.update(deltaTime, playManager); // NEW — playManager IS the World
 
         spawnTimer += deltaTime;
         if (spawnTimer >= GameConfig.ENEMY_SPAWN_INTERVAL_SECONDS) {
