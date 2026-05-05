@@ -1,10 +1,11 @@
 package Domain;
 
-import java.util.List;
-
 public class Item extends GameObject {
 
     private Stats stats;
+
+    public Item() {
+    }
 
     public Item(String type) {
         this.setType(type);

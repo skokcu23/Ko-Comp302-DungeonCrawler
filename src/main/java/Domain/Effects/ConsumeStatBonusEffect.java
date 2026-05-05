@@ -59,5 +59,7 @@ public class ConsumeStatBonusEffect implements Effect {
             target.modifyBy(StatType.DEF, bonus.getDef());
         if (bonus.getEnergy() != 0)
             target.modifyBy(StatType.ENERGY, bonus.getEnergy());
+
+        
     }
 }

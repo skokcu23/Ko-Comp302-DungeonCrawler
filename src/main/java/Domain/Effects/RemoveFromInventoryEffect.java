@@ -38,6 +38,6 @@ public class RemoveFromInventoryEffect implements Effect {
     @Override
     public void apply(ActionContext ctx) {
         Item item = (Item) ctx.getTarget();
-        ctx.getWorld().getHero().getInventory().removeItem(item);
+        ctx.getWorld().getHero().removeFromInventory(item);
     }
 }

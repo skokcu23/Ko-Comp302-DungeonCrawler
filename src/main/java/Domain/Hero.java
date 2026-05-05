@@ -5,6 +5,7 @@ import Technical.GameConfig;
 public class Hero extends Character {
 
     private Inventory inventory;
+    private Item equippedWeapon; // NEW
 
     public Hero() {
         this.inventory = new Inventory();
@@ -41,12 +42,28 @@ public class Hero extends Character {
         return true;
     }
 
+    public boolean removeFromInventory(Item item) {
+        boolean removed = inventory.removeItem(item);
+        if (removed && item == equippedWeapon) {
+            equippedWeapon = null;
+        }
+        return removed;
+    }
+
     public Inventory getInventory() {
         return inventory;
     }
 
     public void setInventory(Inventory inventory) {
         this.inventory = inventory;
+    }
+
+    public Item getEquippedWeapon() {
+        return equippedWeapon;
+    }
+
+    public void setEquippedWeapon(Item equippedWeapon) {
+        this.equippedWeapon = equippedWeapon;
     }
 
 }

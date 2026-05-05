@@ -103,4 +103,6 @@ public final class GameConfig {
     // Item Stats
     // ========================
     public static final int POTION_HEAL_AMOUNT = 5;
+    public static final int SWORD_ATK = 5;
+    public static final int BOW_ATK = 3;
 }

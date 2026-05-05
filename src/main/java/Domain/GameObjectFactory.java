@@ -64,6 +64,19 @@ public class GameObjectFactory {
             case "sword":
                 object = new Item(type);
                 object.addAction(Actions.TAKE);
+                object.addAction(Actions.EQUIP);
+                Stats swordStats = new Stats();
+                swordStats.setStr(GameConfig.SWORD_ATK);
+                ((Item) object).setStats(swordStats);
+                break;
+
+            case "bow":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.EQUIP);
+                Stats bowStats = new Stats();
+                bowStats.setStr(GameConfig.BOW_ATK);
+                ((Item) object).setStats(bowStats);
                 break;
 
             case "armor":
@@ -77,11 +90,6 @@ public class GameObjectFactory {
                 break;
 
             case "scroll":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                break;
-
-            case "bow":
                 object = new Item(type);
                 object.addAction(Actions.TAKE);
                 break;

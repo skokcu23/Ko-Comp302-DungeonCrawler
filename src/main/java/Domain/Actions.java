@@ -4,6 +4,7 @@ import java.util.List;
 
 import Domain.Effects.AddToInventoryEffect;
 import Domain.Effects.ConsumeStatBonusEffect;
+import Domain.Effects.EquipWeaponEffect;
 import Domain.Effects.RemoveFromInventoryEffect;
 import Domain.Effects.RemoveFromMapEffect;
 
@@ -27,6 +28,10 @@ public final class Actions {
             "eat",
             List.of(new ConsumeStatBonusEffect(),
                     new RemoveFromInventoryEffect()));
+
+    public static final Action EQUIP = new CompositeAction(
+            "equip",
+            List.of(new EquipWeaponEffect()));
 
     // Other actions to be added as their effects become available:
     // DRINK, EQUIP, READ, OPEN, BREAK, SEARCH, DISCARD, USE-with-key.
