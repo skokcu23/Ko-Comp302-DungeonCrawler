@@ -5,7 +5,6 @@ import Interfaces.GameListener;
 import Interfaces.GameState;
 import Technical.GameConfig;
 import Technical.PersistenceManager;
-
 import javax.swing.Timer;
 import java.util.List;
 import java.util.HashSet;

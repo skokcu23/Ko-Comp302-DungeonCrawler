@@ -2,9 +2,7 @@ package Controller;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.awt.event.KeyEvent;
 import java.util.Set;
-
 import Domain.Action;
 import Domain.Character;
 import Domain.CharacterFactory;
@@ -26,12 +24,16 @@ public class PlayManager {
     private PersistenceManager persistenceManager;
     private MovementManager movementManager;
     private EnemySpawner enemySpawner;
+    private EnemyUpdateManager updateManager;
     private GameObject selectedObject;
     private List<Enemy> enemies = new ArrayList<>();
     private InputHandler inputHandler;
     private static final double ENERGY_DRAIN_PER_SECOND = 2.0;
     private double energyAccumulator = 0.0;
 
+    // ========================
+    // CONSTRUCTOR
+    // ========================
     public PlayManager(CharacterFactory characterFactory, PersistenceManager persistenceManager,
             MovementManager movementManager) {
 
@@ -50,7 +52,7 @@ public class PlayManager {
         this.currentMap = map;
         this.hero = hero;
         this.enemies = new ArrayList<>();
-        this.movementManager.setMap(currentMap); // ← was missing
+        this.movementManager.setMap(currentMap); 
     }
 
     public void startGame(String mapName) {
@@ -68,6 +70,7 @@ public class PlayManager {
         this.movementManager.setMap(currentMap);
         this.inputHandler = new InputHandler(hero);
         this.enemySpawner = new EnemySpawner(currentMap, hero, enemies, characterFactory);
+        this.updateManager = new EnemyUpdateManager(enemies, movementManager, hero);
 
     }
 
@@ -88,20 +91,23 @@ public class PlayManager {
         }
     }
 
+    // ========================
+    // ENEMY UPDATE
+    // ========================
     public void updateEnemies(double deltaTime) {
-        for (Enemy enemy : enemies) {
-            enemy.updateAI(hero);
-            movementManager.moveChar(enemy, deltaTime);
-        }
+        updateManager.update(deltaTime);
     }
 
-    public PersistenceManager getPersistenceManager() {
-        return this.persistenceManager;
-    }
-
+    // ========================
+    // INPUT HANDLE
+    // ========================
     public void handleInput(Set<Integer> pressedKeys) {
         inputHandler.handle(pressedKeys);
     }
+
+    // ========================
+    // ITEM INTERACTIONS
+    // ========================
 
     public List<Action> clickObject(int mouseX, int mouseY) {
         int tileX = Map.pixelToTile(mouseX);
@@ -147,6 +153,7 @@ public class PlayManager {
         boolean success = hero.placeInventory(item);
 
         if (success) {
+
             currentMap.removeObject(tileX, tileY);
             return object;
         }
@@ -219,5 +226,9 @@ public class PlayManager {
 
     public List<Enemy> getEnemies() {
         return enemies;
+    }
+
+    public PersistenceManager getPersistenceManager() {
+        return this.persistenceManager;
     }
 }
