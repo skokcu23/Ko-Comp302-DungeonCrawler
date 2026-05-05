@@ -72,17 +72,4 @@ public class CompositeAction implements Action {
         }
     }
 
-    // ============================================================
-    // Legacy interop: the old Action interface still has
-    // execute(int x, int y, GameManager). Until the migration is
-    // complete (steps 5–6 of the roadmap), this is a stub that
-    // does nothing. The real entry point is execute(ActionContext).
-    // ============================================================
-    @Override
-    public void execute(int x, int y, Controller.GameManager gameManager) {
-        throw new UnsupportedOperationException(
-                "CompositeAction does not support the legacy execute signature; " +
-                        "use execute(ActionContext) instead. The migration to remove the " +
-                        "legacy signature is steps 5–6 of the action refactor.");
-    }
 }

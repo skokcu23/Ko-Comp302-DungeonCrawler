@@ -3,7 +3,9 @@ package Domain;
 import java.util.ArrayList;
 import java.util.List;
 
-public class GameObject {
+import Interfaces.Targetable;
+
+public class GameObject implements Targetable {
 
     private String name;
     private String type;

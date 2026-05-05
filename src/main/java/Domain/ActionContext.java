@@ -1,5 +1,6 @@
 package Domain;
 
+import Interfaces.Targetable;
 import Interfaces.World;
 
 /**
@@ -19,17 +20,17 @@ import Interfaces.World;
  */
 public final class ActionContext {
 
-    private final GameObject target;
+    private final Targetable target;
     private final Character source;
     private final World world;
 
-    public ActionContext(GameObject target, Character source, World world) {
+    public ActionContext(Targetable target, Character source, World world) {
         this.target = target;
         this.source = source;
         this.world = world;
     }
 
-    public GameObject getTarget() {
+    public Targetable getTarget() {
         return target;
     }
 

@@ -1,8 +1,9 @@
 package Domain;
 
+import Interfaces.Targetable;
 import Technical.GameConfig;
 
-public class Character {
+public class Character implements Targetable {
 
     private int id;
     private Stats stats;

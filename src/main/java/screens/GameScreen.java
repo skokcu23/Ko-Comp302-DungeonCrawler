@@ -5,6 +5,8 @@ import Domain.Action;
 import Interfaces.GameListener;
 import Interfaces.GameState;
 import Interfaces.Screen;
+import Interfaces.Targetable;
+import Interfaces.World;
 import Technical.GameConfig;
 import Controller.GameManager;
 
@@ -284,45 +286,59 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
             return;
         }
 
-        // Check if click is on map or inventory
+        ClickResult result;
         if (x < GameConfig.MAP_PIXEL_WIDTH) {
             // Map click
-            List<Action> actions = gameManager.mouseClicked(x, y);
-            if (actions != null && !actions.isEmpty()) {
-                showActionMenu(x, y, actions);
-            }
+            result = gameManager.mouseClicked(x, y);
         } else {
-            // Inventory click
+            // Inventory click — translate pixel position to slot index.
             int hudX = x - GameConfig.MAP_PIXEL_WIDTH;
             int slotSize = 40;
             int startX = 10;
             int startY = 175;
-
             int col = (hudX - startX) / slotSize;
             int row = (y - startY) / slotSize;
 
-            if (col >= 0 && col < 4 && row >= 0 && row < 2) {
-                int index = row * 4 + col;
-                List<Action> actions = gameManager.inventoryItemClicked(index);
-                if (actions != null && !actions.isEmpty()) {
-                    showActionMenu(x, y, actions);
-                }
+            if (col < 0 || col >= 4 || row < 0 || row >= 2) {
+                return;
             }
+            int index = row * 4 + col;
+            result = gameManager.inventoryItemClicked(index);
+        }
+
+        if (result.isValid()) {
+            showActionMenu(x, y, result.getTarget(), result.getActions());
         }
     }
 
-    private void showActionMenu(int x, int y, List<Action> actions) {
+    private void showActionMenu(int x, int y, Targetable target, List<Action> actions) {
         JPopupMenu menu = new JPopupMenu();
+        World world = gameManager.getPlayManager(); // PlayManager IS the World
+        Hero hero = gameManager.getPlayManager().getHero();
 
         for (Action action : actions) {
-            JMenuItem item = new JMenuItem(action.getActionName());
+            ActionContext ctx = new ActionContext(target, hero, world);
+            boolean enabled = action.canExecute(ctx);
+
+            // Compose menu text. If the action can't currently execute, append
+            // a hint so the player knows why it's grayed out.
+            String label = action.getActionName();
+            // The target's display name is on GameObject; for Character targets
+            // (combat) we'd use a different name source.
+            if (target instanceof GameObject) {
+                label = label + " " + ((GameObject) target).getName();
+            }
+            if (!enabled) {
+                label = label + " [can't]";
+            }
+
+            JMenuItem item = new JMenuItem(label);
+            item.setEnabled(enabled);
             item.addActionListener(new ActionListener() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
-                    int tileX = Map.pixelToTile(x);
-                    int tileY = Map.pixelToTile(y);
-                    action.execute(tileX, tileY, gameManager);
-                    repaint(); // Refresh UI after action
+                    action.execute(ctx);
+                    repaint();
                 }
             });
             menu.add(item);

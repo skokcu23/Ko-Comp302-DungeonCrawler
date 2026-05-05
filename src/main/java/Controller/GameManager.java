@@ -1,12 +1,11 @@
 package Controller;
 
-import Domain.Action;
+import Domain.ClickResult;
 import Interfaces.GameListener;
 import Interfaces.GameState;
 import Technical.GameConfig;
 import Technical.PersistenceManager;
 import javax.swing.Timer;
-import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -120,11 +119,11 @@ public class GameManager {
         pressedKeys.remove(keyCode);
     }
 
-    public List<Action> mouseClicked(int x, int y) {
+    public ClickResult mouseClicked(int x, int y) {
         return playManager.clickObject(x, y);
     }
 
-    public List<Action> inventoryItemClicked(int index) {
+    public ClickResult inventoryItemClicked(int index) {
         return playManager.clickInventoryItem(index);
     }
 

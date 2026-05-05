@@ -3,17 +3,14 @@ package Controller;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import Domain.Action;
 import Domain.Character;
 import Domain.CharacterFactory;
-import Domain.Chest;
+import Domain.ClickResult;
 import Domain.Enemy;
 import Domain.GameObject;
 import Domain.Hero;
 import Domain.Item;
-import Domain.LifetimeStatus;
 import Domain.Map;
-import Domain.Stats;
 import Interfaces.World;
 import Technical.GameConfig;
 import Technical.PersistenceManager;
@@ -27,7 +24,6 @@ public class PlayManager implements World {
     private MovementManager movementManager;
     private EnemySpawner enemySpawner;
     private EnemyUpdateManager updateManager;
-    private GameObject selectedObject;
     private List<Enemy> enemies = new ArrayList<>();
     private InputHandler inputHandler;
     private static final double ENERGY_DRAIN_PER_SECOND = 2.0;
@@ -118,96 +114,38 @@ public class PlayManager implements World {
     // ITEM INTERACTIONS
     // ========================
 
-    public List<Action> clickObject(int mouseX, int mouseY) {
+    public ClickResult clickObject(int mouseX, int mouseY) {
         int tileX = Map.pixelToTile(mouseX);
         int tileY = Map.pixelToTile(mouseY);
 
-        String objectType = currentMap.getType(tileX, tileY);
-
-        if (objectType == null) {
-            this.selectedObject = null;
-            return null;
+        GameObject object = currentMap.getObject(tileX, tileY);
+        if (object == null) {
+            return new ClickResult(null, null);
         }
 
-        // NEW: check if hero is close enough to interact
+        // Adjacency: hero must be within interaction range to invoke actions.
+        // The 3x3 grid in the spec is INTERACTION_TILE_RANGE = 1.
         if (hero != null) {
             int dist = Math.max(
                     Math.abs(hero.getTileX() - tileX),
                     Math.abs(hero.getTileY() - tileY));
             if (dist > GameConfig.INTERACTION_TILE_RANGE) {
-                this.selectedObject = null;
-                return null;
+                return new ClickResult(null, null);
             }
         }
 
-        GameObject object = currentMap.getObject(tileX, tileY);
-        this.selectedObject = object;
-
-        List<Action> actionList = selectedObject.getInteractions();
-        return actionList;
+        return new ClickResult(object, object.getInteractions());
     }
 
-    public GameObject takeItem(int x, int y) {
-
-        int tileX = x;
-        int tileY = y;
-
-        GameObject object = currentMap.getObject(tileX, tileY);
-
-        if (object == null || !(object instanceof Item)) {
-            return null;
-        }
-
-        Item item = (Item) object;
-        boolean success = hero.placeInventory(item);
-
-        if (success) {
-
-            currentMap.removeObject(tileX, tileY);
-            return object;
-        }
-        return null;
-    }
-
-    public List<Action> clickInventoryItem(int index) {
+    public ClickResult clickInventoryItem(int index) {
         if (hero == null || hero.getInventory() == null) {
-            return null;
+            return new ClickResult(null, null);
         }
         Item item = hero.getInventory().getItem(index);
         if (item == null) {
-            this.selectedObject = null;
-            return null;
+            return new ClickResult(null, null);
         }
-        this.selectedObject = item;
-
-        return item.getInteractions();
-    }
-
-    public List<Item> clickOpen() {
-        if (selectedObject == null || !(selectedObject instanceof Chest)) {
-            return null;
-        }
-
-        Chest chest = (Chest) selectedObject;
-        List<Item> itemList = chest.getItems();
-        return itemList;
-    }
-
-    public void clickEat() {
-        if (selectedObject == null || !(selectedObject instanceof Item)) {
-            return;
-        }
-
-        Item item = (Item) selectedObject;
-        Stats stats = item.getStats();
-
-        boolean success = hero.updateStats(stats);
-
-        if (success) {
-            // Remove consumed item from inventory
-            hero.getInventory().removeItem(item);
-            this.selectedObject = null;
-        }
+        return new ClickResult(item, item.getInteractions());
     }
 
     // ========================
@@ -230,10 +168,6 @@ public class PlayManager implements World {
         return hero;
     }
 
-    public GameObject getSelectedObject() {
-        return selectedObject;
-    }
-
     @Override
     public List<Enemy> getEnemies() {
         return enemies;
@@ -248,6 +182,9 @@ public class PlayManager implements World {
         return currentMap;
     }
 
+    // ========================
+    // WORLD METHODS
+    // ========================
     @Override
     public void removeEntity(Character entity) {
         if (entity instanceof Enemy enemy) {
@@ -264,5 +201,12 @@ public class PlayManager implements World {
             enemies.add(enemy);
         }
         // Hero spawning is handled by startGame/loadGame, not by this method.
+    }
+
+    @Override
+    public void removeMapObject(int tileX, int tileY) {
+        if (currentMap != null) {
+            currentMap.removeObject(tileX, tileY);
+        }
     }
 }

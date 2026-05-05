@@ -44,4 +44,9 @@ public class Hero extends Character {
     public Inventory getInventory() {
         return inventory;
     }
+
+    public void setInventory(Inventory inventory) {
+        this.inventory = inventory;
+    }
+
 }

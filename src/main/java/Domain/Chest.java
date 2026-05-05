@@ -11,7 +11,6 @@ public class Chest extends GameObject {
         this.setName(type);
         this.setType(type);
         this.items = new ArrayList<>();
-        this.addAction(Actions.OPEN);
     }
 
     public List<Item> getItems() {

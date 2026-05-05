@@ -36,5 +36,6 @@ public class Main {
             screenManager.showScreen(ScreenType.MAIN_MENU);
             screenManager.launch();
         });
+
     }
 }

@@ -39,7 +39,6 @@ public class GameObjectFactory {
             case "potion":
                 object = new Item(type);
                 object.addAction(Actions.TAKE);
-                object.addAction(Actions.DRINK);
                 break;
             case "food":
                 object = new Item(type);
@@ -50,7 +49,6 @@ public class GameObjectFactory {
             case "key":
                 object = new Item(type);
                 object.addAction(Actions.TAKE);
-                object.addAction(Actions.USE);
                 break;
 
             case "gem":
@@ -60,31 +58,26 @@ public class GameObjectFactory {
 
             case "sword":
                 object = new Item(type);
-                object.addAction(Actions.EQUIP);
                 object.addAction(Actions.TAKE);
                 break;
 
             case "armor":
                 object = new Item(type);
                 object.addAction(Actions.TAKE);
-                object.addAction(Actions.EQUIP);
                 break;
 
             case "ring":
                 object = new Item(type);
                 object.addAction(Actions.TAKE);
-                object.addAction(Actions.EQUIP);
                 break;
 
             case "scroll":
                 object = new Item(type);
-                object.addAction(Actions.READ);
                 object.addAction(Actions.TAKE);
                 break;
 
             case "bow":
                 object = new Item(type);
-                object.addAction(Actions.EQUIP);
                 object.addAction(Actions.TAKE);
                 break;
 

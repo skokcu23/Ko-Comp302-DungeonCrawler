@@ -37,4 +37,10 @@ public interface World {
      * have its position set.
      */
     void spawnEntity(Character entity);
+
+    /**
+     * Removes the GameObject at the given tile coordinates from the map.
+     * No-op if the tile is empty or out of bounds.
+     */
+    void removeMapObject(int tileX, int tileY);
 }
