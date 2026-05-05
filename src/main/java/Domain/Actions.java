@@ -3,7 +3,7 @@ package Domain;
 import java.util.List;
 
 import Domain.Effects.AddToInventoryEffect;
-import Domain.Effects.ModifyStatEffect;
+import Domain.Effects.ConsumeStatBonusEffect;
 import Domain.Effects.RemoveFromInventoryEffect;
 import Domain.Effects.RemoveFromMapEffect;
 
@@ -25,10 +25,7 @@ public final class Actions {
 
     public static final Action EAT = new CompositeAction(
             "eat",
-            List.of(new ModifyStatEffect(
-                    ModifyStatEffect.Affects.SOURCE,
-                    StatType.HP,
-                    +5),
+            List.of(new ConsumeStatBonusEffect(),
                     new RemoveFromInventoryEffect()));
 
     // Other actions to be added as their effects become available:

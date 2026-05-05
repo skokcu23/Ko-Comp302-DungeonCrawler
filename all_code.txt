@@ -1605,6 +1605,11 @@ public class GameObjectFactory {
             case "potion":
                 object = new Item(type);
                 object.addAction(Actions.TAKE);
+                object.addAction(Actions.EAT); // NEW
+                // Set heal amount via stats.hp
+                Stats potionStats = new Stats();
+                potionStats.setHp(GameConfig.POTION_HEAL_AMOUNT); // add this constant, e.g. 5
+                ((Item) object).setStats(potionStats);
                 break;
             case "food":
                 object = new Item(type);
@@ -1843,7 +1848,7 @@ package Domain;
 import java.util.List;
 
 import Domain.Effects.AddToInventoryEffect;
-import Domain.Effects.ModifyStatEffect;
+import Domain.Effects.ConsumeStatBonusEffect;
 import Domain.Effects.RemoveFromInventoryEffect;
 import Domain.Effects.RemoveFromMapEffect;
 
@@ -1865,10 +1870,7 @@ public final class Actions {
 
     public static final Action EAT = new CompositeAction(
             "eat",
-            List.of(new ModifyStatEffect(
-                    ModifyStatEffect.Affects.SOURCE,
-                    StatType.HP,
-                    +5),
+            List.of(new ConsumeStatBonusEffect(),
                     new RemoveFromInventoryEffect()));
 
     // Other actions to be added as their effects become available:
@@ -2199,85 +2201,64 @@ public class RemoveFromMapEffect implements Effect {
 }package Domain.Effects;
 
 import Domain.ActionContext;
+import Domain.Item;
 import Domain.StatType;
-import Domain.Character;
+import Domain.Stats;
 import Interfaces.Effect;
 
 /**
- * Modifies a stat on the action's source or target by a fixed delta.
+ * Reads stat bonuses from the target Item's stats and applies them to the
+ * source character. Unlike ModifyStatEffect, the delta is not fixed at
+ * construction time — it's read from the item, so different instances of
+ * the same item type can have different effects (e.g. small potion +5 HP
+ * vs. large potion +15 HP).
  *
- * Use cases:
- * - EAT potion: source=hero, target=HP, delta=+5
- * - Combat hit: source=hero, target=HP, delta=-damage
- * - READ scroll: source=hero, target=MANA, delta=-cost
- * - WEAR armor: source=hero, target=DEF, delta=+armorValue
+ * Applies all non-zero stats on the item: hp, mana, str, def, energy.
+ * This means a hypothetical "elixir" with hp+5 AND mana+5 set on its
+ * stats would replenish both with one effect. Items that should only
+ * affect one stat must have only that stat set on their Stats.
  *
  * Preconditions (canApply):
- * - The selected character (per affects field) exists.
- * - For negative deltas, the character has enough of the stat to cover
- * the loss. (Prevents firing a spell with insufficient mana.)
+ * - Target is an Item.
+ * - Source character exists.
+ * - Target has a Stats object attached (not null).
  *
  * State changes (apply):
- * - The stat is modified by the delta. Lower-bounded by 0; no upper
- * bound enforced yet (see Stats.modifyBy).
+ * - Each non-zero stat on the item is added to the source's matching stat.
  */
-public class ModifyStatEffect implements Effect {
-
-    /** Which character is affected. */
-    public enum Affects {
-        SOURCE, // the character invoking the action (usually the hero)
-        TARGET // the target character (used in combat: e.g. enemy taking damage)
-    }
-
-    private final Affects affects;
-    private final StatType stat;
-    private final int delta;
-
-    public ModifyStatEffect(Affects affects, StatType stat, int delta) {
-        this.affects = affects;
-        this.stat = stat;
-        this.delta = delta;
-    }
+public class ConsumeStatBonusEffect implements Effect {
 
     @Override
     public boolean canApply(ActionContext ctx) {
-        Character character = pickCharacter(ctx);
-        if (character == null) {
+        if (!(ctx.getTarget() instanceof Item)) {
             return false;
         }
-        // For negative deltas (consumption: mana cost, energy cost,
-        // damage), require the character to have enough of the stat.
-        // For positive deltas (healing, buffs), there's no precondition
-        // beyond the character existing.
-        if (delta < 0) {
-            return character.getStats().get(stat) >= -delta;
+        Item item = (Item) ctx.getTarget();
+        if (item.getStats() == null) {
+            return false;
         }
-        return true;
+        return ctx.getSource() != null;
     }
 
     @Override
     public void apply(ActionContext ctx) {
-        Character character = pickCharacter(ctx);
-        character.getStats().modifyBy(stat, delta);
-    }
+        Item item = (Item) ctx.getTarget();
+        Stats bonus = item.getStats();
+        Stats target = ctx.getSource().getStats();
 
-    /**
-     * Resolves which character this effect applies to.
-     * Returns null if the selector points to something that isn't a character.
-     */
-    private Character pickCharacter(ActionContext ctx) {
-        switch (affects) {
-            case SOURCE:
-                return ctx.getSource();
-            case TARGET:
-                // Now that target is Targetable, this check compiles cleanly.
-                if (ctx.getTarget() instanceof Character) {
-                    return (Character) ctx.getTarget();
-                }
-                return null;
-            default:
-                return null;
-        }
+        // Apply each non-zero stat. Zero values mean "don't change this stat."
+        // We use modifyBy so values clamp to >= 0 (for negative bonuses,
+        // which a hypothetical poisoned food might have).
+        if (bonus.getHp() != 0)
+            target.modifyBy(StatType.HP, bonus.getHp());
+        if (bonus.getMana() != 0)
+            target.modifyBy(StatType.MANA, bonus.getMana());
+        if (bonus.getStr() != 0)
+            target.modifyBy(StatType.STR, bonus.getStr());
+        if (bonus.getDef() != 0)
+            target.modifyBy(StatType.DEF, bonus.getDef());
+        if (bonus.getEnergy() != 0)
+            target.modifyBy(StatType.ENERGY, bonus.getEnergy());
     }
 }package Domain.Effects;
 
@@ -3489,6 +3470,11 @@ public final class GameConfig {
     // ========================
     public static final int TARGET_FPS = 60;
     public static final int FRAME_DELAY_MS = 1000 / TARGET_FPS; // ~16ms
+
+    // =======================
+    // Item Stats
+    // ========================
+    public static final int POTION_HEAL_AMOUNT = 5;
 }
 package Domain;
 
@@ -3572,7 +3558,138 @@ public class FakeWorld implements World {
     public void setHero(Hero hero) {
         this.hero = hero;
     }
-}package Domain.Effects;
+}package Domain;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import Domain.Effects.ConsumeStatBonusEffect;
+import Domain.Effects.RemoveFromInventoryEffect;
+
+/**
+ * Integration tests for Actions.EAT.
+ *
+ * If EAT appears broken in-game and the bug isn't UI-related, exactly one
+ * of these tests should fail and pinpoint the layer at fault:
+ * - layerTest_modifyStatEffect_changesHp: ModifyStatEffect itself is broken
+ * - layerTest_removeFromInventoryEffect_removesItem: removal is broken
+ * - eat_increasesHpAndRemovesItem: the composite chain is broken
+ * - eat_failsCleanly_whenItemNotInInventory: the precondition gate is broken
+ *
+ * If all of these pass and EAT still appears broken in-game, the bug is
+ * NOT in the action system — it's in the UI (e.g. screen not repainting),
+ * the wiring (e.g. Actions.EAT not attached to the item type the player
+ * clicked), or in input routing (the click didn't reach showActionMenu).
+ */
+class EatActionIntegrationTest {
+
+    private FakeWorld world;
+    private Hero hero;
+    private Item potion;
+
+    @BeforeEach
+    void setUp() {
+        world = new FakeWorld();
+        hero = new Hero();
+        hero.setInventory(new Inventory());
+        world.setHero(hero);
+
+        // Hero starts at known HP so we can assert exact deltas.
+        hero.getStats().setHp(10);
+
+        // Potion sits in the hero's inventory — EAT consumes from inventory,
+        // not from the map.
+        potion = new Item(null);
+        potion.setName(" potion");
+        hero.getInventory().addItem(potion);
+    }
+
+    // === Layer-by-layer tests: which step is broken if EAT misbehaves ===
+
+    @Test
+    void layerTest_modifyStatEffect_changesHp() {
+        // Isolates step 1 of the EAT chain. If this fails, the bug is in
+        // ModifyStatEffect or in Stats.modifyBy.
+        ConsumeStatBonusEffect heal = new ConsumeStatBonusEffect();
+        ActionContext ctx = new ActionContext(potion, hero, world);
+
+        assertTrue(heal.canApply(ctx));
+        heal.apply(ctx);
+
+        assertEquals(15, hero.getStats().getHp(),
+                "ConsumeStatBonusEffect did not increase HP by 5");
+    }
+
+    @Test
+    void layerTest_removeFromInventoryEffect_removesItem() {
+        // Isolates step 2 of the EAT chain. If this fails, the bug is in
+        // RemoveFromInventoryEffect or in Inventory.removeItem.
+        RemoveFromInventoryEffect remove = new RemoveFromInventoryEffect();
+        ActionContext ctx = new ActionContext(potion, hero, world);
+
+        assertTrue(remove.canApply(ctx));
+        remove.apply(ctx);
+
+        assertFalse(hero.getInventory().getItems().contains(potion),
+                "RemoveFromInventoryEffect did not remove the potion");
+    }
+
+    // === End-to-end tests on Actions.EAT ===
+
+    @Test
+    void eat_increasesHpAndRemovesItem() {
+        // The full EAT path. If layer tests above pass but this fails,
+        // the bug is in CompositeAction or in how Actions.EAT is wired.
+        ActionContext ctx = new ActionContext(potion, hero, world);
+
+        assertTrue(Actions.EAT.canExecute(ctx),
+                "EAT precondition unexpectedly false on a fresh potion");
+
+        Actions.EAT.execute(ctx);
+
+        assertEquals(15, hero.getStats().getHp(),
+                "HP did not increase after EAT");
+        assertFalse(hero.getInventory().getItems().contains(potion),
+                "Potion still in inventory after EAT");
+    }
+
+    @Test
+    void eat_failsCleanly_whenItemNotInInventory() {
+        // Item never added to inventory — EAT should refuse and not
+        // touch HP. If HP changes here, the precondition gate isn't working.
+        Item ghostItem = new Item(null);
+        ActionContext ctx = new ActionContext(ghostItem, hero, world);
+
+        assertFalse(Actions.EAT.canExecute(ctx));
+        Actions.EAT.execute(ctx); // no-op
+
+        assertEquals(10, hero.getStats().getHp(),
+                "HP changed even though EAT precondition was false");
+    }
+
+    @Test
+    void eat_isAttachedToFoodItems() {
+        // Verifies the wiring in GameObjectFactory.
+        // The "food" type is documented as having EAT in the factory.
+        Domain.GameObjectFactory factory = new Domain.GameObjectFactory();
+        GameObject food = factory.createObject("food");
+
+        boolean hasEat = false;
+        for (Action a : food.getInteractions()) {
+            if ("eat".equals(a.getActionName())) {
+                hasEat = true;
+                break;
+            }
+        }
+        assertTrue(hasEat,
+                "food item created by factory does not have EAT action attached");
+    }
+}
+package Domain.Effects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

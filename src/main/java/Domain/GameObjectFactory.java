@@ -39,6 +39,11 @@ public class GameObjectFactory {
             case "potion":
                 object = new Item(type);
                 object.addAction(Actions.TAKE);
+                object.addAction(Actions.EAT); // NEW
+                // Set heal amount via stats.hp
+                Stats potionStats = new Stats();
+                potionStats.setHp(GameConfig.POTION_HEAL_AMOUNT); // add this constant, e.g. 5
+                ((Item) object).setStats(potionStats);
                 break;
             case "food":
                 object = new Item(type);

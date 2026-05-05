@@ -98,4 +98,9 @@ public final class GameConfig {
     // ========================
     public static final int TARGET_FPS = 60;
     public static final int FRAME_DELAY_MS = 1000 / TARGET_FPS; // ~16ms
+
+    // =======================
+    // Item Stats
+    // ========================
+    public static final int POTION_HEAL_AMOUNT = 5;
 }
