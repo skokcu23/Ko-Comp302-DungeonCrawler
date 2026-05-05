@@ -2,7 +2,6 @@ package screens;
 
 import Interfaces.Screen;
 import Technical.GameConfig;
-import Controller.GameManager;
 import Controller.ScreenManager;
 import Controller.ScreenManager.ScreenType;
 

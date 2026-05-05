@@ -48,11 +48,19 @@ public class PlayManager {
         this.movementManager.setMap(currentMap);
     }
 
+    private void initializeSubsystems() {
+        this.movementManager.setMap(currentMap);
+        this.inputHandler = new InputHandler(hero);
+        this.enemySpawner = new EnemySpawner(currentMap, hero, enemies, characterFactory);
+        this.updateManager = new EnemyUpdateManager(enemies, movementManager, hero);
+    }
+
     public void loadGame(Map map, Hero hero) {
         this.currentMap = map;
         this.hero = hero;
         this.enemies = new ArrayList<>();
-        this.movementManager.setMap(currentMap); 
+
+        initializeSubsystems();
     }
 
     public void startGame(String mapName) {
@@ -67,11 +75,9 @@ public class PlayManager {
             }
         }
 
-        this.movementManager.setMap(currentMap);
-        this.inputHandler = new InputHandler(hero);
-        this.enemySpawner = new EnemySpawner(currentMap, hero, enemies, characterFactory);
-        this.updateManager = new EnemyUpdateManager(enemies, movementManager, hero);
+        enemies.clear();
 
+        initializeSubsystems();
     }
 
     public void moveHero(double deltaTime) {

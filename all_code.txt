@@ -235,7 +235,6 @@ public class LoadGameScreen extends JPanel implements Screen {
 
 import Interfaces.Screen;
 import Technical.GameConfig;
-import Controller.GameManager;
 import Controller.ScreenManager;
 import Controller.ScreenManager.ScreenType;
 
@@ -1869,117 +1868,21 @@ public class ScreenManager {
 }
 package Controller;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.awt.event.KeyEvent;
 import java.util.Set;
 
-import Domain.Action;
-import Domain.Character;
-import Domain.CharacterFactory;
-import Domain.Chest;
-import Domain.Enemy;
-import Domain.GameObject;
 import Domain.Hero;
-import Domain.Item;
-import Domain.Map;
-import Domain.Stats;
 import Technical.GameConfig;
-import Technical.PersistenceManager;
+import java.awt.event.KeyEvent;
 
-public class PlayManager {
+public class InputHandler {
 
-    private Map currentMap;
-    private Hero hero;
-    private CharacterFactory characterFactory;
-    private PersistenceManager persistenceManager;
-    private MovementManager movementManager;
-    private EnemySpawner enemySpawner;
-    private GameObject selectedObject;
-    private List<Enemy> enemies = new ArrayList<>();
+    Hero hero;
 
-    public PlayManager(CharacterFactory characterFactory, PersistenceManager persistenceManager,
-            MovementManager movementManager) {
-
-        this.persistenceManager = persistenceManager;
-        this.characterFactory = characterFactory;
-        this.movementManager = movementManager;
-        this.enemySpawner = new EnemySpawner(currentMap, hero, enemies, characterFactory);
-    }
-
-    public void requestLoad(String mapName) {
-        Map loadedMap = persistenceManager.loadMap(mapName);
-        this.currentMap = loadedMap;
-        this.movementManager.setMap(currentMap);
-    }
-
-    public void loadGame(Map map, Hero hero) {
-        this.currentMap = map;
+    public InputHandler(Hero hero) {
         this.hero = hero;
-        this.enemies = new ArrayList<>();
-        this.movementManager.setMap(currentMap); // ← was missing
     }
 
-    public void startGame(String mapName) {
-        List<Character> characters = characterFactory.initializeCharacters();
-        this.currentMap = persistenceManager.loadMap(mapName);
-        currentMap.placeCharacter(characters);
-
-        for (Character character : characters) {
-            if (character instanceof Hero) {
-                this.hero = (Hero) character;
-                break;
-            }
-        }
-
-        this.movementManager.setMap(currentMap);
-
-        // DEBUG
-        /*
-         * System.out.println("Map loaded. Grid contents:");
-         * for (int x = 0; x < currentMap.getWidth(); x++) {
-         * for (int y = 0; y < currentMap.getHeight(); y++) {
-         * GameObject obj = currentMap.getObject(x, y);
-         * if (obj != null) {
-         * System.out.println("  " + obj.getType() + " at (" + x + "," + y + ")");
-         * }
-         * }
-         * }
-         */
-    }
-
-    private static final double ENERGY_DRAIN_PER_SECOND = 2.0;
-    private double energyAccumulator = 0.0;
-
-    public void moveHero(double deltaTime) {
-        if (hero == null || currentMap == null)
-            return;
-        movementManager.moveChar(hero, deltaTime);
-
-        boolean moving = hero.getVx() != 0 || hero.getVy() != 0;
-        if (moving) {
-            energyAccumulator += ENERGY_DRAIN_PER_SECOND * deltaTime;
-            int drain = (int) energyAccumulator;
-            if (drain >= 1) {
-                energyAccumulator -= drain;
-                int current = hero.getStats().getEnergy();
-                hero.getStats().setEnergy(Math.max(0, current - drain));
-            }
-        }
-    }
-
-    public void updateEnemies(double deltaTime) {
-        for (Enemy enemy : enemies) {
-            enemy.updateAI(hero);
-            movementManager.moveChar(enemy, deltaTime);
-        }
-    }
-
-    public PersistenceManager getPersistenceManager() {
-        return this.persistenceManager;
-    }
-
-    public void handleInput(Set<Integer> pressedKeys) {
+    public void handle(Set<Integer> pressedKeys) {
         if (hero == null)
             return;
 
@@ -2002,6 +1905,117 @@ public class PlayManager {
         hero.setVx(vx);
         hero.setVy(vy);
     }
+}
+package Controller;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import Domain.Action;
+import Domain.Character;
+import Domain.CharacterFactory;
+import Domain.Chest;
+import Domain.Enemy;
+import Domain.GameObject;
+import Domain.Hero;
+import Domain.Item;
+import Domain.Map;
+import Domain.Stats;
+import Technical.GameConfig;
+import Technical.PersistenceManager;
+
+public class PlayManager {
+
+    private Map currentMap;
+    private Hero hero;
+    private CharacterFactory characterFactory;
+    private PersistenceManager persistenceManager;
+    private MovementManager movementManager;
+    private EnemySpawner enemySpawner;
+    private EnemyUpdateManager updateManager;
+    private GameObject selectedObject;
+    private List<Enemy> enemies = new ArrayList<>();
+    private InputHandler inputHandler;
+    private static final double ENERGY_DRAIN_PER_SECOND = 2.0;
+    private double energyAccumulator = 0.0;
+
+    // ========================
+    // CONSTRUCTOR
+    // ========================
+    public PlayManager(CharacterFactory characterFactory, PersistenceManager persistenceManager,
+            MovementManager movementManager) {
+
+        this.persistenceManager = persistenceManager;
+        this.characterFactory = characterFactory;
+        this.movementManager = movementManager;
+    }
+
+    public void requestLoad(String mapName) {
+        Map loadedMap = persistenceManager.loadMap(mapName);
+        this.currentMap = loadedMap;
+        this.movementManager.setMap(currentMap);
+    }
+
+    public void loadGame(Map map, Hero hero) {
+        this.currentMap = map;
+        this.hero = hero;
+        this.enemies = new ArrayList<>();
+        this.movementManager.setMap(currentMap); 
+    }
+
+    public void startGame(String mapName) {
+        List<Character> characters = characterFactory.initializeCharacters();
+        this.currentMap = persistenceManager.loadMap(mapName);
+        currentMap.placeCharacter(characters);
+
+        for (Character character : characters) {
+            if (character instanceof Hero) {
+                this.hero = (Hero) character;
+                break;
+            }
+        }
+
+        this.movementManager.setMap(currentMap);
+        this.inputHandler = new InputHandler(hero);
+        this.enemySpawner = new EnemySpawner(currentMap, hero, enemies, characterFactory);
+        this.updateManager = new EnemyUpdateManager(enemies, movementManager, hero);
+
+    }
+
+    public void moveHero(double deltaTime) {
+        if (hero == null || currentMap == null)
+            return;
+        movementManager.moveChar(hero, deltaTime);
+
+        boolean moving = hero.getVx() != 0 || hero.getVy() != 0;
+        if (moving) {
+            energyAccumulator += ENERGY_DRAIN_PER_SECOND * deltaTime;
+            int drain = (int) energyAccumulator;
+            if (drain >= 1) {
+                energyAccumulator -= drain;
+                int current = hero.getStats().getEnergy();
+                hero.getStats().setEnergy(Math.max(0, current - drain));
+            }
+        }
+    }
+
+    // ========================
+    // ENEMY UPDATE
+    // ========================
+    public void updateEnemies(double deltaTime) {
+        updateManager.update(deltaTime);
+    }
+
+    // ========================
+    // INPUT HANDLE
+    // ========================
+    public void handleInput(Set<Integer> pressedKeys) {
+        inputHandler.handle(pressedKeys);
+    }
+
+    // ========================
+    // ITEM INTERACTIONS
+    // ========================
 
     public List<Action> clickObject(int mouseX, int mouseY) {
         int tileX = Map.pixelToTile(mouseX);
@@ -2047,6 +2061,7 @@ public class PlayManager {
         boolean success = hero.placeInventory(item);
 
         if (success) {
+
             currentMap.removeObject(tileX, tileY);
             return object;
         }
@@ -2120,6 +2135,36 @@ public class PlayManager {
     public List<Enemy> getEnemies() {
         return enemies;
     }
+
+    public PersistenceManager getPersistenceManager() {
+        return this.persistenceManager;
+    }
+}
+package Controller;
+
+import java.util.List;
+import Domain.Enemy;
+import Domain.Hero;
+
+public class EnemyUpdateManager {
+
+    private List<Enemy> enemies;
+    MovementManager movementManager;
+    Hero hero;
+
+    public EnemyUpdateManager(List<Enemy> enemies, MovementManager movementManager, Hero hero) {
+        this.enemies = enemies;
+        this.movementManager = movementManager;
+        this.hero = hero;
+    }
+
+    public void update(double deltaTime) {
+        for (Enemy enemy : enemies) {
+            enemy.updateAI(hero);
+            movementManager.moveChar(enemy, deltaTime);
+        }
+    }
+
 }
 package Controller;
 
@@ -2259,7 +2304,6 @@ import Interfaces.GameListener;
 import Interfaces.GameState;
 import Technical.GameConfig;
 import Technical.PersistenceManager;
-
 import javax.swing.Timer;
 import java.util.List;
 import java.util.HashSet;
