@@ -1,11 +1,16 @@
 package Domain;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import Interfaces.MotionObserver;
 import Technical.GameConfig;
 
 public class Hero extends Character {
 
     private Inventory inventory;
     private Item equippedWeapon; // NEW
+    private final List<MotionObserver> motionObservers = new ArrayList<>();
 
     public Hero() {
         this.inventory = new Inventory();
@@ -48,6 +53,31 @@ public class Hero extends Character {
             equippedWeapon = null;
         }
         return removed;
+    }
+
+    public void addMotionObserver(MotionObserver observer) {
+        motionObservers.add(observer);
+    }
+
+    public void removeMotionObserver(MotionObserver observer) {
+        motionObservers.remove(observer);
+    }
+
+    /**
+     * Notify all observers of this frame's intended motion.
+     * Called by the controller layer after input translation and before
+     * collision processing.
+     *
+     * Defensive copy: an observer's reaction (typically the clone moving
+     * itself) might in turn cause clone removal, which would unsubscribe
+     * mid-iteration. Iterating a copy avoids ConcurrentModificationException
+     * without forcing observers to defer their cleanup.
+     */
+    public void notifyMotion(double Vx, double Vy, double deltaTime) {
+        List<MotionObserver> snapshot = new ArrayList<>(motionObservers);
+        for (MotionObserver o : snapshot) {
+            o.onHeroMotion(Vx, Vy, deltaTime);
+        }
     }
 
     public Inventory getInventory() {

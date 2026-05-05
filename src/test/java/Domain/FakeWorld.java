@@ -3,6 +3,7 @@ package Domain;
 import java.util.ArrayList;
 import java.util.List;
 
+import Controller.MovementManager;
 import Interfaces.World;
 
 /**
@@ -16,6 +17,8 @@ public class FakeWorld implements World {
     private Map map;
     private Hero hero;
     private final List<Enemy> enemies = new ArrayList<>();
+    private final List<ShadowClone> clones = new ArrayList<>();
+    private MovementManager movementManager;
 
     // Counters / spies for verifying mutations were called.
     int removeMapObjectCalls = 0;
@@ -44,24 +47,6 @@ public class FakeWorld implements World {
     }
 
     @Override
-    public void removeEntity(Character entity) {
-        removeEntityCalls++;
-        lastRemovedEntity = entity;
-        if (entity instanceof Enemy) {
-            enemies.remove(entity);
-        }
-    }
-
-    @Override
-    public void spawnEntity(Character entity) {
-        spawnEntityCalls++;
-        lastSpawnedEntity = entity;
-        if (entity instanceof Enemy) {
-            enemies.add((Enemy) entity);
-        }
-    }
-
-    @Override
     public void removeMapObject(int tileX, int tileY) {
         removeMapObjectCalls++;
         lastRemoveX = tileX;
@@ -80,4 +65,48 @@ public class FakeWorld implements World {
     public void setHero(Hero hero) {
         this.hero = hero;
     }
+
+    void setMovementManager(MovementManager mm) {
+        this.movementManager = mm;
+    }
+
+    @Override
+    public List<ShadowClone> getClones() {
+        return clones;
+    }
+
+    @Override
+    public void moveCharacter(Character character, double deltaTime) {
+        if (movementManager != null) {
+            movementManager.moveChar(character, deltaTime);
+        }
+    }
+
+    // Update spawnEntity to handle ShadowClone:
+    @Override
+    public void spawnEntity(Character entity) {
+        spawnEntityCalls++;
+        lastSpawnedEntity = entity;
+        if (entity instanceof Enemy) {
+            enemies.add((Enemy) entity);
+        } else if (entity instanceof ShadowClone) {
+            ShadowClone clone = (ShadowClone) entity;
+            clone.attach();
+            clones.add(clone);
+        }
+    }
+
+    @Override
+    public void removeEntity(Character entity) {
+        removeEntityCalls++;
+        lastRemovedEntity = entity;
+        if (entity instanceof Enemy) {
+            enemies.remove(entity);
+        } else if (entity instanceof ShadowClone) {
+            ShadowClone clone = (ShadowClone) entity;
+            clone.detach();
+            clones.remove(clone);
+        }
+    }
+
 }

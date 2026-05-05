@@ -92,6 +92,7 @@ public class GameObjectFactory {
             case "scroll":
                 object = new Item(type);
                 object.addAction(Actions.TAKE);
+                object.addAction(Actions.READ_SHADOW_SCROLL); // NEW
                 break;
 
             default:

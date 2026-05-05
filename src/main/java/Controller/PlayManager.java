@@ -11,6 +11,7 @@ import Domain.GameObject;
 import Domain.Hero;
 import Domain.Item;
 import Domain.Map;
+import Domain.ShadowClone;
 import Interfaces.World;
 import Technical.GameConfig;
 import Technical.PersistenceManager;
@@ -26,6 +27,7 @@ public class PlayManager implements World {
     private EnemyUpdateManager updateManager;
     private List<Enemy> enemies = new ArrayList<>();
     private InputHandler inputHandler;
+    private List<ShadowClone> clones = new ArrayList<>(); // NEW
     private static final double ENERGY_DRAIN_PER_SECOND = 2.0;
     private double energyAccumulator = 0.0;
 
@@ -82,6 +84,13 @@ public class PlayManager implements World {
     public void moveHero(double deltaTime) {
         if (hero == null || currentMap == null)
             return;
+
+        // Capture intended velocity BEFORE collision processing.
+        // This is what the clone (and any other motion observer) reacts to:
+        // the hero's intent for this frame, not the realized motion.
+        // See MotionObserver doc for why this distinction matters.
+        hero.notifyMotion(hero.getVx(), hero.getVy(), deltaTime);
+
         movementManager.moveChar(hero, deltaTime);
 
         boolean moving = hero.getVx() != 0 || hero.getVy() != 0;
@@ -94,6 +103,7 @@ public class PlayManager implements World {
                 hero.getStats().setEnergy(Math.max(0, current - drain));
             }
         }
+
     }
 
     // ========================
@@ -189,18 +199,27 @@ public class PlayManager implements World {
     public void removeEntity(Character entity) {
         if (entity instanceof Enemy enemy) {
             enemies.remove(enemy);
+        } else if (entity instanceof ShadowClone clone) {
+            // Symmetric to spawnEntity: detach happens here so the
+            // clone always unsubscribes when it leaves the world,
+            // regardless of who initiated the removal.
+            clone.detach();
+            clones.remove(clone);
         }
-        // Note: we deliberately do not remove the Hero here.
-        // Hero death is a game-over condition handled elsewhere; statuses
-        // shouldn't be able to silently delete the player.
+        // Hero is deliberately not handled — see existing comment.
     }
 
     @Override
     public void spawnEntity(Character entity) {
         if (entity instanceof Enemy enemy) {
             enemies.add(enemy);
+        } else if (entity instanceof ShadowClone clone) {
+            // Subscribing to the hero is part of "being in the world."
+            // Doing it here means SpawnCloneEffect doesn't have to
+            // remember to call attach() — it just calls spawnEntity.
+            clone.attach();
+            clones.add(clone);
         }
-        // Hero spawning is handled by startGame/loadGame, not by this method.
     }
 
     @Override
@@ -208,5 +227,15 @@ public class PlayManager implements World {
         if (currentMap != null) {
             currentMap.removeObject(tileX, tileY);
         }
+    }
+
+    @Override
+    public void moveCharacter(Character character, double deltaTime) {
+        movementManager.moveChar(character, deltaTime);
+    }
+
+    @Override
+    public List<ShadowClone> getClones() {
+        return clones;
     }
 }

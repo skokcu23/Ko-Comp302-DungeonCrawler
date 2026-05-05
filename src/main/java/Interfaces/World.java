@@ -6,6 +6,7 @@ import Domain.Character;
 import Domain.Enemy;
 import Domain.Hero;
 import Domain.Map;
+import Domain.ShadowClone;
 
 /**
  * The mutable game world that statuses and effects act upon.
@@ -43,4 +44,21 @@ public interface World {
      * No-op if the tile is empty or out of bounds.
      */
     void removeMapObject(int tileX, int tileY);
+
+    /**
+     * Integrates a character's velocity into its position for one frame,
+     * applying collision detection against the map. The character's
+     * velocity components may be zeroed if collision blocks motion on
+     * that axis.
+     *
+     * Used by motion observers (the shadow clone) and by AI tick systems
+     * to advance their entities through the world.
+     */
+    void moveCharacter(Character character, double deltaTime);
+
+    /**
+     * Active shadow clones in the world. Clones are subscribed observers
+     * of the hero's motion and have their own status containers.
+     */
+    List<ShadowClone> getClones();
 }

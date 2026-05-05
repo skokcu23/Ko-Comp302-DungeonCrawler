@@ -74,7 +74,8 @@ public class GameManager {
             GameState state = new GameState(
                     playManager.getCurrentMap(),
                     playManager.getHero(),
-                    playManager.getEnemies());
+                    playManager.getEnemies(),
+                    playManager.getClones());
             listener.onRepaint(state);
         }
     }

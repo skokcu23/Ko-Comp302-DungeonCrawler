@@ -192,6 +192,18 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
             }
         }
 
+        List<ShadowClone> clones = currentState.getClones();
+        if (clones != null) {
+            for (ShadowClone clone : clones) {
+                int cx = (int) clone.getX() - GameConfig.TILE_SIZE / 2;
+                int cy = (int) clone.getY() - GameConfig.TILE_SIZE / 2;
+                // Semi-transparent shade of the hero's blue so the clone
+                // reads visually as "a copy of the hero."
+                g2.setColor(new Color(50, 120, 220, 140));
+                g2.fillOval(cx, cy, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+            }
+        }
+
         drawHUD(g2, hero);
     }
 

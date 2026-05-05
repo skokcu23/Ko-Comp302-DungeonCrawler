@@ -7,6 +7,7 @@ import Domain.Effects.ConsumeStatBonusEffect;
 import Domain.Effects.EquipWeaponEffect;
 import Domain.Effects.RemoveFromInventoryEffect;
 import Domain.Effects.RemoveFromMapEffect;
+import Domain.Effects.SpawnCloneEffect;
 
 /**
  * Centralized constants for the standard action types. Each constant is
@@ -32,6 +33,19 @@ public final class Actions {
     public static final Action EQUIP = new CompositeAction(
             "equip",
             List.of(new EquipWeaponEffect()));
+    /**
+     * READ action for shadow clone scrolls specifically. Other scroll
+     * types (fireball, freeze, etc.) would have their own READ_*
+     * constants with different effect chains.
+     *
+     * Precondition (via RemoveFromInventoryEffect) requires the scroll
+     * be in the hero's inventory — per spec, scrolls cannot be read
+     * directly from the ground.
+     */
+    public static final Action READ_SHADOW_SCROLL = new CompositeAction(
+            "read",
+            List.of(new SpawnCloneEffect(),
+                    new RemoveFromInventoryEffect()));
 
     // Other actions to be added as their effects become available:
     // DRINK, EQUIP, READ, OPEN, BREAK, SEARCH, DISCARD, USE-with-key.

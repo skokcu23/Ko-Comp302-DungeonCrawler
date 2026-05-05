@@ -3,6 +3,7 @@ package Controller;
 import java.util.List;
 
 import Domain.Enemy;
+import Domain.ShadowClone;
 import Interfaces.World;
 
 /**
@@ -13,20 +14,23 @@ import Interfaces.World;
 public class StatusTickSystem {
 
     public void update(double deltaTime, World world) {
-        // Tick the hero first.
+        // Hero
         if (world.getHero() != null) {
-            world.getHero()
-                    .getStatusContainer()
+            world.getHero().getStatusContainer()
                     .tickAll(deltaTime, world.getHero(), world);
         }
 
-        // Snapshot the enemies list before iterating.
-        // A status's onExpire may call world.removeEntity, which mutates
-        // the same list we're iterating. Snapshotting avoids that hazard
-        // without relying on the order we happen to iterate in.
-        List<Enemy> snapshot = new java.util.ArrayList<>(world.getEnemies());
-        for (Enemy enemy : snapshot) {
+        // Enemies — snapshot to avoid CME if a status removes its owner.
+        List<Enemy> enemySnapshot = new java.util.ArrayList<>(world.getEnemies());
+        for (Enemy enemy : enemySnapshot) {
             enemy.getStatusContainer().tickAll(deltaTime, enemy, world);
+        }
+
+        // Clones — same snapshot pattern. When LifetimeStatus expires
+        // it calls world.removeEntity which mutates the live clones list.
+        List<ShadowClone> cloneSnapshot = new java.util.ArrayList<>(world.getClones());
+        for (ShadowClone clone : cloneSnapshot) {
+            clone.getStatusContainer().tickAll(deltaTime, clone, world);
         }
     }
 }
