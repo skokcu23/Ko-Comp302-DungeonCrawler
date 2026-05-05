@@ -235,6 +235,7 @@ public class LoadGameScreen extends JPanel implements Screen {
 
 import Interfaces.Screen;
 import Technical.GameConfig;
+import Controller.GameManager;
 import Controller.ScreenManager;
 import Controller.ScreenManager.ScreenType;
 
@@ -248,9 +249,11 @@ public class MainMenuScreen extends JPanel implements Screen {
     private static final int HEIGHT = GameConfig.MAP_PIXEL_HEIGHT;
 
     ScreenManager screenManager;
+    GameManager gameManager;
 
-    public MainMenuScreen(ScreenManager screenManager) {
+    public MainMenuScreen(ScreenManager screenManager, GameManager gameManager) {
         this.screenManager = screenManager;
+        this.gameManager = gameManager;
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(new Color(20, 20, 30));
         setLayout(new BorderLayout());
@@ -311,7 +314,9 @@ public class MainMenuScreen extends JPanel implements Screen {
 
     @Override
     public void onEnter() {
-        /* play menu music */ }
+        /* play menu music */
+        gameManager.resetSession();
+    }
 
     @Override
     public void onExit() {
@@ -430,8 +435,8 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
     public void onEnter() {
         gameManager.setGameListener(this);
 
-        if (!gameManager.isLoadedGame()) {
-            gameManager.startGame(); // new game only
+        if (!gameManager.isSessionInitialized()) {
+            gameManager.startGame();
         }
         // if loaded game, loop is already running from loadGame()
 
@@ -815,11 +820,13 @@ public class Map {
     public Map() {
         this.width = GameConfig.MAP_DEFAULT_WIDTH;
         this.height = GameConfig.MAP_DEFAULT_HEIGHT;
+        this.initializeEmptyMap();
     }
 
     public Map(int width, int height) {
         this.width = width;
         this.height = height;
+        this.initializeEmptyMap();
     }
 
     public void initializeEmptyMap() {
@@ -1784,7 +1791,7 @@ public class Main {
 
         SwingUtilities.invokeLater(() -> {
             GameScreen gameScreen = new GameScreen(gameManager);
-            MainMenuScreen mainMenuScreen = new MainMenuScreen(screenManager);
+            MainMenuScreen mainMenuScreen = new MainMenuScreen(screenManager, gameManager);
             LoadGameScreen loadGameScreen = new LoadGameScreen(screenManager, gameManager);
 
             gameManager.setGameListener(gameScreen);
@@ -2197,7 +2204,6 @@ public class LevelEditor {
     // 2. Calls initializeEmptyMap() on the map to fill grid with empty Tile objects
     public void startDesign() {
         currentMap = new Map();
-        currentMap.initializeEmptyMap();
     }
 
     // REPLACE the existing placeObject method:
@@ -2322,9 +2328,8 @@ public class GameManager {
     private long lastTime;
     private Set<Integer> pressedKeys;
     private double spawnTimer = 0;
-    private boolean isLoadedGame = false;
-
     private PlayManager playManager;
+    private boolean isSessionInitialized = false;
 
     public GameManager(PlayManager playManager) {
         this.playManager = playManager;
@@ -2340,13 +2345,9 @@ public class GameManager {
     // === Game lifecycle ===
 
     public void startGame() {
-        isLoadedGame = false; // ← mark as new game
+        isSessionInitialized = true; // ← Mark session as active
         playManager.startGame("maps/test_map.json");
         startLoop();
-    }
-
-    public boolean isLoadedGame() {
-        return isLoadedGame;
     }
 
     // === Game loop ===
@@ -2395,6 +2396,11 @@ public class GameManager {
         startLoop();
     }
 
+    public void resetSession() {
+        this.isSessionInitialized = false;
+        this.stopLoop(); // Make sure the game loop isn't ticking in the background
+    }
+
     public void saveGame(String saveName) {
         playManager.getPersistenceManager().saveGame(
                 playManager.getCurrentMap(),
@@ -2407,7 +2413,7 @@ public class GameManager {
         PersistenceManager.SaveData data = playManager.getPersistenceManager().loadGame(filePath);
         if (data != null) {
             playManager.loadGame(data.map(), data.hero());
-            isLoadedGame = true; // ← mark as loaded
+            isSessionInitialized = true; // ← Mark session as active
             startLoop();
         }
     }
@@ -2433,6 +2439,13 @@ public class GameManager {
     public PlayManager getPlayManager() {
         return playManager;
     }
+
+    // === Getters ===
+
+    public boolean isSessionInitialized() {
+        return isSessionInitialized;
+    }
+
 }package Controller;
 
 import java.util.ArrayList;
@@ -2641,7 +2654,6 @@ public class PersistenceManager {
 
     private Map buildMap(MapDTO dto) {
         Map map = gameObjectFactory.createMap();
-        map.initializeEmptyMap();
 
         if (dto == null || dto.objects == null)
             return map;

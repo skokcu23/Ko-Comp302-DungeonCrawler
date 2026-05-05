@@ -19,9 +19,11 @@ public class GameManager {
     private double spawnTimer = 0;
     private PlayManager playManager;
     private boolean isSessionInitialized = false;
+    private StatusTickSystem statusTickSystem; // NEW
 
-    public GameManager(PlayManager playManager) {
+    public GameManager(PlayManager playManager, StatusTickSystem statusTickSystem) {
         this.playManager = playManager;
+        this.statusTickSystem = statusTickSystem; // NEW
         this.pressedKeys = new HashSet<>();
     }
 
@@ -61,6 +63,7 @@ public class GameManager {
         playManager.handleInput(pressedKeys);
         playManager.moveHero(deltaTime);
         playManager.updateEnemies(deltaTime);
+        statusTickSystem.update(deltaTime, playManager); // NEW — playManager IS the World
 
         spawnTimer += deltaTime;
         if (spawnTimer >= GameConfig.ENEMY_SPAWN_INTERVAL_SECONDS) {

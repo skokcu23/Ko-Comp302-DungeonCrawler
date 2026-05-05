@@ -11,12 +11,14 @@ import Domain.Enemy;
 import Domain.GameObject;
 import Domain.Hero;
 import Domain.Item;
+import Domain.LifetimeStatus;
 import Domain.Map;
 import Domain.Stats;
+import Interfaces.World;
 import Technical.GameConfig;
 import Technical.PersistenceManager;
 
-public class PlayManager {
+public class PlayManager implements World {
 
     private Map currentMap;
     private Hero hero;
@@ -78,6 +80,7 @@ public class PlayManager {
         enemies.clear();
 
         initializeSubsystems();
+
     }
 
     public void moveHero(double deltaTime) {
@@ -222,6 +225,7 @@ public class PlayManager {
         return currentMap;
     }
 
+    @Override
     public Hero getHero() {
         return hero;
     }
@@ -230,11 +234,35 @@ public class PlayManager {
         return selectedObject;
     }
 
+    @Override
     public List<Enemy> getEnemies() {
         return enemies;
     }
 
     public PersistenceManager getPersistenceManager() {
         return this.persistenceManager;
+    }
+
+    @Override
+    public Map getMap() {
+        return currentMap;
+    }
+
+    @Override
+    public void removeEntity(Character entity) {
+        if (entity instanceof Enemy enemy) {
+            enemies.remove(enemy);
+        }
+        // Note: we deliberately do not remove the Hero here.
+        // Hero death is a game-over condition handled elsewhere; statuses
+        // shouldn't be able to silently delete the player.
+    }
+
+    @Override
+    public void spawnEntity(Character entity) {
+        if (entity instanceof Enemy enemy) {
+            enemies.add(enemy);
+        }
+        // Hero spawning is handled by startGame/loadGame, not by this method.
     }
 }

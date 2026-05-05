@@ -15,6 +15,8 @@ public class Character {
 
     private double speed;
 
+    private final StatusContainer statusContainer; // NEW
+
     public enum Direction {
         UP, DOWN, LEFT, RIGHT
     }
@@ -25,6 +27,7 @@ public class Character {
         this.speed = GameConfig.ENEMY_SPEED;
         this.facing = Direction.DOWN;
         this.stats = new Stats(); // ← initialize here so getStats() is never null
+        this.statusContainer = new StatusContainer(); // NEW
     }
 
     public void placeAtTile(int tileX, int tileY) {
@@ -105,5 +108,9 @@ public class Character {
 
     public void setFacing(Direction facing) {
         this.facing = facing;
+    }
+
+    public StatusContainer getStatusContainer() { // NEW
+        return statusContainer;
     }
 }
