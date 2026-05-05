@@ -112,8 +112,8 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
     public void onEnter() {
         gameManager.setGameListener(this);
 
-        if (!gameManager.isLoadedGame()) {
-            gameManager.startGame(); // new game only
+        if (!gameManager.isSessionInitialized()) {
+            gameManager.startGame();
         }
         // if loaded game, loop is already running from loadGame()
 

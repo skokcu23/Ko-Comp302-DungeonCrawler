@@ -20,7 +20,7 @@ public class Main {
 
         SwingUtilities.invokeLater(() -> {
             GameScreen gameScreen = new GameScreen(gameManager);
-            MainMenuScreen mainMenuScreen = new MainMenuScreen(screenManager);
+            MainMenuScreen mainMenuScreen = new MainMenuScreen(screenManager, gameManager);
             LoadGameScreen loadGameScreen = new LoadGameScreen(screenManager, gameManager);
 
             gameManager.setGameListener(gameScreen);

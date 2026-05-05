@@ -2,6 +2,7 @@ package screens;
 
 import Interfaces.Screen;
 import Technical.GameConfig;
+import Controller.GameManager;
 import Controller.ScreenManager;
 import Controller.ScreenManager.ScreenType;
 
@@ -15,9 +16,11 @@ public class MainMenuScreen extends JPanel implements Screen {
     private static final int HEIGHT = GameConfig.MAP_PIXEL_HEIGHT;
 
     ScreenManager screenManager;
+    GameManager gameManager;
 
-    public MainMenuScreen(ScreenManager screenManager) {
+    public MainMenuScreen(ScreenManager screenManager, GameManager gameManager) {
         this.screenManager = screenManager;
+        this.gameManager = gameManager;
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(new Color(20, 20, 30));
         setLayout(new BorderLayout());
@@ -78,7 +81,9 @@ public class MainMenuScreen extends JPanel implements Screen {
 
     @Override
     public void onEnter() {
-        /* play menu music */ }
+        /* play menu music */
+        gameManager.resetSession();
+    }
 
     @Override
     public void onExit() {

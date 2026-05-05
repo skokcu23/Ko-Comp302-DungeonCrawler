@@ -17,9 +17,8 @@ public class GameManager {
     private long lastTime;
     private Set<Integer> pressedKeys;
     private double spawnTimer = 0;
-    private boolean isLoadedGame = false;
-
     private PlayManager playManager;
+    private boolean isSessionInitialized = false;
 
     public GameManager(PlayManager playManager) {
         this.playManager = playManager;
@@ -35,13 +34,9 @@ public class GameManager {
     // === Game lifecycle ===
 
     public void startGame() {
-        isLoadedGame = false; // ← mark as new game
+        isSessionInitialized = true; // ← Mark session as active
         playManager.startGame("maps/test_map.json");
         startLoop();
-    }
-
-    public boolean isLoadedGame() {
-        return isLoadedGame;
     }
 
     // === Game loop ===
@@ -90,6 +85,11 @@ public class GameManager {
         startLoop();
     }
 
+    public void resetSession() {
+        this.isSessionInitialized = false;
+        this.stopLoop(); // Make sure the game loop isn't ticking in the background
+    }
+
     public void saveGame(String saveName) {
         playManager.getPersistenceManager().saveGame(
                 playManager.getCurrentMap(),
@@ -102,7 +102,7 @@ public class GameManager {
         PersistenceManager.SaveData data = playManager.getPersistenceManager().loadGame(filePath);
         if (data != null) {
             playManager.loadGame(data.map(), data.hero());
-            isLoadedGame = true; // ← mark as loaded
+            isSessionInitialized = true; // ← Mark session as active
             startLoop();
         }
     }
@@ -128,4 +128,11 @@ public class GameManager {
     public PlayManager getPlayManager() {
         return playManager;
     }
+
+    // === Getters ===
+
+    public boolean isSessionInitialized() {
+        return isSessionInitialized;
+    }
+
 }
