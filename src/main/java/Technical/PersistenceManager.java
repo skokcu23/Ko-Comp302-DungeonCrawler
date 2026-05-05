@@ -112,7 +112,6 @@ public class PersistenceManager {
 
     private Map buildMap(MapDTO dto) {
         Map map = gameObjectFactory.createMap();
-        map.initializeEmptyMap();
 
         if (dto == null || dto.objects == null)
             return map;

@@ -14,11 +14,13 @@ public class Map {
     public Map() {
         this.width = GameConfig.MAP_DEFAULT_WIDTH;
         this.height = GameConfig.MAP_DEFAULT_HEIGHT;
+        this.initializeEmptyMap();
     }
 
     public Map(int width, int height) {
         this.width = width;
         this.height = height;
+        this.initializeEmptyMap();
     }
 
     public void initializeEmptyMap() {

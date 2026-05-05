@@ -23,7 +23,6 @@ public class LevelEditor {
     // 2. Calls initializeEmptyMap() on the map to fill grid with empty Tile objects
     public void startDesign() {
         currentMap = new Map();
-        currentMap.initializeEmptyMap();
     }
 
     // REPLACE the existing placeObject method:
