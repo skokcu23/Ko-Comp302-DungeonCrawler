@@ -61,6 +61,8 @@ public interface World {
      * of the hero's motion and have their own status containers.
      */
     List<ShadowClone> getClones();
+
+    List<Character> getPursueTargets();
 }package Interfaces;
 
 import Domain.ActionContext;
@@ -1617,6 +1619,7 @@ public final class ClickResult {
     }
 }package Domain;
 
+import Interfaces.World;
 import Technical.GameConfig;
 
 public class Enemy extends Character {
@@ -1635,13 +1638,12 @@ public class Enemy extends Character {
         this.type = type; // was: empty body
     }
 
-    public void updateAI(Hero hero) {
-        int dx = Math.abs(this.getTileX() - hero.getTileX());
-        int dy = Math.abs(this.getTileY() - hero.getTileY());
-        int distance = Math.max(dx, dy);
-        if (distance <= GameConfig.KNIGHT_VISION_RANGE) {
-            double moveX = hero.getX() - this.getX();
-            double moveY = hero.getY() - this.getY();
+    public void updateAI(World world) {
+        Character target = pickTarget(world);
+
+        if (target != null) {
+            double moveX = target.getX() - this.getX();
+            double moveY = target.getY() - this.getY();
             double length = Math.sqrt(moveX * moveX + moveY * moveY);
             if (length > 0) {
                 this.setVx((moveX / length) * this.getSpeed());
@@ -1652,7 +1654,23 @@ public class Enemy extends Character {
                 pickRandomDirection();
             }
         }
+    }
 
+    protected Character pickTarget(World world) {
+        Character best = null;
+        double bestDist = Double.MAX_VALUE;
+
+        for (Character c : world.getPursueTargets()) {
+            int dx = Math.abs(this.getTileX() - c.getTileX());
+            int dy = Math.abs(this.getTileY() - c.getTileY());
+            int distance = Math.max(dx, dy);
+
+            if (distance <= GameConfig.KNIGHT_VISION_RANGE && distance < bestDist) {
+                best = c;
+                bestDist = distance;
+            }
+        }
+        return best;
     }
 
     private void pickRandomDirection() {
@@ -2898,7 +2916,7 @@ public class PlayManager implements World {
         this.movementManager.setMap(currentMap);
         this.inputHandler = new InputHandler(hero);
         this.enemySpawner = new EnemySpawner(currentMap, hero, enemies, characterFactory);
-        this.updateManager = new EnemyUpdateManager(enemies, movementManager, hero);
+        this.updateManager = new EnemyUpdateManager(enemies, movementManager, this);
     }
 
     public void loadGame(Map map, Hero hero) {
@@ -3084,28 +3102,37 @@ public class PlayManager implements World {
     public List<ShadowClone> getClones() {
         return clones;
     }
+
+    @Override
+    public List<Character> getPursueTargets() {
+        List<Character> targets = new ArrayList<>();
+        if (hero != null)
+            targets.add(hero);
+        targets.addAll(clones);
+        return targets;
+    }
 }
 package Controller;
 
 import java.util.List;
 import Domain.Enemy;
-import Domain.Hero;
+import Interfaces.World;
 
 public class EnemyUpdateManager {
 
     private List<Enemy> enemies;
     MovementManager movementManager;
-    Hero hero;
+    private World world;
 
-    public EnemyUpdateManager(List<Enemy> enemies, MovementManager movementManager, Hero hero) {
+    public EnemyUpdateManager(List<Enemy> enemies, MovementManager movementManager, World world) {
         this.enemies = enemies;
         this.movementManager = movementManager;
-        this.hero = hero;
+        this.world = world;
     }
 
     public void update(double deltaTime) {
         for (Enemy enemy : enemies) {
-            enemy.updateAI(hero);
+            enemy.updateAI(world);
             movementManager.moveChar(enemy, deltaTime);
         }
     }
@@ -3955,6 +3982,12 @@ public class FakeWorld implements World {
             clone.detach();
             clones.remove(clone);
         }
+    }
+
+    @Override
+    public List<Character> getPursueTargets() {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'getPursueTargets'");
     }
 
 }package Domain;
