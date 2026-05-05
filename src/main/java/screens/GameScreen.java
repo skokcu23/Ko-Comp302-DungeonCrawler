@@ -20,10 +20,12 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
 
     private static final int HUD_WIDTH = 200;
 
-    private GameManager gameManager = GameManager.getInstance();
+    private GameManager gameManager;
     private GameState currentState;
 
-    public GameScreen() {
+    public GameScreen(GameManager gameManager) {
+        this.gameManager = gameManager;
+
         setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
         setLayout(null); // ← needed for absolute positioning
         setFocusable(true);
@@ -108,10 +110,10 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
 
     @Override
     public void onEnter() {
-        GameManager.getInstance().setGameListener(this);
+        gameManager.setGameListener(this);
 
-        if (!GameManager.getInstance().isLoadedGame()) {
-            GameManager.getInstance().startGame(); // new game only
+        if (!gameManager.isLoadedGame()) {
+            gameManager.startGame(); // new game only
         }
         // if loaded game, loop is already running from loadGame()
 

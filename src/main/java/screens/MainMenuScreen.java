@@ -15,7 +15,10 @@ public class MainMenuScreen extends JPanel implements Screen {
     private static final int WIDTH = GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH;
     private static final int HEIGHT = GameConfig.MAP_PIXEL_HEIGHT;
 
-    public MainMenuScreen() {
+    ScreenManager screenManager;
+
+    public MainMenuScreen(ScreenManager screenManager) {
+        this.screenManager = screenManager;
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(new Color(20, 20, 30));
         setLayout(new BorderLayout());
@@ -39,7 +42,7 @@ public class MainMenuScreen extends JPanel implements Screen {
         buttons.add(Box.createVerticalStrut(15));
 
         buttons.add(menuButton("Load Game",
-                () -> ScreenManager.getInstance().showScreen(ScreenManager.ScreenType.LOAD_GAME)));
+                () -> screenManager.showScreen(ScreenManager.ScreenType.LOAD_GAME)));
         buttons.add(Box.createVerticalStrut(15));
 
         // buttons.add(menuButton("Achievements", () ->
@@ -69,9 +72,9 @@ public class MainMenuScreen extends JPanel implements Screen {
     }
 
     private void startNewGame() {
-        GameScreen gameScreen = (GameScreen) ScreenManager.getInstance()
+        GameScreen gameScreen = (GameScreen) screenManager
                 .getScreen(ScreenType.GAME);
-        ScreenManager.getInstance().showScreen(ScreenType.GAME);
+        screenManager.showScreen(ScreenType.GAME);
     }
 
     @Override

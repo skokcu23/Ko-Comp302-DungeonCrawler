@@ -9,7 +9,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class ScreenManager {
-    private static ScreenManager instance;
     private JFrame frame;
     private CardLayout cardLayout;
     private JPanel container;
@@ -23,7 +22,7 @@ public class ScreenManager {
         ACHIEVEMENTS
     }
 
-    private ScreenManager() {
+    public ScreenManager() {
         cardLayout = new CardLayout();
         container = new JPanel(cardLayout);
 
@@ -32,12 +31,6 @@ public class ScreenManager {
         frame.setSize(800, 600);
         frame.setResizable(false);
         frame.add(container);
-    }
-
-    public static ScreenManager getInstance() {
-        if (instance == null)
-            instance = new ScreenManager();
-        return instance;
     }
 
     public void addScreen(ScreenType type, JPanel screen) {

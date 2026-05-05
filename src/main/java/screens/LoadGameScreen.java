@@ -20,11 +20,17 @@ public class LoadGameScreen extends JPanel implements Screen {
     private JPanel saveListPanel;
     private JLabel statusLabel;
 
-    public LoadGameScreen() {
+    ScreenManager screenManager;
+    GameManager gameManager;
+
+    public LoadGameScreen(ScreenManager screenManager, GameManager gameManager) {
+        this.gameManager = gameManager;
+        this.screenManager = screenManager;
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(new Color(20, 20, 30));
         setLayout(new BorderLayout());
         buildUI();
+        
     }
 
     private void buildUI() {
@@ -39,7 +45,7 @@ public class LoadGameScreen extends JPanel implements Screen {
         topBar.add(title, BorderLayout.WEST);
 
         JButton backBtn = navButton("← Back",
-                () -> ScreenManager.getInstance().showScreen(ScreenManager.ScreenType.MAIN_MENU));
+                () -> screenManager.showScreen(ScreenManager.ScreenType.MAIN_MENU));
         topBar.add(backBtn, BorderLayout.EAST);
 
         add(topBar, BorderLayout.NORTH);
@@ -68,7 +74,7 @@ public class LoadGameScreen extends JPanel implements Screen {
     private void refreshSaveList() {
         saveListPanel.removeAll();
 
-        PersistenceManager pm = GameManager.getInstance()
+        PersistenceManager pm = gameManager
                 .getPlayManager().getPersistenceManager();
         File[] files = pm.listSaveFiles();
 
@@ -125,11 +131,11 @@ public class LoadGameScreen extends JPanel implements Screen {
         // Right — Load button
         JButton loadBtn = actionButton("LOAD", new Color(50, 120, 220), () -> {
             statusLabel.setText("Loading " + meta.saveName() + "...");
-            GameScreen gameScreen = (GameScreen) ScreenManager.getInstance()
+            GameScreen gameScreen = (GameScreen) screenManager
                     .getScreen(ScreenManager.ScreenType.GAME);
-            GameManager.getInstance().loadGame(meta.filePath());
-            GameManager.getInstance().setGameListener(gameScreen);
-            ScreenManager.getInstance().showScreen(ScreenManager.ScreenType.GAME);
+            gameManager.loadGame(meta.filePath());
+            gameManager.setGameListener(gameScreen);
+            screenManager.showScreen(ScreenManager.ScreenType.GAME);
         });
         card.add(loadBtn, BorderLayout.EAST);
 

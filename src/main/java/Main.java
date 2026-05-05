@@ -1,27 +1,39 @@
 import screens.*;
 import Controller.*;
 import Controller.ScreenManager.ScreenType;
+import Domain.CharacterFactory;
+import Domain.GameObjectFactory;
+import Technical.PersistenceManager;
 
 import javax.swing.*;
 
 public class Main {
     public static void main(String[] args) {
+
+        ScreenManager screenManager = new ScreenManager();
+        GameObjectFactory gameObjectFactory = new GameObjectFactory();
+        CharacterFactory characterFactory = new CharacterFactory();
+        MovementManager movementManager = new MovementManager();
+        PersistenceManager persistenceManager = new PersistenceManager(gameObjectFactory);
+        PlayManager playManager = new PlayManager(characterFactory, persistenceManager, movementManager);
+        GameManager gameManager = new GameManager(playManager);
+
         SwingUtilities.invokeLater(() -> {
+            GameScreen gameScreen = new GameScreen(gameManager);
+            MainMenuScreen mainMenuScreen = new MainMenuScreen(screenManager);
+            LoadGameScreen loadGameScreen = new LoadGameScreen(screenManager, gameManager);
 
-            ScreenManager sm = ScreenManager.getInstance();
+            gameManager.setGameListener(gameScreen);
 
-            GameScreen gameScreen = new GameScreen();
-            GameManager.getInstance().setGameListener(gameScreen);
-
-            sm.addScreen(ScreenManager.ScreenType.MAIN_MENU, new MainMenuScreen());
-            sm.addScreen(ScreenManager.ScreenType.GAME, gameScreen);
-            sm.addScreen(ScreenManager.ScreenType.LOAD_GAME, new LoadGameScreen());
+            screenManager.addScreen(ScreenManager.ScreenType.MAIN_MENU, mainMenuScreen);
+            screenManager.addScreen(ScreenManager.ScreenType.GAME, gameScreen);
+            screenManager.addScreen(ScreenManager.ScreenType.LOAD_GAME, loadGameScreen);
             // sm.addScreen(ScreenManager.ScreenType.SETTINGS, new SettingsScreen());
             // sm.addScreen(ScreenManager.ScreenType.ACHIEVEMENTS, new
             // AchievementsScreen());
 
-            sm.showScreen(ScreenType.MAIN_MENU);
-            sm.launch();
+            screenManager.showScreen(ScreenType.MAIN_MENU);
+            screenManager.launch();
         });
     }
 }

@@ -1,0 +1,2809 @@
+package Interfaces;
+
+import java.util.List;
+
+import Domain.Enemy;
+import Domain.Hero;
+import Domain.Map;
+
+public class GameState {
+
+    private final Map map;
+    private final Hero hero;
+    private final List<Enemy> enemies;
+
+    public GameState(Map map, Hero hero, List<Enemy> enemies) {
+        this.map = map;
+        this.hero = hero;
+        this.enemies = enemies;
+    }
+
+    public Map getMap() {
+        return map;
+    }
+
+    public Hero getHero() {
+        return hero;
+    }
+
+    public List<Enemy> getEnemies() {
+        return enemies;
+    }
+}package Interfaces;
+
+public interface Screen {
+    void onEnter(); // called when screen becomes active
+
+    void onExit(); // called when leaving this screen
+}
+package Interfaces;
+
+public interface GameListener {
+
+    void onRepaint(GameState state);
+}package screens;
+
+import Controller.*;
+import Technical.GameConfig;
+import Technical.PersistenceManager;
+import Technical.PersistenceManager.SaveMetadata;
+import Interfaces.Screen;
+
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import java.awt.*;
+import java.io.File;
+
+public class LoadGameScreen extends JPanel implements Screen {
+
+    private static final int HUD_WIDTH = 200;
+    private static final int WIDTH = GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH;
+    private static final int HEIGHT = GameConfig.MAP_PIXEL_HEIGHT;
+
+    private JPanel saveListPanel;
+    private JLabel statusLabel;
+
+    ScreenManager screenManager;
+    GameManager gameManager;
+
+    public LoadGameScreen(ScreenManager screenManager, GameManager gameManager) {
+        this.gameManager = gameManager;
+        this.screenManager = screenManager;
+        setPreferredSize(new Dimension(WIDTH, HEIGHT));
+        setBackground(new Color(20, 20, 30));
+        setLayout(new BorderLayout());
+        buildUI();
+        
+    }
+
+    private void buildUI() {
+        // ── Top bar ──────────────────────────────────────────────────────────
+        JPanel topBar = new JPanel(new BorderLayout());
+        topBar.setOpaque(false);
+        topBar.setBorder(new EmptyBorder(30, 40, 10, 40));
+
+        JLabel title = new JLabel("LOAD GAME");
+        title.setFont(new Font("Monospaced", Font.BOLD, 32));
+        title.setForeground(new Color(220, 215, 200));
+        topBar.add(title, BorderLayout.WEST);
+
+        JButton backBtn = navButton("← Back",
+                () -> screenManager.showScreen(ScreenManager.ScreenType.MAIN_MENU));
+        topBar.add(backBtn, BorderLayout.EAST);
+
+        add(topBar, BorderLayout.NORTH);
+
+        // ── Save list (scrollable) ────────────────────────────────────────────
+        saveListPanel = new JPanel();
+        saveListPanel.setLayout(new BoxLayout(saveListPanel, BoxLayout.Y_AXIS));
+        saveListPanel.setBackground(new Color(20, 20, 30));
+        saveListPanel.setBorder(new EmptyBorder(10, 40, 10, 40));
+
+        JScrollPane scroll = new JScrollPane(saveListPanel);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        add(scroll, BorderLayout.CENTER);
+
+        // ── Bottom status bar ─────────────────────────────────────────────────
+        statusLabel = new JLabel(" ");
+        statusLabel.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        statusLabel.setForeground(new Color(120, 120, 140));
+        statusLabel.setBorder(new EmptyBorder(8, 40, 12, 40));
+        add(statusLabel, BorderLayout.SOUTH);
+    }
+
+    private void refreshSaveList() {
+        saveListPanel.removeAll();
+
+        PersistenceManager pm = gameManager
+                .getPlayManager().getPersistenceManager();
+        File[] files = pm.listSaveFiles();
+
+        if (files.length == 0) {
+            JLabel empty = new JLabel("No save files found in /saves");
+            empty.setFont(new Font("Monospaced", Font.ITALIC, 16));
+            empty.setForeground(new Color(100, 100, 120));
+            empty.setAlignmentX(Component.LEFT_ALIGNMENT);
+            saveListPanel.add(Box.createVerticalStrut(40));
+            saveListPanel.add(empty);
+        }
+
+        for (File file : files) {
+            SaveMetadata meta = pm.readMetadata(file);
+            if (meta != null) {
+                saveListPanel.add(saveSlotCard(meta));
+                saveListPanel.add(Box.createVerticalStrut(12));
+            }
+        }
+
+        saveListPanel.revalidate();
+        saveListPanel.repaint();
+        statusLabel.setText("Found " + files.length + " save file(s)");
+    }
+
+    private JPanel saveSlotCard(SaveMetadata meta) {
+        JPanel card = new JPanel(new BorderLayout());
+        card.setMaximumSize(new Dimension(WIDTH - 80, 80));
+        card.setPreferredSize(new Dimension(WIDTH - 80, 80));
+        card.setBackground(new Color(40, 40, 55));
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(80, 80, 100), 1),
+                new EmptyBorder(12, 16, 12, 16)));
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        // Left — save name + timestamp
+        JPanel info = new JPanel();
+        info.setOpaque(false);
+        info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
+
+        JLabel nameLabel = new JLabel(meta.saveName());
+        nameLabel.setFont(new Font("Monospaced", Font.BOLD, 16));
+        nameLabel.setForeground(new Color(220, 215, 200));
+
+        JLabel timeLabel = new JLabel(meta.savedAt());
+        timeLabel.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        timeLabel.setForeground(new Color(140, 140, 160));
+
+        info.add(nameLabel);
+        info.add(Box.createVerticalStrut(4));
+        info.add(timeLabel);
+        card.add(info, BorderLayout.WEST);
+
+        // Right — Load button
+        JButton loadBtn = actionButton("LOAD", new Color(50, 120, 220), () -> {
+            statusLabel.setText("Loading " + meta.saveName() + "...");
+            GameScreen gameScreen = (GameScreen) screenManager
+                    .getScreen(ScreenManager.ScreenType.GAME);
+            gameManager.loadGame(meta.filePath());
+            gameManager.setGameListener(gameScreen);
+            screenManager.showScreen(ScreenManager.ScreenType.GAME);
+        });
+        card.add(loadBtn, BorderLayout.EAST);
+
+        // Hover highlight
+        card.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent e) {
+                card.setBackground(new Color(50, 50, 70));
+            }
+
+            public void mouseExited(java.awt.event.MouseEvent e) {
+                card.setBackground(new Color(40, 40, 55));
+            }
+        });
+
+        return card;
+    }
+
+    private JButton actionButton(String text, Color color, Runnable action) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("Monospaced", Font.BOLD, 14));
+        btn.setPreferredSize(new Dimension(100, 44));
+        btn.setBackground(color);
+        btn.setForeground(Color.WHITE);
+        btn.setFocusPainted(false);
+        btn.setBorder(BorderFactory.createLineBorder(color.darker(), 1));
+        btn.setOpaque(true);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btn.addActionListener(e -> action.run());
+        return btn;
+    }
+
+    private JButton navButton(String text, Runnable action) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("Monospaced", Font.PLAIN, 14));
+        btn.setBackground(new Color(40, 40, 55));
+        btn.setForeground(new Color(180, 180, 200));
+        btn.setFocusPainted(false);
+        btn.setBorder(BorderFactory.createLineBorder(new Color(80, 80, 100), 1));
+        btn.setOpaque(true);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btn.addActionListener(e -> action.run());
+        return btn;
+    }
+
+    @Override
+    public void onEnter() {
+        refreshSaveList(); // always refresh file list when screen opens
+    }
+
+    @Override
+    public void onExit() {
+    }
+}package screens;
+
+import Interfaces.Screen;
+import Technical.GameConfig;
+import Controller.GameManager;
+import Controller.ScreenManager;
+import Controller.ScreenManager.ScreenType;
+
+import java.awt.*;
+import javax.swing.*;
+
+public class MainMenuScreen extends JPanel implements Screen {
+
+    private static final int HUD_WIDTH = 200;
+    private static final int WIDTH = GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH;
+    private static final int HEIGHT = GameConfig.MAP_PIXEL_HEIGHT;
+
+    ScreenManager screenManager;
+
+    public MainMenuScreen(ScreenManager screenManager) {
+        this.screenManager = screenManager;
+        setPreferredSize(new Dimension(WIDTH, HEIGHT));
+        setBackground(new Color(20, 20, 30));
+        setLayout(new BorderLayout());
+        buildUI();
+    }
+
+    private void buildUI() {
+        // Title
+        JLabel title = new JLabel("KURAWLER", SwingConstants.CENTER);
+        title.setFont(new Font("Monospaced", Font.BOLD, 56));
+        title.setForeground(new Color(220, 215, 200));
+        title.setBorder(BorderFactory.createEmptyBorder(HEIGHT / 6, 0, 0, 0));
+        add(title, BorderLayout.NORTH);
+
+        // Button panel
+        JPanel buttons = new JPanel();
+        buttons.setOpaque(false);
+        buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS));
+
+        buttons.add(menuButton("New Game", () -> startNewGame()));
+        buttons.add(Box.createVerticalStrut(15));
+
+        buttons.add(menuButton("Load Game",
+                () -> screenManager.showScreen(ScreenManager.ScreenType.LOAD_GAME)));
+        buttons.add(Box.createVerticalStrut(15));
+
+        // buttons.add(menuButton("Achievements", () ->
+        // ScreenManager.getInstance().showScreen(ScreenManager.ACHIEVEMENTS)));
+        // buttons.add(Box.createVerticalStrut(15));
+
+        // buttons.add(menuButton("Settings", () ->
+        // ScreenManager.getInstance().showScreen(ScreenManager.SETTINGS)));
+        // buttons.add(Box.createVerticalStrut(15));
+
+        buttons.add(menuButton("Quit", () -> System.exit(0)));
+
+        JPanel center = new JPanel(new GridBagLayout()); // centers the button column
+        center.setOpaque(false);
+        center.add(buttons);
+        add(center, BorderLayout.CENTER);
+    }
+
+    private JButton menuButton(String text, Runnable action) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("Arial", Font.PLAIN, 22));
+        btn.setPreferredSize(new Dimension(220, 50));
+        btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btn.setFocusPainted(false);
+        btn.addActionListener(e -> action.run());
+        return btn;
+    }
+
+    private void startNewGame() {
+        GameScreen gameScreen = (GameScreen) screenManager
+                .getScreen(ScreenType.GAME);
+        screenManager.showScreen(ScreenType.GAME);
+    }
+
+    @Override
+    public void onEnter() {
+        /* play menu music */ }
+
+    @Override
+    public void onExit() {
+        /* stop music */ }
+}package screens;
+
+import Domain.*;
+import Domain.Action;
+import Interfaces.GameListener;
+import Interfaces.GameState;
+import Interfaces.Screen;
+import Technical.GameConfig;
+import Controller.GameManager;
+
+import javax.swing.*;
+import java.util.List;
+import java.awt.*;
+import java.awt.event.*;
+
+public class GameScreen extends JPanel implements GameListener, KeyListener, MouseListener, Screen {
+
+    private Rectangle saveBtnBounds;
+    private boolean saveBtnHovered = false;
+
+    private static final int HUD_WIDTH = 200;
+
+    private GameManager gameManager;
+    private GameState currentState;
+
+    public GameScreen(GameManager gameManager) {
+        this.gameManager = gameManager;
+
+        setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
+        setLayout(null); // ← needed for absolute positioning
+        setFocusable(true);
+        addKeyListener(this);
+        addMouseListener(this);
+        buildHUDPanel(); // ← add this
+    }
+
+    private void buildHUDPanel() {
+        // A Swing panel that sits on top of the HUD area
+        JPanel hudPanel = new JPanel();
+        hudPanel.setPreferredSize(new Dimension(HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
+        hudPanel.setOpaque(false); // let paintComponent draw the dark HUD behind it
+        hudPanel.setLayout(new BorderLayout());
+
+        // Save button pinned to bottom of HUD
+        JButton saveBtn = new JButton("SAVE GAME");
+        saveBtn.setFont(new Font("Monospaced", Font.BOLD, 12));
+        saveBtn.setBackground(new Color(60, 60, 75));
+        saveBtn.setForeground(new Color(220, 215, 200));
+        saveBtn.setFocusPainted(false);
+        saveBtn.setBorder(BorderFactory.createLineBorder(new Color(100, 100, 120), 1));
+        saveBtn.setOpaque(true);
+        saveBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        saveBtn.setPreferredSize(new Dimension(HUD_WIDTH - 20, 36));
+
+        saveBtn.addMouseListener(new MouseAdapter() {
+            public void mouseEntered(MouseEvent e) {
+                saveBtn.setBackground(new Color(80, 80, 100));
+            }
+
+            public void mouseExited(MouseEvent e) {
+                saveBtn.setBackground(new Color(60, 60, 75));
+            }
+        });
+        saveBtn.addActionListener(e -> showSaveDialog());
+
+        // Wrap in a panel with padding so it sits neatly at the bottom
+        JPanel btnWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        btnWrapper.setOpaque(false);
+        btnWrapper.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
+        btnWrapper.add(saveBtn);
+
+        hudPanel.add(btnWrapper, BorderLayout.SOUTH);
+
+        // Pin the whole HUD panel to the right side of GameScreen
+        add(hudPanel, BorderLayout.EAST);
+    }
+
+    private void showSaveDialog() {
+        // Pause key input while dialog is open
+        gameManager.pauseGame();
+
+        JTextField nameField = new JTextField(15);
+        nameField.setFont(new Font("Monospaced", Font.PLAIN, 14));
+
+        JPanel panel = new JPanel();
+        panel.add(new JLabel("Save name: "));
+        panel.add(nameField);
+
+        int result = JOptionPane.showConfirmDialog(
+                this, panel, "Save Game",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE);
+
+        if (result == JOptionPane.OK_OPTION) {
+            String saveName = nameField.getText().trim();
+            if (!saveName.isBlank()) {
+                gameManager.saveGame(saveName);
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Saved as \"" + saveName + "\"",
+                        "Game Saved",
+                        JOptionPane.INFORMATION_MESSAGE);
+            }
+        }
+
+        // Resume and re-grab focus
+        gameManager.resumeGame();
+        SwingUtilities.invokeLater(this::requestFocusInWindow);
+    }
+
+    @Override
+    public void onEnter() {
+        gameManager.setGameListener(this);
+
+        if (!gameManager.isLoadedGame()) {
+            gameManager.startGame(); // new game only
+        }
+        // if loaded game, loop is already running from loadGame()
+
+        SwingUtilities.invokeLater(() -> requestFocusInWindow());
+    }
+
+    @Override
+    public void onExit() {
+        // GameManager.getInstance().pauseGame();
+    }
+
+    @Override
+    public void onRepaint(GameState state) {
+        this.currentState = state;
+        repaint();
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        if (currentState == null)
+            return;
+
+        Graphics2D g2 = (Graphics2D) g;
+        Map map = currentState.getMap();
+        Hero hero = currentState.getHero();
+        if (map == null)
+            return;
+
+        GameObject[][] grid = map.getGrid();
+        for (int tx = 0; tx < map.getWidth(); tx++) {
+            for (int ty = 0; ty < map.getHeight(); ty++) {
+                int px = tx * GameConfig.TILE_SIZE;
+                int py = ty * GameConfig.TILE_SIZE;
+
+                g2.setColor(new Color(220, 215, 200));
+                g2.fillRect(px, py, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+
+                GameObject obj = grid[tx][ty];
+                if (obj != null) {
+                    int m = 2;
+                    int s = GameConfig.TILE_SIZE - m * 2;
+
+                    if (obj instanceof Obstacle) {
+                        g2.setColor(new Color(60, 60, 60));
+                        g2.fillRect(px + m, py + m, s, s);
+                    } else if (obj instanceof Chest) {
+                        g2.setColor(new Color(180, 130, 50));
+                        g2.fillRect(px + m, py + m, s, s);
+
+                    } else if (obj instanceof Item) {
+                        g2.setColor(new Color(50, 200, 80));
+                        g2.fillOval(px + m, py + m, s, s);
+
+                    }
+                }
+            }
+        }
+
+        if (hero != null) {
+            int drawX = (int) hero.getX() - GameConfig.TILE_SIZE / 2;
+            int drawY = (int) hero.getY() - GameConfig.TILE_SIZE / 2;
+            g2.setColor(new Color(50, 120, 220));
+            g2.fillOval(drawX, drawY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+        }
+
+        List<Enemy> enemies = currentState.getEnemies();
+        if (enemies != null) {
+            for (Enemy enemy : enemies) {
+                int ex = (int) enemy.getX() - GameConfig.TILE_SIZE / 2;
+                int ey = (int) enemy.getY() - GameConfig.TILE_SIZE / 2;
+                g2.setColor(new Color(200, 50, 50));
+                g2.fillOval(ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+            }
+        }
+
+        drawHUD(g2, hero);
+    }
+
+    private void drawHUD(Graphics2D g2, Hero hero) {
+        int x = GameConfig.MAP_PIXEL_WIDTH;
+        g2.setColor(new Color(30, 30, 30));
+        g2.fillRect(x, 0, HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT);
+
+        if (hero == null)
+            return;
+
+        // Stats Section
+        Stats stats = hero.getStats();
+        g2.setColor(Color.WHITE);
+        g2.setFont(new Font("Monospaced", Font.BOLD, 14));
+        g2.drawString("STATS", x + 10, 25);
+
+        g2.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        g2.setColor(Color.LIGHT_GRAY);
+        g2.drawString("HP:     " + stats.getHp(), x + 10, 50);
+        g2.drawString("MANA:   " + stats.getMana(), x + 10, 70);
+        g2.drawString("ENERGY: " + stats.getEnergy(), x + 10, 90);
+        g2.drawString("STR:    " + stats.getStr(), x + 10, 110);
+        g2.drawString("DEF:    " + stats.getDef(), x + 10, 130);
+
+        // Inventory
+        g2.setColor(Color.WHITE);
+        g2.setFont(new Font("Monospaced", Font.BOLD, 14));
+        g2.drawString("INVENTORY", x + 10, 165);
+
+        Inventory inv = hero.getInventory();
+        int slotSize = 40;
+        int startX = x + 10;
+        int startY = 175;
+
+        for (int row = 0; row < 2; row++) {
+            for (int col = 0; col < 4; col++) {
+                int idx = row * 4 + col;
+                int sx = startX + col * slotSize;
+                int sy = startY + row * slotSize;
+
+                g2.setColor(new Color(60, 60, 75));
+                g2.fillRect(sx, sy, slotSize - 2, slotSize - 2);
+                g2.setColor(Color.GRAY);
+                g2.drawRect(sx, sy, slotSize - 2, slotSize - 2);
+
+                Item item = inv.getItem(idx);
+                if (item != null) {
+                    g2.setColor(new Color(80, 200, 100));
+                    g2.fillOval(sx + 8, sy + 8, slotSize - 18, slotSize - 18);
+                }
+            }
+        }
+
+        int btnW = 160;
+        int btnH = 36;
+        int btnX = x + (HUD_WIDTH - btnW) / 2;
+        int btnY = GameConfig.MAP_PIXEL_HEIGHT - btnH - 120;
+        saveBtnBounds = new Rectangle(btnX, btnY, btnW, btnH);
+
+        g2.setColor(saveBtnHovered ? new Color(80, 80, 100) : new Color(60, 60, 75));
+        g2.fillRect(btnX, btnY, btnW, btnH);
+        g2.setColor(new Color(100, 100, 120));
+        g2.drawRect(btnX, btnY, btnW, btnH);
+
+        g2.setColor(new Color(220, 215, 200));
+        g2.setFont(new Font("Monospaced", Font.BOLD, 13));
+        FontMetrics fm = g2.getFontMetrics();
+        String label = "SAVE GAME";
+        int textX = btnX + (btnW - fm.stringWidth(label)) / 2;
+        int textY = btnY + (btnH + fm.getAscent() - fm.getDescent()) / 2;
+        g2.drawString(label, textX, textY);
+    }
+
+    @Override
+    public void keyPressed(KeyEvent e) {
+        gameManager.keyPressed(e.getKeyCode());
+    }
+
+    @Override
+    public void keyReleased(KeyEvent e) {
+        gameManager.keyReleased(e.getKeyCode());
+    }
+
+    @Override
+    public void mouseClicked(MouseEvent e) {
+        int x = e.getX();
+        int y = e.getY();
+
+        if (saveBtnBounds != null && saveBtnBounds.contains(x, y)) {
+            showSaveDialog();
+            return;
+        }
+
+        // Check if click is on map or inventory
+        if (x < GameConfig.MAP_PIXEL_WIDTH) {
+            // Map click
+            List<Action> actions = gameManager.mouseClicked(x, y);
+            if (actions != null && !actions.isEmpty()) {
+                showActionMenu(x, y, actions);
+            }
+        } else {
+            // Inventory click
+            int hudX = x - GameConfig.MAP_PIXEL_WIDTH;
+            int slotSize = 40;
+            int startX = 10;
+            int startY = 175;
+
+            int col = (hudX - startX) / slotSize;
+            int row = (y - startY) / slotSize;
+
+            if (col >= 0 && col < 4 && row >= 0 && row < 2) {
+                int index = row * 4 + col;
+                List<Action> actions = gameManager.inventoryItemClicked(index);
+                if (actions != null && !actions.isEmpty()) {
+                    showActionMenu(x, y, actions);
+                }
+            }
+        }
+    }
+
+    private void showActionMenu(int x, int y, List<Action> actions) {
+        JPopupMenu menu = new JPopupMenu();
+
+        for (Action action : actions) {
+            JMenuItem item = new JMenuItem(action.getActionName());
+            item.addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    int tileX = Map.pixelToTile(x);
+                    int tileY = Map.pixelToTile(y);
+                    action.execute(tileX, tileY, gameManager);
+                    repaint(); // Refresh UI after action
+                }
+            });
+            menu.add(item);
+        }
+
+        menu.show(this, x, y);
+    }
+
+    @Override
+    public void keyTyped(KeyEvent e) {
+    }
+
+    @Override
+    public void mousePressed(MouseEvent e) {
+    }
+
+    @Override
+    public void mouseReleased(MouseEvent e) {
+    }
+
+    @Override
+    public void mouseEntered(MouseEvent e) {
+    }
+
+    @Override
+    public void mouseExited(MouseEvent e) {
+    }
+}package Domain;
+
+import Technical.GameConfig;
+
+public class Character {
+
+    private int id;
+    private Stats stats;
+
+    private double x;
+    private double y;
+
+    private double Vx;
+    private double Vy;
+
+    private double speed;
+
+    public enum Direction {
+        UP, DOWN, LEFT, RIGHT
+    }
+
+    private Direction facing;
+
+    public Character() {
+        this.speed = GameConfig.ENEMY_SPEED;
+        this.facing = Direction.DOWN;
+        this.stats = new Stats(); // ← initialize here so getStats() is never null
+    }
+
+    public void placeAtTile(int tileX, int tileY) {
+        this.x = tileX * GameConfig.TILE_SIZE + GameConfig.TILE_SIZE / 2.0;
+        this.y = tileY * GameConfig.TILE_SIZE + GameConfig.TILE_SIZE / 2.0;
+    }
+
+    public int getTileX() {
+        return (int) (x / GameConfig.TILE_SIZE);
+    }
+
+    public int getTileY() {
+        return (int) (y / GameConfig.TILE_SIZE);
+    }
+
+    // === Getters and Setters ===
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public Stats getStats() {
+        return stats;
+    }
+
+    public void setStats(Stats stats) {
+        this.stats = stats;
+    }
+
+    // CHANGED: x and y are now double (pixels)
+    public double getX() {
+        return x;
+    }
+
+    public void setX(double x) {
+        this.x = x;
+    }
+
+    public double getY() {
+        return y;
+    }
+
+    public void setY(double y) {
+        this.y = y;
+    }
+
+    public double getSpeed() {
+        return speed;
+    }
+
+    public void setSpeed(double speed) {
+        this.speed = speed;
+    }
+
+    public double getVx() {
+        return Vx;
+    }
+
+    public void setVx(double Vx) {
+        this.Vx = Vx;
+    }
+
+    public double getVy() {
+        return Vy;
+    }
+
+    public void setVy(double Vy) {
+        this.Vy = Vy;
+    }
+
+    public Direction getFacing() {
+        return facing;
+    }
+
+    public void setFacing(Direction facing) {
+        this.facing = facing;
+    }
+}package Domain;
+
+import java.util.List;
+
+public class Item extends GameObject {
+
+    private Stats stats;
+
+    public Item(String type) {
+        this.setType(type);
+        this.setName(type);
+
+    }
+
+    // From Diagram 10 (Eat Item): returns the stats of the item
+    public Stats getStats() {
+        return stats;
+    } // was: return null
+
+    public void setStats(Stats stats) {
+        this.stats = stats;
+    } // was: empty body
+}
+package Domain;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import Technical.GameConfig;
+
+public class Map {
+
+    private int width;
+    private int height;
+    private GameObject[][] grid; // items, chests, storage on the grid
+
+    public Map() {
+        this.width = GameConfig.MAP_DEFAULT_WIDTH;
+        this.height = GameConfig.MAP_DEFAULT_HEIGHT;
+    }
+
+    public Map(int width, int height) {
+        this.width = width;
+        this.height = height;
+    }
+
+    public void initializeEmptyMap() {
+        grid = new GameObject[width][height];
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                grid[x][y] = null;
+            }
+        }
+    }
+
+    // From Diagram 1 (Design Map): places a created object on its (x, y) tile
+    public void addObject(GameObject createdObject) {
+        int x = createdObject.getTileX();
+        int y = createdObject.getTileY();
+
+        if (isWithinBounds(x, y)) {
+            grid[x][y] = createdObject;
+        }
+    }
+
+    // From Diagram 7 (Display): returns the type of object at given coordinates
+    public String getType(int x, int y) {
+        if (!isWithinBounds(x, y)) {
+            return null;
+        }
+        GameObject obj = grid[x][y];
+        if (obj == null) {
+            return null;
+        }
+        return obj.getType();
+    }
+
+    // Helper: returns the GameObject at (x, y), or null if tile is empty or out of
+    // bounds
+    // Used by PlayManager for Diagrams 7, 8, 9 to retrieve the actual object after
+    // getting its type
+    public GameObject getObject(int x, int y) {
+        if (!isWithinBounds(x, y)) {
+            return null;
+        }
+        GameObject obj = grid[x][y];
+        if (obj == null) {
+            return null;
+        }
+        return obj;
+    }
+
+    // Helper: removes the object from the tile at (x, y)
+    // Used after taking an item from the ground (Diagram 8)
+    public void removeObject(int x, int y) {
+        if (isWithinBounds(x, y)) {
+            grid[x][y] = null;
+        }
+    }
+
+    // From Diagram 3 (Load Map): places each object from the list onto its tile on
+    // the grid
+    public void placeItems(List<GameObject> itemlist) {
+        for (GameObject item : itemlist) {
+            int x = item.getTileX();
+            int y = item.getTileY();
+            if (isWithinBounds(x, y)) {
+                grid[x][y] = item;
+            }
+        }
+    }
+
+    public void placeCharacter(List<Character> characters) {
+        List<int[]> emptyTiles = getEmptyTiles();
+        java.util.Random random = new java.util.Random();
+
+        for (Character character : characters) {
+            if (emptyTiles.isEmpty()) {
+                break;
+            }
+            int index = random.nextInt(emptyTiles.size());
+            int[] chosenTile = emptyTiles.remove(index);
+            character.placeAtTile(chosenTile[0], chosenTile[1]);
+        }
+    }
+
+    // Helper: checks if coordinates are within map boundaries
+    private boolean isWithinBounds(int x, int y) {
+        return x >= 0 && x < width && y >= 0 && y < height;
+    }
+
+    // Helper: returns the tile at (x, y), or null if out of bounds
+
+    public int getWidth() {
+        return width;
+    }
+
+    public int getHeight() {
+        return height;
+    }
+
+    public GameObject[][] getGrid() {
+        return grid;
+    }
+
+    // In Map.java:
+    public List<int[]> getEmptyTiles() {
+        List<int[]> emptyTiles = new ArrayList<>();
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                if (grid[x][y] == null) {
+                    emptyTiles.add(new int[] { x, y });
+                }
+            }
+        }
+        return emptyTiles;
+    }
+
+    public boolean isWalkable(int x, int y) {
+        if (!isWithinBounds(x, y))
+            return false;
+        if (grid[x][y] instanceof Obstacle)
+            return false;
+        if (grid[x][y] instanceof Chest)
+            return false;
+        return true;
+    }
+
+    // NEW: convert pixel coordinate to tile coordinate
+    public static int pixelToTile(double pixel) {
+        return (int) (pixel / GameConfig.TILE_SIZE);
+    }
+
+    // NEW: get the center pixel position of a tile
+    public static double tileToPixelCenter(int tile) {
+        return tile * GameConfig.TILE_SIZE + GameConfig.TILE_SIZE / 2.0;
+    }
+
+    // NEW: get the top-left pixel position of a tile
+    public static int tileToPixel(int tile) {
+        return tile * GameConfig.TILE_SIZE;
+    }
+}
+package Domain;
+
+import Controller.GameManager;
+import Controller.PlayManager;
+
+public interface Action {
+    String getActionName();
+
+    void execute(int x, int y, GameManager gameManager);
+}
+
+final class Actions {
+    public static final Action TAKE = new TakeAction();
+    public static final Action USE = new UseAction();
+    public static final Action DRINK = new DrinkAction();
+    public static final Action EQUIP = new EquipAction();
+    public static final Action EAT = new EatAction();
+    public static final Action READ = new ReadAction();
+    public static final Action OPEN = new OpenAction();
+
+    private Actions() {
+    }
+}
+
+final class TakeAction implements Action {
+    @Override
+    public String getActionName() {
+        return "take";
+    }
+
+    // X and Y are the tile coordinates of the object being interacted with
+    @Override
+    public void execute(int x, int y, GameManager gameManager) {
+        PlayManager playManager = gameManager.getPlayManager();
+        GameObject object = playManager.takeItem(x, y);
+
+        // if the item was successfully taken, remove the "take" action from the object.
+        if (object != null) {
+            object.removeAction(this);
+        }
+    }
+}
+
+final class UseAction implements Action {
+    @Override
+    public String getActionName() {
+        return "use";
+    }
+
+    @Override
+    public void execute(int x, int y, GameManager gameManager) {
+        // ...
+    }
+}
+
+final class DrinkAction implements Action {
+    @Override
+    public String getActionName() {
+        return "drink";
+    }
+
+    @Override
+    public void execute(int x, int y, GameManager gameManager) {
+        // ...
+    }
+}
+
+final class EatAction implements Action {
+    @Override
+    public String getActionName() {
+        return "eat";
+    }
+
+    @Override
+    public void execute(int x, int y, GameManager gameManager) {
+        // ...
+    }
+}
+
+final class EquipAction implements Action {
+    @Override
+    public String getActionName() {
+        return "equip";
+    }
+
+    @Override
+    public void execute(int x, int y, GameManager gameManager) {
+        // ...
+    }
+}
+
+final class ReadAction implements Action {
+    @Override
+    public String getActionName() {
+        return "read";
+    }
+
+    @Override
+    public void execute(int x, int y, GameManager gameManager) {
+        // ...
+    }
+}
+
+final class OpenAction implements Action {
+    @Override
+    public String getActionName() {
+        return "open";
+    }
+
+    @Override
+    public void execute(int x, int y, GameManager gameManager) {
+        // ...
+    }
+}
+
+/*
+ * public class Action {
+ * String actionName;
+ * private Runnable handler;
+ * 
+ * public Action(String actionName) {
+ * this.actionName = actionName;
+ * }
+ * 
+ * public Action(String actionName, Runnable handler) {
+ * this.actionName = actionName;
+ * this.handler = handler;
+ * }
+ * 
+ * public String getActionName() {
+ * return actionName;
+ * }
+ * 
+ * public void execute(int x, int y, ) {
+ * if (handler != null) handler.run();
+ * }
+ * }
+ */package Domain;
+
+public class SearchableLocation extends GameObject {
+
+    private Item hiddenItem;
+
+    public SearchableLocation() {
+    }
+
+    public Item search() {
+        Item found = hiddenItem;
+        hiddenItem = null; // item can only be found once
+        return found; // was: return null;
+    }
+
+    public boolean hasHiddenItem() {
+        return hiddenItem != null; // was: return false;
+    }
+
+    public void setHiddenItem(Item item) {
+        this.hiddenItem = item; // was: empty body
+    }
+}
+package Domain;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+import Technical.GameConfig;
+
+public class CharacterFactory {
+
+    private final Random random = new Random();
+
+    public CharacterFactory() {
+    }
+
+    public Enemy createEnemy() {
+        double roll = random.nextDouble();
+
+        Enemy enemy;
+        if (roll < GameConfig.KNIGHT_SPAWN_CHANCE) {
+            enemy = new Knight();
+            enemy.setType("Knight");
+            Stats stats = new Stats();
+            stats.setHp(GameConfig.KNIGHT_STARTING_HP);
+            stats.setDef(GameConfig.KNIGHT_DEF);
+            enemy.setStats(stats);
+        } else if (roll < GameConfig.KNIGHT_SPAWN_CHANCE + GameConfig.SORCERER_SPAWN_CHANCE) {
+            enemy = new Sorcerer();
+            enemy.setType("Sorcerer");
+            Stats stats = new Stats();
+            stats.setHp(GameConfig.SORCERER_STARTING_HP);
+            enemy.setStats(stats);
+        } else {
+            return null;
+        }
+
+        return enemy;
+    }
+
+    // From Diagram 5 (Start GamePlay): creates and returns the list of characters
+    // At game start, only the Hero is created with initial stats from the design
+    // doc:
+    // HP = 17, Mana = 80, STR = random 8-15, DEF = 2
+    // Energy is a design decision (set to 100 as a sensible default)
+    // Enemies are spawned later during gameplay, not at initialization
+    public List<Character> initializeCharacters() {
+        List<Character> characters = new ArrayList<>();
+        Random random = new Random();
+
+        Hero hero = new Hero();
+        Stats heroStats = new Stats();
+        heroStats.setHp(GameConfig.HERO_STARTING_HP);
+        heroStats.setMana(GameConfig.HERO_STARTING_MANA);
+        heroStats.setStr(
+                random.nextInt(GameConfig.HERO_MAX_STR - GameConfig.HERO_MIN_STR + 1) + GameConfig.HERO_MIN_STR);
+        heroStats.setDef(GameConfig.HERO_STARTING_DEF);
+        heroStats.setEnergy(GameConfig.HERO_STARTING_ENERGY);
+        hero.setStats(heroStats);
+
+        characters.add(hero);
+
+        return characters;
+    }
+}
+package Domain;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Chest extends GameObject {
+
+    private List<Item> items;
+
+    public Chest(String type) {
+        this.setName(type);
+        this.setType(type);
+        this.items = new ArrayList<>();
+        this.addAction(Actions.OPEN);
+    }
+
+    public List<Item> getItems() {
+        return items; // was: return null;
+    }
+}
+package Domain;
+
+import Technical.GameConfig;
+
+public class Enemy extends Character {
+
+    private String type;
+
+    public Enemy() {
+        this.setSpeed(GameConfig.ENEMY_SPEED); // ADD THIS LINE
+    }
+
+    public String getType() {
+        return type; // was: return null;
+    }
+
+    public void setType(String type) {
+        this.type = type; // was: empty body
+    }
+
+    public void updateAI(Hero hero) {
+        int dx = Math.abs(this.getTileX() - hero.getTileX());
+        int dy = Math.abs(this.getTileY() - hero.getTileY());
+        int distance = Math.max(dx, dy);
+        if (distance <= GameConfig.KNIGHT_VISION_RANGE) {
+            double moveX = hero.getX() - this.getX();
+            double moveY = hero.getY() - this.getY();
+            double length = Math.sqrt(moveX * moveX + moveY * moveY);
+            if (length > 0) {
+                this.setVx((moveX / length) * this.getSpeed());
+                this.setVy((moveY / length) * this.getSpeed());
+            }
+        } else {
+            if (this.getVx() == 0 && this.getVy() == 0) {
+                pickRandomDirection();
+            }
+        }
+
+    }
+
+    private void pickRandomDirection() {
+        int dir = new java.util.Random().nextInt(4);
+        switch (dir) {
+            case 0 -> {
+                setVx(0);
+                setVy(-getSpeed());
+            } // up
+            case 1 -> {
+                setVx(0);
+                setVy(getSpeed());
+            } // down
+            case 2 -> {
+                setVx(-getSpeed());
+                setVy(0);
+            } // left
+            case 3 -> {
+                setVx(getSpeed());
+                setVy(0);
+            } // right
+        }
+    }
+}
+package Domain;
+
+public class Sorcerer extends Enemy {
+
+    public Sorcerer() {
+    }
+}
+package Domain;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import Technical.GameConfig;
+
+public class GameObjectFactory {
+
+    public GameObjectFactory() {
+    }
+
+    // From Diagram 1 (Design Map): creates a new Map instance
+    public Map createMap() {
+        Map map = new Map();
+        return map;
+    }
+
+    // From Diagram 1 (Design Map): creates a GameObject based on the given type
+    // string
+    // The type determines which subclass to instantiate
+    public GameObject createObject(String type) {
+        GameObject object;
+
+        switch (type) {
+            case "wall":
+            case "column":
+                object = new Obstacle(type);
+                break;
+
+            case "chest":
+                object = new Chest(type);
+                break;
+
+            case "crate":
+                object = new Storage(type);
+                break;
+
+            case "potion":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.DRINK);
+                break;
+            case "food":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.EAT);
+                break;
+
+            case "key":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.USE);
+                break;
+
+            case "gem":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                break;
+
+            case "sword":
+                object = new Item(type);
+                object.addAction(Actions.EQUIP);
+                object.addAction(Actions.TAKE);
+                break;
+
+            case "armor":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.EQUIP);
+                break;
+
+            case "ring":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.EQUIP);
+                break;
+
+            case "scroll":
+                object = new Item(type);
+                object.addAction(Actions.READ);
+                object.addAction(Actions.TAKE);
+                break;
+
+            case "bow":
+                object = new Item(type);
+                object.addAction(Actions.EQUIP);
+                object.addAction(Actions.TAKE);
+                break;
+
+            default:
+                object = new GameObject();
+                break;
+        }
+
+        return object;
+    }
+
+    // From Diagram 3 (Load Map): parses JSON mapData string and creates GameObjects
+    // Reads each object entry from the JSON "objects" array,
+    // extracts name, type, x, y and uses createObject to build the proper subclass
+    public List<GameObject> createObjects(String mapData) {
+        List<GameObject> itemlist = new ArrayList<>();
+
+        // Find the "objects" array in the JSON
+        int objectsStart = mapData.indexOf("\"objects\"");
+        if (objectsStart == -1) {
+            return itemlist;
+        }
+
+        // Extract each object block between { }
+        int searchFrom = objectsStart;
+        while (true) {
+            int blockStart = mapData.indexOf("{", searchFrom + 1);
+            int arrayEnd = mapData.indexOf("]", objectsStart);
+
+            if (blockStart == -1 || blockStart > arrayEnd) {
+                break;
+            }
+
+            int blockEnd = mapData.indexOf("}", blockStart);
+            if (blockEnd == -1) {
+                break;
+            }
+
+            String block = mapData.substring(blockStart + 1, blockEnd);
+
+            String name = extractJsonStringValue(block, "name");
+            String type = extractJsonStringValue(block, "type");
+            int x = extractJsonIntValue(block, "x");
+            int y = extractJsonIntValue(block, "y");
+
+            GameObject obj = createObject(type);
+            obj.setName(name);
+            obj.setTileX(x);
+            obj.setTileY(y);
+            itemlist.add(obj);
+
+            searchFrom = blockEnd;
+        }
+
+        return itemlist;
+    }
+
+    // Helper: extracts a string value for a given key from a JSON block
+    private String extractJsonStringValue(String block, String key) {
+        String search = "\"" + key + "\": \"";
+        int start = block.indexOf(search);
+        if (start == -1) {
+            return "";
+        }
+        start += search.length();
+        int end = block.indexOf("\"", start);
+        return block.substring(start, end);
+    }
+
+    // Helper: extracts an integer value for a given key from a JSON block
+    private int extractJsonIntValue(String block, String key) {
+        String search = "\"" + key + "\": ";
+        int start = block.indexOf(search);
+        if (start == -1) {
+            return 0;
+        }
+        start += search.length();
+        int end = start;
+        while (end < block.length() && (java.lang.Character.isDigit(block.charAt(end)) || block.charAt(end) == '-')) {
+            end++;
+        }
+        return Integer.parseInt(block.substring(start, end));
+    }
+
+    // From Diagram 4 (Randomly Place Items): creates n random items
+    // Each item gets a random type from the available item types
+    // and random but sensible stats (ATK for weapons, DEF for armors, etc.)
+    public List<GameObject> createRandomItem(int n) {
+        List<GameObject> items = new ArrayList<>();
+        String[] itemTypes = GameConfig.ITEM_TYPES;
+        java.util.Random random = new java.util.Random();
+
+        for (int i = 0; i < n; i++) {
+            String type = itemTypes[random.nextInt(itemTypes.length)];
+            GameObject item = createObject(type);
+            items.add(item);
+        }
+
+        return items;
+    }
+}
+package Domain;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class GameObject {
+
+    private String name;
+    private String type;
+    private int x;
+    private int y;
+    private List<Action> actions;
+
+    public GameObject() {
+        this.actions = new ArrayList<>();
+    }
+
+    // From Diagram 7 (Display): returns list of available interactions/actions
+    public List<Action> getInteractions() {
+        return actions;
+    }
+
+    public void addAction(Action action) {
+        actions.add(action);
+    }
+
+    public void removeAction(Action action) {
+        actions.remove(action);
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public int getTileX() {
+        return x;
+    }
+
+    public void setTileX(int x) {
+        this.x = x;
+    }
+
+    public int getTileY() {
+        return y;
+    }
+
+    public void setTileY(int y) {
+        this.y = y;
+    }
+}
+package Domain;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Storage extends GameObject {
+
+    private int size;
+    private List<Item> storedItems;
+
+    public Storage(String type) {
+        this.storedItems = new ArrayList<>();
+        this.setName(type);
+        this.setType(type);
+    }
+
+    public List<Item> getStoredItems() {
+        return storedItems;
+    }
+
+    public boolean addItem(Item item) {
+        storedItems.add(item);
+        return true;
+    }
+
+    public boolean removeItem(Item item) {
+        return storedItems.remove(item);
+    }
+}
+package Domain;
+
+public class Tile {
+
+    private int x;
+    private int y;
+    private GameObject occupant; // the object sitting on this tile (null if empty)
+
+    public Tile(int x, int y) {
+        this.x = x;
+        this.y = y;
+        this.occupant = null;
+    }
+
+    public int getX() {
+        return x;
+    }
+
+    public int getY() {
+        return y;
+    }
+
+    public GameObject getOccupant() {
+        return occupant;
+    }
+
+    public void setOccupant(GameObject occupant) {
+        this.occupant = occupant;
+    }
+
+    public boolean isEmpty() {
+        return occupant == null;
+    }
+}
+package Domain;
+
+public class Knight extends Enemy {
+
+    public Knight() {
+    }
+}
+package Domain;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import Technical.GameConfig;
+
+public class Inventory {
+
+    private int size;
+    private List<Item> items;
+
+    public Inventory() {
+        this.size = GameConfig.INVENTORY_MAX_SIZE;
+        this.items = new ArrayList<>();
+    }
+
+    public int getSize() {
+        return size;
+    }
+
+    public List<Item> getItems() {
+        return items;
+    }
+
+    // Adds an item to the inventory if there is space
+    // Returns true if successfully added, false if inventory is full
+    public boolean addItem(Item item) {
+        if (isFull()) {
+            return false;
+        }
+        items.add(item);
+        return true;
+    }
+
+    // Removes an item from the inventory
+    // Returns true if the item was found and removed, false otherwise
+    public boolean removeItem(Item item) {
+        return items.remove(item);
+    }
+
+    // Returns true if the inventory has reached its maximum capacity
+    public boolean isFull() {
+        return items.size() >= size;
+    }
+
+    // Returns true if the inventory contains no items
+    public boolean isEmpty() {
+        return items.isEmpty();
+    }
+
+    // Returns the item at the given index, or null if index is invalid
+    public Item getItem(int index) {
+        if (index >= 0 && index < items.size()) {
+            return items.get(index);
+        }
+        return null;
+    }
+}
+package Domain;
+
+public class Stats {
+
+    private int hp;
+    private int mana;
+    private int str;
+    private int def;
+    private int energy;
+
+    public Stats() {
+    }
+
+    public int getHp() {
+        return hp;
+    }
+
+    public void setHp(int hp) {
+        this.hp = hp;
+    }
+
+    public int getMana() {
+        return mana;
+    }
+
+    public void setMana(int mana) {
+        this.mana = mana;
+    }
+
+    public int getStr() {
+        return str;
+    }
+
+    public void setStr(int str) {
+        this.str = str;
+    }
+
+    public int getDef() {
+        return def;
+    }
+
+    public void setDef(int def) {
+        this.def = def;
+    }
+
+    public int getEnergy() {
+        return energy;
+    }
+
+    public void setEnergy(int energy) {
+        this.energy = energy;
+    }
+}
+package Domain;
+
+public class Obstacle extends GameObject {
+
+    private Stats stats;
+
+    public Obstacle(String type) {
+        this.setType(type);
+        this.setName(type); // Set the name of the obstacle to its type for easier identification
+    }
+}
+package Domain;
+
+import Technical.GameConfig;
+
+public class Hero extends Character {
+
+    private Inventory inventory;
+
+    public Hero() {
+        this.inventory = new Inventory();
+        this.setSpeed(GameConfig.HERO_SPEED); // ADD THIS LINE
+    }
+
+    // From Diagram 8 (Pick an Item): attempts to place an item into the hero's
+    // inventory
+    // Returns true if the item was successfully added, false if inventory is full
+    public boolean placeInventory(Item item) {
+        if (inventory.isFull()) {
+            return false;
+        }
+        System.out.println("Item added to inventory: ");
+        return inventory.addItem(item);
+    }
+
+    // From Diagram 10 (Eat Item): applies stat changes from a consumed item to the
+    // hero
+    // Adds the item's stat values to the hero's current stats
+    // Returns true if stats were successfully updated
+    public boolean updateStats(Stats stat) {
+        Stats heroStats = getStats();
+        if (heroStats == null || stat == null) {
+            return false;
+        }
+
+        heroStats.setHp(heroStats.getHp() + stat.getHp());
+        heroStats.setMana(heroStats.getMana() + stat.getMana());
+        heroStats.setStr(heroStats.getStr() + stat.getStr());
+        heroStats.setDef(heroStats.getDef() + stat.getDef());
+        heroStats.setEnergy(heroStats.getEnergy() + stat.getEnergy());
+
+        return true;
+    }
+
+    public Inventory getInventory() {
+        return inventory;
+    }
+}
+import screens.*;
+import Controller.*;
+import Controller.ScreenManager.ScreenType;
+import Domain.CharacterFactory;
+import Domain.GameObjectFactory;
+import Technical.PersistenceManager;
+
+import javax.swing.*;
+
+public class Main {
+    public static void main(String[] args) {
+
+        ScreenManager screenManager = new ScreenManager();
+        GameObjectFactory gameObjectFactory = new GameObjectFactory();
+        CharacterFactory characterFactory = new CharacterFactory();
+        MovementManager movementManager = new MovementManager();
+        PersistenceManager persistenceManager = new PersistenceManager(gameObjectFactory);
+        PlayManager playManager = new PlayManager(characterFactory, persistenceManager, movementManager);
+        GameManager gameManager = new GameManager(playManager);
+
+        SwingUtilities.invokeLater(() -> {
+            GameScreen gameScreen = new GameScreen(gameManager);
+            MainMenuScreen mainMenuScreen = new MainMenuScreen(screenManager);
+            LoadGameScreen loadGameScreen = new LoadGameScreen(screenManager, gameManager);
+
+            gameManager.setGameListener(gameScreen);
+
+            screenManager.addScreen(ScreenManager.ScreenType.MAIN_MENU, mainMenuScreen);
+            screenManager.addScreen(ScreenManager.ScreenType.GAME, gameScreen);
+            screenManager.addScreen(ScreenManager.ScreenType.LOAD_GAME, loadGameScreen);
+            // sm.addScreen(ScreenManager.ScreenType.SETTINGS, new SettingsScreen());
+            // sm.addScreen(ScreenManager.ScreenType.ACHIEVEMENTS, new
+            // AchievementsScreen());
+
+            screenManager.showScreen(ScreenType.MAIN_MENU);
+            screenManager.launch();
+        });
+    }
+}package Controller;
+
+import javax.swing.*;
+
+import Interfaces.Screen;
+
+import java.awt.*;
+import java.util.HashMap;
+import java.util.Map;
+
+public class ScreenManager {
+    private JFrame frame;
+    private CardLayout cardLayout;
+    private JPanel container;
+    private Map<ScreenType, JPanel> screens = new HashMap<>();
+
+    public enum ScreenType {
+        MAIN_MENU,
+        GAME,
+        LOAD_GAME,
+        SETTINGS,
+        ACHIEVEMENTS
+    }
+
+    public ScreenManager() {
+        cardLayout = new CardLayout();
+        container = new JPanel(cardLayout);
+
+        frame = new JFrame("My Game");
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setSize(800, 600);
+        frame.setResizable(false);
+        frame.add(container);
+    }
+
+    public void addScreen(ScreenType type, JPanel screen) {
+        screens.put(type, screen);
+        container.add(screen, type.name());
+    }
+
+    public void showScreen(ScreenType type) {
+        cardLayout.show(container, type.name());
+
+        JPanel next = screens.get(type);
+        if (next instanceof Screen s) {
+            s.onEnter();
+        }
+
+        frame.revalidate();
+        frame.repaint();
+    }
+
+    public JPanel getScreen(ScreenType type) {
+        return screens.get(type);
+    }
+
+    public JFrame getFrame() {
+        return frame;
+    }
+
+    public void launch() {
+        frame.pack();
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
+    }
+}
+package Controller;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.awt.event.KeyEvent;
+import java.util.Set;
+
+import Domain.Action;
+import Domain.Character;
+import Domain.CharacterFactory;
+import Domain.Chest;
+import Domain.Enemy;
+import Domain.GameObject;
+import Domain.Hero;
+import Domain.Item;
+import Domain.Map;
+import Domain.Stats;
+import Technical.GameConfig;
+import Technical.PersistenceManager;
+
+public class PlayManager {
+
+    private Map currentMap;
+    private Hero hero;
+    private CharacterFactory characterFactory;
+    private PersistenceManager persistenceManager;
+    private MovementManager movementManager;
+    private EnemySpawner enemySpawner;
+    private GameObject selectedObject;
+    private List<Enemy> enemies = new ArrayList<>();
+
+    public PlayManager(CharacterFactory characterFactory, PersistenceManager persistenceManager,
+            MovementManager movementManager) {
+
+        this.persistenceManager = persistenceManager;
+        this.characterFactory = characterFactory;
+        this.movementManager = movementManager;
+        this.enemySpawner = new EnemySpawner(currentMap, hero, enemies, characterFactory);
+    }
+
+    public void requestLoad(String mapName) {
+        Map loadedMap = persistenceManager.loadMap(mapName);
+        this.currentMap = loadedMap;
+        this.movementManager.setMap(currentMap);
+    }
+
+    public void loadGame(Map map, Hero hero) {
+        this.currentMap = map;
+        this.hero = hero;
+        this.enemies = new ArrayList<>();
+        this.movementManager.setMap(currentMap); // ← was missing
+    }
+
+    public void startGame(String mapName) {
+        List<Character> characters = characterFactory.initializeCharacters();
+        this.currentMap = persistenceManager.loadMap(mapName);
+        currentMap.placeCharacter(characters);
+
+        for (Character character : characters) {
+            if (character instanceof Hero) {
+                this.hero = (Hero) character;
+                break;
+            }
+        }
+
+        this.movementManager.setMap(currentMap);
+
+        // DEBUG
+        /*
+         * System.out.println("Map loaded. Grid contents:");
+         * for (int x = 0; x < currentMap.getWidth(); x++) {
+         * for (int y = 0; y < currentMap.getHeight(); y++) {
+         * GameObject obj = currentMap.getObject(x, y);
+         * if (obj != null) {
+         * System.out.println("  " + obj.getType() + " at (" + x + "," + y + ")");
+         * }
+         * }
+         * }
+         */
+    }
+
+    private static final double ENERGY_DRAIN_PER_SECOND = 2.0;
+    private double energyAccumulator = 0.0;
+
+    public void moveHero(double deltaTime) {
+        if (hero == null || currentMap == null)
+            return;
+        movementManager.moveChar(hero, deltaTime);
+
+        boolean moving = hero.getVx() != 0 || hero.getVy() != 0;
+        if (moving) {
+            energyAccumulator += ENERGY_DRAIN_PER_SECOND * deltaTime;
+            int drain = (int) energyAccumulator;
+            if (drain >= 1) {
+                energyAccumulator -= drain;
+                int current = hero.getStats().getEnergy();
+                hero.getStats().setEnergy(Math.max(0, current - drain));
+            }
+        }
+    }
+
+    public void updateEnemies(double deltaTime) {
+        for (Enemy enemy : enemies) {
+            enemy.updateAI(hero);
+            movementManager.moveChar(enemy, deltaTime);
+        }
+    }
+
+    public PersistenceManager getPersistenceManager() {
+        return this.persistenceManager;
+    }
+
+    public void handleInput(Set<Integer> pressedKeys) {
+        if (hero == null)
+            return;
+
+        double vx = 0, vy = 0;
+
+        if (pressedKeys.contains(KeyEvent.VK_W) || pressedKeys.contains(KeyEvent.VK_UP))
+            vy = -hero.getSpeed();
+        if (pressedKeys.contains(KeyEvent.VK_S) || pressedKeys.contains(KeyEvent.VK_DOWN))
+            vy = hero.getSpeed();
+        if (pressedKeys.contains(KeyEvent.VK_A) || pressedKeys.contains(KeyEvent.VK_LEFT))
+            vx = -hero.getSpeed();
+        if (pressedKeys.contains(KeyEvent.VK_D) || pressedKeys.contains(KeyEvent.VK_RIGHT))
+            vx = hero.getSpeed();
+
+        if (vx != 0 && vy != 0) {
+            vx *= GameConfig.DIAGONAL_FACTOR;
+            vy *= GameConfig.DIAGONAL_FACTOR;
+        }
+
+        hero.setVx(vx);
+        hero.setVy(vy);
+    }
+
+    public List<Action> clickObject(int mouseX, int mouseY) {
+        int tileX = Map.pixelToTile(mouseX);
+        int tileY = Map.pixelToTile(mouseY);
+
+        String objectType = currentMap.getType(tileX, tileY);
+
+        if (objectType == null) {
+            this.selectedObject = null;
+            return null;
+        }
+
+        // NEW: check if hero is close enough to interact
+        if (hero != null) {
+            int dist = Math.max(
+                    Math.abs(hero.getTileX() - tileX),
+                    Math.abs(hero.getTileY() - tileY));
+            if (dist > GameConfig.INTERACTION_TILE_RANGE) {
+                this.selectedObject = null;
+                return null;
+            }
+        }
+
+        GameObject object = currentMap.getObject(tileX, tileY);
+        this.selectedObject = object;
+
+        List<Action> actionList = selectedObject.getInteractions();
+        return actionList;
+    }
+
+    public GameObject takeItem(int x, int y) {
+
+        int tileX = x;
+        int tileY = y;
+
+        GameObject object = currentMap.getObject(tileX, tileY);
+
+        if (object == null || !(object instanceof Item)) {
+            return null;
+        }
+
+        Item item = (Item) object;
+        boolean success = hero.placeInventory(item);
+
+        if (success) {
+            currentMap.removeObject(tileX, tileY);
+            return object;
+        }
+        return null;
+    }
+
+    public List<Action> clickInventoryItem(int index) {
+        if (hero == null || hero.getInventory() == null) {
+            return null;
+        }
+        Item item = hero.getInventory().getItem(index);
+        if (item == null) {
+            this.selectedObject = null;
+            return null;
+        }
+        this.selectedObject = item;
+
+        return item.getInteractions();
+    }
+
+    public List<Item> clickOpen() {
+        if (selectedObject == null || !(selectedObject instanceof Chest)) {
+            return null;
+        }
+
+        Chest chest = (Chest) selectedObject;
+        List<Item> itemList = chest.getItems();
+        return itemList;
+    }
+
+    public void clickEat() {
+        if (selectedObject == null || !(selectedObject instanceof Item)) {
+            return;
+        }
+
+        Item item = (Item) selectedObject;
+        Stats stats = item.getStats();
+
+        boolean success = hero.updateStats(stats);
+
+        if (success) {
+            // Remove consumed item from inventory
+            hero.getInventory().removeItem(item);
+            this.selectedObject = null;
+        }
+    }
+
+    // ========================
+    // ENEMY SPAWN
+    // ========================
+    public void spawnEnemy() {
+        enemySpawner.update();
+    }
+
+    // ========================
+    // Getters
+    // ========================
+
+    public Map getCurrentMap() {
+        return currentMap;
+    }
+
+    public Hero getHero() {
+        return hero;
+    }
+
+    public GameObject getSelectedObject() {
+        return selectedObject;
+    }
+
+    public List<Enemy> getEnemies() {
+        return enemies;
+    }
+}
+package Controller;
+
+import java.util.List;
+
+import Domain.GameObject;
+import Domain.GameObjectFactory;
+import Domain.Map;
+import Technical.PersistenceManager;
+
+public class LevelEditor {
+
+    private Map currentMap;
+    private GameObjectFactory gameObjectFactory;
+    private PersistenceManager persistenceManager;
+
+    public LevelEditor() {
+        this.gameObjectFactory = new GameObjectFactory();
+        this.persistenceManager = new PersistenceManager(gameObjectFactory);
+    }
+
+    // From Diagram 1 (Design Map): called by anonymous to start the design process
+    // 1. Uses factory to create a Map (composite property of LevelEditor)
+    // 2. Calls initializeEmptyMap() on the map to fill grid with empty Tile objects
+    public void startDesign() {
+        currentMap = new Map();
+        currentMap.initializeEmptyMap();
+    }
+
+    // REPLACE the existing placeObject method:
+    public void placeObject(String type, int mouseX, int mouseY) {
+        // Convert pixel click to tile coordinates
+        int tileX = Map.pixelToTile(mouseX);
+        int tileY = Map.pixelToTile(mouseY);
+
+        GameObject createdObject = gameObjectFactory.createObject(type);
+        currentMap.addObject(createdObject);
+    }
+
+    // From Diagram 2 (Save Map): called by anonymous
+    // Delegates to PersistenceManager.saveMap which serializes and writes to file
+    public void requestSave() {
+        persistenceManager.saveMap(currentMap);
+    }
+
+    // From Diagram 4 (Randomly Place Items): places itemCount random items on the
+    // map
+    // 1. Gets all empty tiles from the map
+    // 2. Asks factory to create itemCount random items
+    // 3. For each created item, picks a random empty tile, assigns its coordinates,
+    // and calls map.addObject to place it on the grid
+    public void randomlyPlaceItems(int itemCount) {
+        List<int[]> emptyTiles = currentMap.getEmptyTiles();
+        List<GameObject> createdItemsList = gameObjectFactory.createRandomItem(itemCount);
+
+        for (GameObject item : createdItemsList) {
+            if (emptyTiles.isEmpty()) {
+                break;
+            }
+            int[] chosenTile = emptyTiles.removeFirst();
+            item.setTileX(chosenTile[0]);
+            item.setTileY(chosenTile[1]);
+            currentMap.addObject(item);
+        }
+    }
+
+    public Map getCurrentMap() {
+        return currentMap;
+    }
+}
+package Controller;
+
+import Domain.Character;
+import Domain.Map;
+import Technical.GameConfig;
+
+public class MovementManager {
+
+    private Map map;
+
+    public MovementManager() {
+    }
+
+    // NEW: called every frame, moves character based on velocity
+    public void moveChar(Character character, double deltaTime) {
+        double nextX = character.getX() + character.getVx() * deltaTime;
+        double nextY = character.getY() + character.getVy() * deltaTime;
+
+        // Check horizontal movement (X axis)
+        if (character.getVx() != 0) {
+            if (canMoveTo(nextX, character.getY())) {
+                character.setX(nextX);
+            } else {
+                character.setVx(0);
+            }
+        }
+
+        if (character.getVy() != 0) {
+            if (canMoveTo(character.getX(), nextY)) {
+                character.setY(nextY);
+            } else {
+                character.setVy(0);
+            }
+        }
+
+        // Clamp to map bounds (keep character inside the map)
+        double halfTile = GameConfig.TILE_SIZE / 2.0;
+        double maxX = GameConfig.MAP_PIXEL_WIDTH - halfTile;
+        double maxY = GameConfig.MAP_PIXEL_HEIGHT - halfTile;
+        character.setX(Math.max(halfTile, Math.min(maxX, character.getX())));
+        character.setY(Math.max(halfTile, Math.min(maxY, character.getY())));
+
+    }
+
+    // NEW: checks all four corners of the character's hitbox against the tile grid
+    private boolean canMoveTo(double newX, double newY) {
+        if (map == null)
+            return false;
+
+        int tileX = (int) (newX / GameConfig.TILE_SIZE);
+        int tileY = (int) (newY / GameConfig.TILE_SIZE);
+
+        return map.isWalkable(tileX, tileY);
+    }
+
+    public void setMap(Map map) {
+        this.map = map;
+    }
+
+    public Map getMap() {
+        return map;
+    }
+}package Controller;
+
+import Domain.Action;
+import Interfaces.GameListener;
+import Interfaces.GameState;
+import Technical.GameConfig;
+import Technical.PersistenceManager;
+
+import javax.swing.Timer;
+import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
+
+public class GameManager {
+
+    private GameListener listener;
+    private Timer gameLoop;
+    private long lastTime;
+    private Set<Integer> pressedKeys;
+    private double spawnTimer = 0;
+    private boolean isLoadedGame = false;
+
+    private PlayManager playManager;
+
+    public GameManager(PlayManager playManager) {
+        this.playManager = playManager;
+        this.pressedKeys = new HashSet<>();
+    }
+
+    // === UI registration ===
+
+    public void setGameListener(GameListener listener) {
+        this.listener = listener;
+    }
+
+    // === Game lifecycle ===
+
+    public void startGame() {
+        isLoadedGame = false; // ← mark as new game
+        playManager.startGame("maps/test_map.json");
+        startLoop();
+    }
+
+    public boolean isLoadedGame() {
+        return isLoadedGame;
+    }
+
+    // === Game loop ===
+
+    private void startLoop() {
+        lastTime = System.nanoTime();
+        gameLoop = new Timer(GameConfig.FRAME_DELAY_MS, e -> tick());
+        gameLoop.start();
+    }
+
+    private void stopLoop() {
+        if (gameLoop != null && gameLoop.isRunning()) {
+            gameLoop.stop();
+        }
+    }
+
+    private void tick() {
+        long now = System.nanoTime();
+        double deltaTime = (now - lastTime) / 1_000_000_000.0;
+        lastTime = now;
+
+        playManager.handleInput(pressedKeys);
+        playManager.moveHero(deltaTime);
+        playManager.updateEnemies(deltaTime);
+
+        spawnTimer += deltaTime;
+        if (spawnTimer >= GameConfig.ENEMY_SPAWN_INTERVAL_SECONDS) {
+            playManager.spawnEnemy();
+            spawnTimer = 0;
+        }
+
+        if (listener != null) {
+            GameState state = new GameState(
+                    playManager.getCurrentMap(),
+                    playManager.getHero(),
+                    playManager.getEnemies());
+            listener.onRepaint(state);
+        }
+    }
+
+    public void pauseGame() {
+        stopLoop();
+    }
+
+    public void resumeGame() {
+        startLoop();
+    }
+
+    public void saveGame(String saveName) {
+        playManager.getPersistenceManager().saveGame(
+                playManager.getCurrentMap(),
+                playManager.getHero(),
+                saveName);
+    }
+
+    public void loadGame(String filePath) {
+        stopLoop();
+        PersistenceManager.SaveData data = playManager.getPersistenceManager().loadGame(filePath);
+        if (data != null) {
+            playManager.loadGame(data.map(), data.hero());
+            isLoadedGame = true; // ← mark as loaded
+            startLoop();
+        }
+    }
+
+    // === Input forwarding (called by UI) ===
+
+    public void keyPressed(int keyCode) {
+        pressedKeys.add(keyCode);
+    }
+
+    public void keyReleased(int keyCode) {
+        pressedKeys.remove(keyCode);
+    }
+
+    public List<Action> mouseClicked(int x, int y) {
+        return playManager.clickObject(x, y);
+    }
+
+    public List<Action> inventoryItemClicked(int index) {
+        return playManager.clickInventoryItem(index);
+    }
+
+    public PlayManager getPlayManager() {
+        return playManager;
+    }
+}package Controller;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+import Domain.CharacterFactory;
+import Domain.Enemy;
+import Domain.Hero;
+import Domain.Map;
+import Technical.GameConfig;
+
+public class EnemySpawner {
+
+    private Map currentMap;
+    private Hero hero;
+    private List<Enemy> enemies = new ArrayList<>();
+    private CharacterFactory characterFactory;
+    private Random rand;
+
+    public EnemySpawner(Map currentMap, Hero hero, List<Enemy> enemies, CharacterFactory characterFactory) {
+        this.currentMap = currentMap;
+        this.hero = hero;
+        this.enemies = enemies;
+        this.characterFactory = characterFactory;
+        this.rand = new Random();
+    }
+
+    public void update() {
+        if (currentMap == null || hero == null)
+            return;
+        if (enemies.size() >= GameConfig.MAX_ENEMIES_ON_FLOOR)
+            return;
+
+        Enemy enemy = characterFactory.createEnemy();
+        if (enemy == null)
+            return;
+
+        List<int[]> emptyTiles = currentMap.getEmptyTiles();
+        if (emptyTiles.isEmpty())
+            return;
+
+        int[] tile = emptyTiles.get(rand.nextInt(emptyTiles.size()));
+        enemy.placeAtTile(tile[0], tile[1]);
+        enemies.add(enemy);
+        System.out.println("Spawned " + enemy.getType() + " at tile (" + tile[0] + "," + tile[1] + ")");
+    }
+}
+package Technical;
+
+import java.util.List;
+
+/** Plain data holders used exclusively for Gson serialization. */
+public class SaveDTOs {
+
+    public static class SaveFileDTO {
+        public String saveName;
+        public String savedAt;
+        public MapDTO map;
+        public HeroDTO hero;
+    }
+
+    public static class MapDTO {
+        public int width;
+        public int height;
+        public List<GameObjectDTO> objects;
+    }
+
+    public static class GameObjectDTO {
+        public String name;
+        public String type;
+        public int x;
+        public int y;
+    }
+
+    public static class HeroDTO {
+        public double x;
+        public double y;
+        public StatsDTO stats;
+        public List<InventoryItemDTO> inventory;
+    }
+
+    public static class StatsDTO {
+        public int hp;
+        public int mana;
+        public int str;
+        public int def;
+        public int energy;
+    }
+
+    public static class InventoryItemDTO {
+        public String name;
+        public String type;
+    }
+}package Technical;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import Domain.*;
+import Technical.SaveDTOs.*;
+
+import java.io.*;
+import java.nio.file.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+
+public class PersistenceManager {
+
+    private static final String SAVES_DIR = "saves";
+    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
+    private final GameObjectFactory gameObjectFactory;
+
+    public PersistenceManager(GameObjectFactory gameObjectFactory) {
+        this.gameObjectFactory = gameObjectFactory;
+        new File(SAVES_DIR).mkdirs(); // create /saves if missing
+    }
+
+    // ─── Save ─────────────────────────────────────────────────────────────────
+
+    public void saveGame(Map map, Hero hero, String saveName) {
+        SaveFileDTO dto = new SaveFileDTO();
+        dto.saveName = saveName;
+        dto.savedAt = LocalDateTime.now().format(FORMATTER);
+        dto.map = toMapDTO(map);
+        dto.hero = toHeroDTO(hero);
+
+        String json = gson.toJson(dto);
+        String filePath = SAVES_DIR + File.separator + saveName + ".json";
+
+        try (FileWriter writer = new FileWriter(filePath)) {
+            writer.write(json);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private MapDTO toMapDTO(Map map) {
+        MapDTO dto = new MapDTO();
+        dto.width = map.getWidth();
+        dto.height = map.getHeight();
+        dto.objects = new ArrayList<>();
+
+        GameObject[][] grid = map.getGrid();
+        for (int x = 0; x < map.getWidth(); x++) {
+            for (int y = 0; y < map.getHeight(); y++) {
+                GameObject obj = grid[x][y];
+                if (obj != null) {
+                    GameObjectDTO objDTO = new GameObjectDTO();
+                    objDTO.name = obj.getName();
+                    objDTO.type = obj.getType();
+                    objDTO.x = obj.getTileX();
+                    objDTO.y = obj.getTileY();
+                    dto.objects.add(objDTO);
+                }
+            }
+        }
+        return dto;
+    }
+
+    private HeroDTO toHeroDTO(Hero hero) {
+        HeroDTO dto = new HeroDTO();
+        dto.x = hero.getX();
+        dto.y = hero.getY();
+
+        // Stats
+        Stats stats = hero.getStats();
+        StatsDTO sDTO = new StatsDTO();
+        sDTO.hp = stats.getHp();
+        sDTO.mana = stats.getMana();
+        sDTO.str = stats.getStr();
+        sDTO.def = stats.getDef();
+        sDTO.energy = stats.getEnergy();
+        dto.stats = sDTO;
+
+        // Inventory
+        dto.inventory = new ArrayList<>();
+        Inventory inv = hero.getInventory();
+        for (Item item : inv.getItems()) {
+            InventoryItemDTO iDTO = new InventoryItemDTO();
+            iDTO.name = item.getName();
+            iDTO.type = item.getType();
+            dto.inventory.add(iDTO);
+        }
+
+        return dto;
+    }
+
+    // ─── Load ─────────────────────────────────────────────────────────────────
+
+    public SaveData loadGame(String filePath) {
+        String json = readFile(filePath);
+        if (json == null)
+            return null;
+
+        SaveFileDTO dto = gson.fromJson(json, SaveFileDTO.class);
+
+        Map map = buildMap(dto.map);
+        Hero hero = buildHero(dto.hero);
+
+        return new SaveData(map, hero);
+    }
+
+    private Map buildMap(MapDTO dto) {
+        Map map = gameObjectFactory.createMap();
+        map.initializeEmptyMap();
+
+        if (dto == null || dto.objects == null)
+            return map;
+
+        List<GameObject> objects = new ArrayList<>();
+        for (GameObjectDTO objDTO : dto.objects) {
+            GameObject obj = gameObjectFactory.createObject(objDTO.type);
+            obj.setName(objDTO.name);
+            obj.setTileX(objDTO.x);
+            obj.setTileY(objDTO.y);
+            objects.add(obj);
+        }
+
+        map.placeItems(objects);
+        return map;
+    }
+
+    private Hero buildHero(HeroDTO dto) {
+        Hero hero = new Hero();
+        if (dto == null)
+            return hero;
+
+        hero.setX(dto.x);
+        hero.setY(dto.y);
+
+        if (dto.stats != null) {
+            Stats stats = hero.getStats();
+            if (stats == null) { // ← Hero/Character never initializes Stats
+                stats = new Stats();
+                hero.setStats(stats);
+            }
+            stats.setHp(dto.stats.hp);
+            stats.setMana(dto.stats.mana);
+            stats.setStr(dto.stats.str);
+            stats.setDef(dto.stats.def);
+            stats.setEnergy(dto.stats.energy);
+        }
+
+        if (dto.inventory != null) {
+            for (InventoryItemDTO iDTO : dto.inventory) {
+                GameObject obj = gameObjectFactory.createObject(iDTO.type);
+                if (obj instanceof Item item) {
+                    item.setName(iDTO.name);
+                    hero.placeInventory(item);
+                }
+            }
+        }
+
+        return hero;
+    }
+    // ─── Save file listing (for LoadGameScreen) ───────────────────────────────
+
+    public File[] listSaveFiles() {
+        File dir = new File(SAVES_DIR);
+        File[] files = dir.listFiles((d, name) -> name.endsWith(".json"));
+        return files != null ? files : new File[0];
+    }
+
+    public SaveMetadata readMetadata(File file) {
+        String json = readFile(file.getPath());
+        if (json == null)
+            return null;
+
+        // Only parse the top-level fields — fast, no need to parse full state
+        SaveFileDTO dto = gson.fromJson(json, SaveFileDTO.class);
+        return new SaveMetadata(dto.saveName, dto.savedAt, file.getPath());
+    }
+
+    // ─── Legacy map-only load (keep for startGame compatibility) ──────────────
+
+    public Map loadMap(String mapName) {
+        Map map = gameObjectFactory.createMap();
+        map.initializeEmptyMap();
+
+        String json = readFile(mapName);
+        if (json != null) {
+            List<GameObject> items = gameObjectFactory.createObjects(json);
+            map.placeItems(items);
+        }
+
+        return map;
+    }
+
+    // PersistenceManager — for LevelEditor (map-only save)
+    public void saveMap(Map map) {
+        MapDTO dto = toMapDTO(map);
+        String json = gson.toJson(dto);
+        String path = "maps" + File.separator + "map_save.json";
+
+        try (FileWriter writer = new FileWriter(path)) {
+            writer.write(json);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    // ─── Helpers ──────────────────────────────────────────────────────────────
+
+    private String readFile(String path) {
+        try {
+            return new String(Files.readAllBytes(Paths.get(path)));
+        } catch (IOException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    // ─── Data holders ─────────────────────────────────────────────────────────
+
+    public record SaveData(Map map, Hero hero) {
+    }
+
+    public record SaveMetadata(String saveName, String savedAt, String filePath) {
+    }
+}package Technical;
+
+/**
+ * Global configuration class that holds all game constants in one place.
+ * Any magic number or hardcoded value used across the codebase should be
+ * defined here.
+ */
+public final class GameConfig {
+
+    private GameConfig() {
+        // Prevent instantiation — use static fields only
+    }
+
+    // ========================
+    // Map Settings
+    // ========================
+    public static final int MAP_DEFAULT_WIDTH = 32;
+    public static final int MAP_DEFAULT_HEIGHT = 32;
+
+    // ========================
+    // Hero Starting Stats
+    // ========================
+    public static final int HERO_STARTING_HP = 17;
+    public static final int HERO_STARTING_MANA = 80;
+    public static final int HERO_STARTING_DEF = 2;
+    public static final int HERO_STARTING_ENERGY = 100;
+    public static final int HERO_MIN_STR = 8;
+    public static final int HERO_MAX_STR = 15;
+
+    // ========================
+    // Inventory
+    // ========================
+    public static final int INVENTORY_MAX_SIZE = 8; // 2 rows x 4 columns
+
+    // ========================
+    // Persistence / Save Files
+    // ========================
+    public static final String DEFAULT_SAVE_FILE_NAME = "map_save.json";
+
+    // ========================
+    // Enemy Spawn Settings
+    // ========================
+    public static final int ENEMY_SPAWN_INTERVAL_SECONDS = 9;
+    public static final int MAX_ENEMIES_ON_FLOOR = 5;
+    public static final double KNIGHT_SPAWN_CHANCE = 0.60;
+    public static final double SORCERER_SPAWN_CHANCE = 0.30;
+    public static final double NO_SPAWN_CHANCE = 0.10;
+
+    // ========================
+    // Knight Stats
+    // ========================
+    public static final int KNIGHT_STARTING_HP = 20;
+    public static final int KNIGHT_DAMAGE = 4;
+    public static final int KNIGHT_DEF = 1;
+    public static final int KNIGHT_VISION_RANGE = 5;
+
+    // ========================
+    // Sorcerer Stats
+    // ========================
+    public static final int SORCERER_STARTING_HP = 10;
+    public static final int SORCERER_PROJECTILE_DAMAGE = 8;
+    public static final int SORCERER_PROJECTILE_INTERVAL_SECONDS = 5;
+    public static final int SORCERER_TELEPORT_INTERVAL_SECONDS = 7;
+    public static final double SORCERER_TELEPORT_CHANCE = 0.50;
+
+    // ========================
+    // Container Random Fill
+    // ========================
+    public static final int CONTAINER_FILL_THRESHOLD = 8; // roll 8+ on 1-10 to add item
+    public static final int CONTAINER_FILL_MAX_ROLL = 10;
+
+    // ========================
+    // Random Item Types (used by GameObjectFactory)
+    // ========================
+    public static final String[] ITEM_TYPES = {
+            "potion", "key", "gem", "sword", "armor", "ring", "scroll", "bow", "food"
+    };
+    // ========================
+    // Tile & Rendering Settings (NEW)
+    // ========================
+    public static final int TILE_SIZE = 32; // pixels per tile
+    public static final int MAP_PIXEL_WIDTH = MAP_DEFAULT_WIDTH * TILE_SIZE; // 1024
+    public static final int MAP_PIXEL_HEIGHT = MAP_DEFAULT_HEIGHT * TILE_SIZE; // 1024
+
+    // ========================
+    // Character Movement (NEW)
+    // ========================
+    public static final double HERO_SPEED = 180.0; // pixels per second
+    public static final double ENEMY_SPEED = 100.0; // pixels per second
+    public static final double DIAGONAL_FACTOR = 0.7071; // 1/sqrt(2)
+
+    // ========================
+    // Interaction (NEW)
+    // ========================
+    public static final int INTERACTION_TILE_RANGE = 1; // pixels, ~2 tiles
+    // =======================
+    // Game Loop (NEW)
+    // ========================
+    public static final int TARGET_FPS = 60;
+    public static final int FRAME_DELAY_MS = 1000 / TARGET_FPS; // ~16ms
+}

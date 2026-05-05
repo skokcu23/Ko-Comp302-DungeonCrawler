@@ -13,7 +13,6 @@ import java.util.Set;
 
 public class GameManager {
 
-    private static GameManager instance;
     private GameListener listener;
     private Timer gameLoop;
     private long lastTime;
@@ -21,17 +20,11 @@ public class GameManager {
     private double spawnTimer = 0;
     private boolean isLoadedGame = false;
 
-    private PlayManager playManager = PlayManager.getInstance();
+    private PlayManager playManager;
 
-    // Private constructor for singleton class.
-    private GameManager() {
+    public GameManager(PlayManager playManager) {
+        this.playManager = playManager;
         this.pressedKeys = new HashSet<>();
-    }
-
-    public static GameManager getInstance() {
-        if (instance == null)
-            instance = new GameManager();
-        return instance;
     }
 
     // === UI registration ===
