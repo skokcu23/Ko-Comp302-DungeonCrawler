@@ -91,6 +91,7 @@ public class Hero extends Character {
         int drain = (int) energyAccumulator;
         if (drain >= 1) {
             energyAccumulator -= drain;
+            System.out.println("Modified hero energy");
             getStats().modifyBy(StatType.ENERGY, -drain);
         }
     }

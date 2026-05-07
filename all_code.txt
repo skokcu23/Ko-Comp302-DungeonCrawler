@@ -2248,10 +2248,13 @@ public class Hero extends Character {
     private Inventory inventory;
     private Item equippedWeapon; // NEW
     private final List<MotionObserver> motionObservers = new ArrayList<>();
+    private double energyAccumulator = 0.0;
+    private double energy_drain_per_sec;
 
     public Hero() {
         this.inventory = new Inventory();
         this.setSpeed(GameConfig.HERO_SPEED); // ADD THIS LINE
+        this.energy_drain_per_sec = GameConfig.ENERGY_DRAIN_PER_SECOND;
     }
 
     // From Diagram 8 (Pick an Item): attempts to place an item into the hero's
@@ -2314,6 +2317,19 @@ public class Hero extends Character {
         List<MotionObserver> snapshot = new ArrayList<>(motionObservers);
         for (MotionObserver o : snapshot) {
             o.onHeroMotion(Vx, Vy, deltaTime);
+        }
+    }
+
+    public void onTick(double deltaTime) {
+        if (getVx() == 0 && getVy() == 0) {
+            return;
+        }
+        energyAccumulator += energy_drain_per_sec * deltaTime;
+        int drain = (int) energyAccumulator;
+        if (drain >= 1) {
+            energyAccumulator -= drain;
+            System.out.println("Modified hero energy");
+            getStats().modifyBy(StatType.ENERGY, -drain);
         }
     }
 
@@ -2872,12 +2888,6 @@ public class PlayManager implements World {
         this.movementManager = movementManager;
     }
 
-    public void requestLoad(String mapName) {
-        Map loadedMap = persistenceManager.loadMap(mapName);
-        this.currentMap = loadedMap;
-        this.movementManager.setMap(currentMap);
-    }
-
     private void initializeSubsystems() {
         this.movementManager.setMap(currentMap);
         this.inputHandler = new InputHandler(hero);
@@ -2911,28 +2921,15 @@ public class PlayManager implements World {
 
     }
 
+    // ========================
+    // HERO MOVE
+    // ========================
     public void moveHero(double deltaTime) {
         if (hero == null || currentMap == null)
             return;
-
-        // Capture intended velocity BEFORE collision processing.
-        // This is what the clone (and any other motion observer) reacts to:
-        // the hero's intent for this frame, not the realized motion.
-        // See MotionObserver doc for why this distinction matters.
         hero.notifyMotion(hero.getVx(), hero.getVy(), deltaTime);
-
         movementManager.moveChar(hero, deltaTime);
-
-        boolean moving = hero.getVx() != 0 || hero.getVy() != 0;
-        if (moving) {
-            energyAccumulator += ENERGY_DRAIN_PER_SECOND * deltaTime;
-            int drain = (int) energyAccumulator;
-            if (drain >= 1) {
-                energyAccumulator -= drain;
-                int current = hero.getStats().getEnergy();
-                hero.getStats().setEnergy(Math.max(0, current - drain));
-            }
-        }
+        hero.onTick(deltaTime);
 
     }
 
@@ -3838,6 +3835,12 @@ public final class GameConfig {
     public static final int POTION_HEAL_AMOUNT = 5;
     public static final int SWORD_ATK = 5;
     public static final int BOW_ATK = 3;
+
+    // =======================
+    // Hero Stats
+    // ========================
+    public static double ENERGY_DRAIN_PER_SECOND = 0.5;
+
 }
 package Domain;
 

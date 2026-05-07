@@ -105,10 +105,11 @@ public final class GameConfig {
     public static final int POTION_HEAL_AMOUNT = 5;
     public static final int SWORD_ATK = 5;
     public static final int BOW_ATK = 3;
+    public static final int FOOD_ENERGY_AMOUNT = 5;
 
     // =======================
     // Hero Stats
     // ========================
-    public static double ENERGY_DRAIN_PER_SECOND;
+    public static double ENERGY_DRAIN_PER_SECOND = 0.5;
 
 }

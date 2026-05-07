@@ -24,6 +24,8 @@ public class GameObjectFactory {
 
         switch (type) {
             case "wall":
+                object = new Obstacle(type);
+                break;
             case "column":
                 object = new Obstacle(type);
                 break;
@@ -49,6 +51,9 @@ public class GameObjectFactory {
                 object = new Item(type);
                 object.addAction(Actions.TAKE);
                 object.addAction(Actions.EAT);
+                Stats foodStats = new Stats();
+                foodStats.setEnergy(GameConfig.FOOD_ENERGY_AMOUNT); // e.g. 10
+                ((Item) object).setStats(foodStats);
                 break;
 
             case "key":
