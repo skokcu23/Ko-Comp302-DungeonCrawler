@@ -1,4 +1,4 @@
-package Domain;
+package domain.action;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -7,8 +7,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import Domain.Effects.ConsumeStatBonusEffect;
-import Domain.Effects.RemoveFromInventoryEffect;
+import domain.action.effects.ConsumeStatBonusEffect;
+import domain.action.effects.RemoveFromInventoryEffect;
+import domain.character.Hero;
+import domain.character.Stats;
+import domain.gameobjects.GameObject;
+import domain.gameobjects.Inventory;
+import domain.gameobjects.Item;
+import domain.world.FakeWorld;
+import factory.GameObjectFactory;
 
 /**
  * Integration tests for Actions.EAT.
@@ -96,7 +103,7 @@ class EatActionIntegrationTest {
 
     @Test
     void eat_isAttachedToFoodItems() {
-        Domain.GameObjectFactory factory = new Domain.GameObjectFactory();
+        GameObjectFactory factory = new GameObjectFactory();
         GameObject food = factory.createObject("food");
 
         boolean hasEat = false;

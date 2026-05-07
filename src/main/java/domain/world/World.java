@@ -1,12 +1,11 @@
-package Interfaces;
+package domain.world;
 
 import java.util.List;
 
-import Domain.Character;
-import Domain.Enemy;
-import Domain.Hero;
-import Domain.Map;
-import Domain.ShadowClone;
+import domain.character.Character;
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.character.ShadowClone;
 
 /**
  * The mutable game world that statuses and effects act upon.

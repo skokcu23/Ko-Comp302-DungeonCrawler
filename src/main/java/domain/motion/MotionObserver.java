@@ -1,4 +1,4 @@
-package Interfaces;
+package domain.motion;
 
 /**
  * Subscribers to a Hero's motion updates. Notified each frame with the

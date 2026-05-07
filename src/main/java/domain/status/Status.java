@@ -1,6 +1,7 @@
-package Domain;
+package domain.status;
 
-import Interfaces.World;
+import domain.character.Character;
+import domain.world.World;
 
 /**
  * A time-bound or condition-bound piece of behavior attached to a Character.

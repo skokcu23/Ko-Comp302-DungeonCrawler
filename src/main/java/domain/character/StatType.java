@@ -1,4 +1,4 @@
-package Domain;
+package domain.character;
 
 /**
  * The five character stats tracked by the game.

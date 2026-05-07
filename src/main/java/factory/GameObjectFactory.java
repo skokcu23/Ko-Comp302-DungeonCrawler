@@ -1,9 +1,17 @@
-package Domain;
+package factory;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import Technical.GameConfig;
+import config.GameConfig;
+import domain.action.Actions;
+import domain.character.Stats;
+import domain.gameobjects.Chest;
+import domain.gameobjects.GameObject;
+import domain.gameobjects.Item;
+import domain.gameobjects.Obstacle;
+import domain.gameobjects.Storage;
+import domain.world.Map;
 
 public class GameObjectFactory {
 

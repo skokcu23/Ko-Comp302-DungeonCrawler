@@ -1,7 +1,7 @@
-package Domain;
+package domain.character;
 
-import Interfaces.MotionObserver;
-import Interfaces.World;
+import domain.motion.MotionObserver;
+import domain.world.World;
 
 /**
  * A temporary copy of the Hero that mirrors the hero's intended motion

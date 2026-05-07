@@ -1,9 +1,9 @@
-package Domain;
+package domain.gameobjects;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import Technical.GameConfig;
+import config.GameConfig;
 
 public class Inventory {
 

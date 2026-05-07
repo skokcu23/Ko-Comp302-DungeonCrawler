@@ -1,4 +1,6 @@
-package Domain;
+package domain.gameobjects;
+
+import domain.character.Stats;
 
 public class Item extends GameObject {
 

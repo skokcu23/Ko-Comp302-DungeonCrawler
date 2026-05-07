@@ -1,10 +1,10 @@
-package screens;
+package UI.Screens;
 
-import Interfaces.Screen;
-import Technical.GameConfig;
-import Controller.GameManager;
-import Controller.ScreenManager;
-import Controller.ScreenManager.ScreenType;
+import UI.Screen;
+import config.GameConfig;
+import controller.GameManager;
+import UI.ScreenManager;
+import UI.ScreenManager.ScreenType;
 
 import java.awt.*;
 import javax.swing.*;

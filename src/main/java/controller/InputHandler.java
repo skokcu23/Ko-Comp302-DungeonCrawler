@@ -1,9 +1,10 @@
-package Controller;
+package controller;
 
 import java.util.Set;
 
-import Domain.Hero;
-import Technical.GameConfig;
+import config.GameConfig;
+import domain.character.Hero;
+
 import java.awt.event.KeyEvent;
 
 public class InputHandler {

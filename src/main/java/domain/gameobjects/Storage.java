@@ -1,4 +1,4 @@
-package Domain;
+package domain.gameobjects;
 
 import java.util.ArrayList;
 import java.util.List;

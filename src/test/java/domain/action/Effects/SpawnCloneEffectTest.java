@@ -1,4 +1,4 @@
-package Domain;
+package domain.action.Effects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -6,8 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import Controller.MovementManager;
-import Domain.Effects.SpawnCloneEffect;
+import controller.MovementManager;
+import domain.action.ActionContext;
+import domain.action.effects.SpawnCloneEffect;
+import domain.character.Hero;
+import domain.character.ShadowClone;
+import domain.status.LifetimeStatus;
+import domain.world.FakeWorld;
+import domain.world.Map;
 
 class SpawnCloneEffectTest {
 

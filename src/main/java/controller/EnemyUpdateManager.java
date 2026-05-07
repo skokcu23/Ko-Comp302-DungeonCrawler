@@ -1,8 +1,9 @@
-package Controller;
+package controller;
 
 import java.util.List;
-import Domain.Enemy;
-import Interfaces.World;
+
+import domain.character.Enemy;
+import domain.world.World;
 
 public class EnemyUpdateManager {
 

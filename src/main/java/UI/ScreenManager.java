@@ -1,8 +1,8 @@
-package Controller;
+package UI;
 
 import javax.swing.*;
 
-import Interfaces.Screen;
+import UI.Screen;
 
 import java.awt.*;
 import java.util.HashMap;

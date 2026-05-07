@@ -1,7 +1,7 @@
-package Domain;
+package domain.character;
 
-import Interfaces.World;
-import Technical.GameConfig;
+import config.GameConfig;
+import domain.world.World;
 
 public class Enemy extends Character {
 

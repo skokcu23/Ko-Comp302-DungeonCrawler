@@ -1,10 +1,13 @@
-package Domain;
+package domain.world;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import Controller.MovementManager;
-import Interfaces.World;
+import controller.MovementManager;
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.character.ShadowClone;
+import domain.character.Character;
 
 /**
  * Test double for World. Provides deterministic, observable behavior for
@@ -29,7 +32,7 @@ public class FakeWorld implements World {
     Character lastRemovedEntity = null;
 
     int spawnEntityCalls = 0;
-    Character lastSpawnedEntity = null;
+    public Character lastSpawnedEntity = null;
 
     @Override
     public Map getMap() {
@@ -66,7 +69,7 @@ public class FakeWorld implements World {
         this.hero = hero;
     }
 
-    void setMovementManager(MovementManager mm) {
+    public void setMovementManager(MovementManager mm) {
         this.movementManager = mm;
     }
 

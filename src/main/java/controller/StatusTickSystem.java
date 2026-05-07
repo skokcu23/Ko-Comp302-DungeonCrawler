@@ -1,10 +1,10 @@
-package Controller;
+package controller;
 
 import java.util.List;
 
-import Domain.Enemy;
-import Domain.ShadowClone;
-import Interfaces.World;
+import domain.character.Enemy;
+import domain.character.ShadowClone;
+import domain.world.World;
 
 /**
  * Ticks every Character's status container once per frame.

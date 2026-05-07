@@ -1,14 +1,26 @@
-package screens;
+package UI.Screens;
 
-import Domain.*;
-import Domain.Action;
-import Interfaces.GameListener;
-import Interfaces.GameState;
-import Interfaces.Screen;
-import Interfaces.Targetable;
-import Interfaces.World;
-import Technical.GameConfig;
-import Controller.GameManager;
+import domain.action.Action;
+import domain.action.ActionContext;
+import domain.action.ClickResult;
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.character.ShadowClone;
+import domain.character.Stats;
+import domain.gameobjects.Chest;
+import domain.gameobjects.GameObject;
+import domain.gameobjects.Inventory;
+import domain.gameobjects.Item;
+import domain.gameobjects.Obstacle;
+import domain.character.Character;
+import UI.GameListener;
+import domain.world.GameState;
+import domain.world.Map;
+import UI.Screen;
+import domain.world.Targetable;
+import domain.world.World;
+import config.GameConfig;
+import controller.GameManager;
 
 import javax.swing.*;
 import java.util.List;

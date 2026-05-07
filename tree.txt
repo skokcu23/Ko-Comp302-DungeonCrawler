@@ -1,0 +1,261 @@
+.
+├── all_code.txt
+├── docs
+│   ├── D1
+│   │   ├── Class Diagram.png
+│   │   ├── D1 Agenda.docx
+│   │   ├── Design Alternatives Discussions.pdf
+│   │   ├── Interaction Diagrams
+│   │   │   ├── Communication Diagrams
+│   │   │   │   ├── 01 Design Map.jpeg
+│   │   │   │   ├── 02 Save Map.jpeg
+│   │   │   │   ├── 03 Load Map.jpeg
+│   │   │   │   ├── 04 Randomly Place Items.jpeg
+│   │   │   │   ├── 05 Start GamePlay.jpeg
+│   │   │   │   ├── 06 Move Hero.jpeg
+│   │   │   │   ├── 07 Display.jpeg
+│   │   │   │   ├── 08 Pick an Item.jpeg
+│   │   │   │   ├── 09 Open Container.jpeg
+│   │   │   │   ├── 10 Eat Item.jpeg
+│   │   │   │   └── Communication Diagrams.docx
+│   │   │   ├── Communication_Diagrams
+│   │   │   │   ├── LL79JiCm4BtxAqOv1Oa6XUKIXQWIIYkae284jrvCF4eDNY9xGfjFuygNuIGqj9UnPzusbfUUkADEAyQLidij3z8qp7zAqtB7DMXhRBrpLYEGwv3Pzm-i2QAyAx8Alr2LGf9ryFETNtL51Dn3LPwnddWxG-5-XgsvnitOhtWTRFfJd_LcnSOfl7bqZ0qL5ausErg44CWWIZDmt0YhLV-iU8sFXDh7CjG7sncwW29YWNaKXVXHbGGTwfRwLw.png
+│   │   │   │   ├── LO-nRW8n44HxVyNA5HI0BkNfTABC5KWqT3IBMHqEzYvQsv3xjBJvCdn8I4apqcZUZcQtAQFc4eF14EGH_RVdqQIhvnigHeZ2uYugaI1h8IEdBt8PR5VwTXzmWXqoZgJm-zDjIcy14-nt_x1FKlaRpzwWow9mIAJ6p0ehzUCbh-enj62R5Z9UQSWK5xxA4dfhQlIcNfqpjwvatU5eu3jnxPpU_94xQDOVBPn40Y53AivHIjPiYS_pnqy0.png
+│   │   │   │   ├── LP2nQWCn38PtFuMugHqk9MqdSnnP2kqG29HiNHIVkBYnhM3Bf7sqh7cos7SqD8lWbxvF0gsIO9JidKBd-EJjZmsZIWSRZXZHW-V0PX_P4qZCf7ZtJKQWwNAlDmv_OOq1HufmENTFkMy04spMTzY7a4-tuPJkvkyK-RzUiq8Z766RA2fLAxJHZdjfotBGq2mr66VDuGtbuH7wHfNs7p5TcA15mKQIJq595ViA7ImNpnfIxSpImAVGJZTdvK.png
+│   │   │   │   ├── LP2_QiCm48TtFSMXAOKw8MqdOKpMGaqoj5kNgo8S9VfZJcSIFrhNFbbbgpLa4IVzlk_kq2un4W_U2NGkNhszsT29TB6XHq8FFeQeJnIz0QR1YFXrDff1raEZ3Wv7Q35WPmX-lklDq4Z018Vs3cknNw9StsNxkLxYV1MeEH9y94D2J2TKPBiJLxajA91R1TfPVIdcwlOuFa0ZHGx_kJnZ1jSPxGo_Zxtvmpv33TlrauAomfGKynYlePgc5_.png
+│   │   │   │   ├── LP6zRi8m481tFyKf4rGa5UbceOYXWOMAgLFfS4rEmTG_aUq0wPjrxPFL2MbA5iltu--xazVEe_MDaWobD1Sbha9Np7qANQD51SfeKnojKGJUDiJCnuaA3z6goVYEpYJpKdXZuUTxzTXa4Q23NJxfUi5wB8NxfBP5HVi-tc0HCEqzPxlVi3uBhuuiOzq9iHNLqST10XoY9OT-_cToejApEMG7dSB3cpAMG7XIxfr3BR4OB3FVrhI0wmBQq1.png
+│   │   │   │   ├── LP7DQeGm58NtUOgBAxlGOdyXY0muM0Og39Jk1igjffgEIIGcJATlrcsVhDSPgiuYFoJVFUVSP3KujCwhZc7NcOEINr8tRDXBtQD51SfeKxNMA07EUi7C-wUe70Ifp_YsmoEKgB4H5dv_qckV1O03RCiBB6z9gNB45BGOUrooUR5aAszBx3cD2Q0zEvN1wo0iO-CCaPLDwo9o0Wv1mk5bxE89bGWLzflr5MG1eyj_BYzEN4paHaidiPFVOi.png
+│   │   │   │   ├── LS-z2i9030Vm_PuYtAH3AtKifHIS18jTt5pY6Tgpzr7kKjH7S_N9R0iABe7yyqiWLMGCF5eZq1X_j_gXNIjYhzs00IrOxxpgWhS474OI_d8ZnI2BiSmRWq-eqM5B0TwlOZEM4Z12K_-nNKUHVyEb4wZO1pX52aBC5PAWsuwJQHToa5aEocZL7mTogpMKKapvbomN5fLEhYNUCzauixCh84ktEUWfEUZ8KbJahlDt7m00.png
+│   │   │   │   ├── LT0zRi9040NWVaynScMaE2YjXImQcWX7LX07cDWJisH_pCmiSBMqELdMbYA5PfhtlLVCLXHPatS6dOitR-ysZ4Q-R9YGqOEF8VOdZfv0EP697sVg5OfDQkezNSdj1gkHuUTxiqvD0IYmtpseZbYiA8MUMWmuqWFkMeFzF70KOcFc2nNRyQHL7e8QYfSQtkcIIFI0LofNq1Gc9t-eQnVqd9dalCMfz3WjAaTLclwH6TtOAhrA3EMdTVI6df.png
+│   │   │   │   ├── RPAxJiD044Nx_OgHAoEHeF0gB2jAWH854PA6ZcPY3yd2Fim-5F9fj7mPip6sOebcjPevzywTrSvyG1UYLWALiWSjlwJP2VyXJOCEDMXhRBLtLXC45qdOxJjL0R8oJekDmYEiqE2E7FnybrTncW5wsAo663alUOofw5-QsqF12fk-o_T1Ru6SPDqMvbW5wuxdPelrN9ogyEB92P5E63cvsuSHvu82iaa1ZZuZ-V1aiSulO9e9xlHGYdFYna.png
+│   │   │   │   └── RT0x3i8m30RWFQUmEe74GwmLgjXWYTI50vXYjO4chfmKsgEnSZ8Q7k8X5Y_-_DlooWUKqDfQOLtpsPhEk5Bvet4D2bgmxBYeX2r1a9OKxmvK14YMRPQkqL9UOmyQ7POaSBqivssM07fOv_hBQZwH9HV-MVr3iNcti55O11ROUXAbOeMfcB8AqxW3KaWMwN3bYJOaFDeR6N8Ckp5aYOhWXVN3pfvwL5Ge4-WcqD-f_f3OF6d4WtCbvUnDZF.png
+│   │   │   └── Sequence Diagrams
+│   │   │       ├── 10 EatItem.png
+│   │   │       ├── 1 Design Map.png
+│   │   │       ├── 2 Save Map.png
+│   │   │       ├── 3 Load Map.png
+│   │   │       ├── 4 Randomly place Items.png
+│   │   │       ├── 5 Start GamePlay.png
+│   │   │       ├── 6 Move Hero.png
+│   │   │       ├── 7 Display.png
+│   │   │       ├── 8 Pick an Item.png
+│   │   │       └── 9 Open Container.png
+│   │   └── Package Diagram.png
+│   └── R1M1
+│       ├── domain Model Final.png
+│       ├── Glossary.docx
+│       ├── Operation Contracts.docx
+│       ├── R1M1 Agenda.docx
+│       ├── Supplementary Specification.docx
+│       ├── System Sequence Diagrams.docx
+│       ├── use-case-diagram.drawio.pdf
+│       ├── Use Cases.docx
+│       └── Vision.docx
+├── maps
+│   └── test_map.json
+├── pom.xml
+├── README.md
+├── saves
+│   ├── babba.json
+│   ├── Inventory_test.json
+│   ├── last.json
+│   ├── Smet_test_2.json
+│   ├── test123.json
+│   └── test1.json
+├── src
+│   ├── Graphics Asset Pack
+│   │   ├── bag - empty.png
+│   │   ├── characters.png
+│   │   ├── characters x2.png
+│   │   ├── characters x3.png
+│   │   ├── containers.png
+│   │   ├── containers x2.png
+│   │   ├── containers x3.png
+│   │   ├── Inventory.png
+│   │   ├── Inventory x4.png
+│   │   ├── items.png
+│   │   ├── items x2.png
+│   │   ├── items x3.png
+│   │   ├── walls and statics.png
+│   │   ├── walls and statics x2.png
+│   │   ├── walls and statics x3.png
+│   │   ├── weapons.png
+│   │   ├── weapons x2.png
+│   │   └── weapons x3.png
+│   ├── main
+│   │   └── java
+│   │       ├── controller
+│   │       │   ├── EnemySpawner.java
+│   │       │   ├── EnemyUpdateManager.java
+│   │       │   ├── GameManager.java
+│   │       │   ├── InputHandler.java
+│   │       │   ├── LevelEditor.java
+│   │       │   ├── MovementManager.java
+│   │       │   ├── PlayManager.java
+│   │       │   ├── ScreenManager.java
+│   │       │   └── StatusTickSystem.java
+│   │       ├── domain
+│   │       │   ├── ActionContext.java
+│   │       │   ├── Action.java
+│   │       │   ├── Actions.java
+│   │       │   ├── CharacterFactory.java
+│   │       │   ├── Character.java
+│   │       │   ├── Chest.java
+│   │       │   ├── ClickResult.java
+│   │       │   ├── CompositeAction.java
+│   │       │   ├── Effects
+│   │       │   │   ├── AddToInventoryEffect.java
+│   │       │   │   ├── ConsumeStatBonusEffect.java
+│   │       │   │   ├── EquipWeaponEffect.java
+│   │       │   │   ├── RemoveFromInventoryEffect.java
+│   │       │   │   ├── RemoveFromMapEffect.java
+│   │       │   │   └── SpawnCloneEffect.java
+│   │       │   ├── Enemy.java
+│   │       │   ├── GameObjectFactory.java
+│   │       │   ├── GameObject.java
+│   │       │   ├── Hero.java
+│   │       │   ├── Inventory.java
+│   │       │   ├── Item.java
+│   │       │   ├── Knight.java
+│   │       │   ├── LifetimeStatus.java
+│   │       │   ├── Map.java
+│   │       │   ├── Obstacle.java
+│   │       │   ├── SearchableLocation.java
+│   │       │   ├── ShadowClone.java
+│   │       │   ├── Sorcerer.java
+│   │       │   ├── Stats.java
+│   │       │   ├── StatType.java
+│   │       │   ├── StatusContainer.java
+│   │       │   ├── Status.java
+│   │       │   └── Storage.java
+│   │       ├── Interfaces
+│   │       │   ├── Effect.java
+│   │       │   ├── GameListener.java
+│   │       │   ├── GameState.java
+│   │       │   ├── MotionObserver.java
+│   │       │   ├── Screen.java
+│   │       │   ├── Targetable.java
+│   │       │   └── World.java
+│   │       ├── Main.java
+│   │       ├── screens
+│   │       │   ├── GameScreen.java
+│   │       │   ├── LoadGameScreen.java
+│   │       │   └── MainMenuScreen.java
+│   │       └── Technical
+│   │           ├── GameConfig.java
+│   │           ├── PersistenceManager.java
+│   │           └── SaveDTOs.java
+│   └── test
+│       └── java
+│           └── domain
+│               ├── EatActionIntegrationTest.java
+│               ├── Effects
+│               │   ├── AddToInventoryEffectTest.java
+│               │   └── EquipWeaponEffectTest.java
+│               ├── FakeWorld.java
+│               ├── HeroEquipmentCoherenceTest.java
+│               ├── ShadowCloneTest
+│               └── SpawnCloneEffectTest.java
+├── target
+│   ├── classes
+│   │   ├── controller
+│   │   │   ├── EnemySpawner.class
+│   │   │   ├── EnemyUpdateManager.class
+│   │   │   ├── GameManager.class
+│   │   │   ├── InputHandler.class
+│   │   │   ├── LevelEditor.class
+│   │   │   ├── MovementManager.class
+│   │   │   ├── PlayManager.class
+│   │   │   ├── ScreenManager$ScreenType.class
+│   │   │   ├── ScreenManager.class
+│   │   │   └── StatusTickSystem.class
+│   │   ├── domain
+│   │   │   ├── Action.class
+│   │   │   ├── ActionContext.class
+│   │   │   ├── Actions.class
+│   │   │   ├── Character$Direction.class
+│   │   │   ├── Character.class
+│   │   │   ├── CharacterFactory.class
+│   │   │   ├── Chest.class
+│   │   │   ├── ClickResult.class
+│   │   │   ├── CompositeAction.class
+│   │   │   ├── Effects
+│   │   │   │   ├── AddToInventoryEffect.class
+│   │   │   │   ├── ConsumeStatBonusEffect.class
+│   │   │   │   ├── EquipWeaponEffect.class
+│   │   │   │   ├── RemoveFromInventoryEffect.class
+│   │   │   │   ├── RemoveFromMapEffect.class
+│   │   │   │   └── SpawnCloneEffect.class
+│   │   │   ├── Enemy.class
+│   │   │   ├── GameObject.class
+│   │   │   ├── GameObjectFactory.class
+│   │   │   ├── Hero.class
+│   │   │   ├── Inventory.class
+│   │   │   ├── Item.class
+│   │   │   ├── Knight.class
+│   │   │   ├── LifetimeStatus.class
+│   │   │   ├── Map.class
+│   │   │   ├── Obstacle.class
+│   │   │   ├── SearchableLocation.class
+│   │   │   ├── ShadowClone.class
+│   │   │   ├── Sorcerer.class
+│   │   │   ├── Stats.class
+│   │   │   ├── StatType.class
+│   │   │   ├── Status.class
+│   │   │   ├── StatusContainer.class
+│   │   │   └── Storage.class
+│   │   ├── Interfaces
+│   │   │   ├── Effect.class
+│   │   │   ├── GameListener.class
+│   │   │   ├── GameState.class
+│   │   │   ├── MotionObserver.class
+│   │   │   ├── Screen.class
+│   │   │   ├── Targetable.class
+│   │   │   └── World.class
+│   │   ├── Main.class
+│   │   ├── screens
+│   │   │   ├── GameScreen$1.class
+│   │   │   ├── GameScreen$2.class
+│   │   │   ├── GameScreen.class
+│   │   │   ├── LoadGameScreen$1.class
+│   │   │   ├── LoadGameScreen.class
+│   │   │   └── MainMenuScreen.class
+│   │   └── Technical
+│   │       ├── GameConfig.class
+│   │       ├── PersistenceManager$SaveData.class
+│   │       ├── PersistenceManager$SaveMetadata.class
+│   │       ├── PersistenceManager.class
+│   │       ├── SaveDTOs$GameObjectDTO.class
+│   │       ├── SaveDTOs$HeroDTO.class
+│   │       ├── SaveDTOs$InventoryItemDTO.class
+│   │       ├── SaveDTOs$MapDTO.class
+│   │       ├── SaveDTOs$SaveFileDTO.class
+│   │       ├── SaveDTOs$StatsDTO.class
+│   │       └── SaveDTOs.class
+│   ├── generated-sources
+│   │   └── annotations
+│   ├── generated-test-sources
+│   │   └── test-annotations
+│   ├── maven-status
+│   │   └── maven-compiler-plugin
+│   │       ├── compile
+│   │       │   └── default-compile
+│   │       │       ├── createdFiles.lst
+│   │       │       └── inputFiles.lst
+│   │       └── testCompile
+│   │           └── default-testCompile
+│   │               ├── createdFiles.lst
+│   │               └── inputFiles.lst
+│   └── test-classes
+│       └── domain
+│           ├── EatActionIntegrationTest.class
+│           ├── Effects
+│           │   ├── AddToInventoryEffectTest.class
+│           │   └── EquipWeaponEffectTest.class
+│           ├── FakeWorld.class
+│           ├── HeroEquipmentCoherenceTest.class
+│           ├── ShadowCloneTest
+│           └── SpawnCloneEffectTest.class
+└── tree.txt
+
+45 directories, 214 files

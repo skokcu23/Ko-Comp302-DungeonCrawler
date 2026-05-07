@@ -1,4 +1,4 @@
-package Domain.Effects;
+package domain.action.Effects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -8,11 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import Domain.ActionContext;
-import Domain.FakeWorld;
-import Domain.Hero;
-import Domain.Inventory;
-import Domain.Item;
+import domain.action.ActionContext;
+import domain.action.effects.EquipWeaponEffect;
+import domain.character.Hero;
+import domain.gameobjects.Inventory;
+import domain.gameobjects.Item;
+import domain.world.FakeWorld;
 
 class EquipWeaponEffectTest {
 

@@ -1,10 +1,12 @@
-package Domain;
+package domain.character;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import Interfaces.MotionObserver;
-import Technical.GameConfig;
+import config.GameConfig;
+import domain.gameobjects.Inventory;
+import domain.gameobjects.Item;
+import domain.motion.MotionObserver;
 
 public class Hero extends Character {
 
@@ -91,7 +93,6 @@ public class Hero extends Character {
         int drain = (int) energyAccumulator;
         if (drain >= 1) {
             energyAccumulator -= drain;
-            System.out.println("Modified hero energy");
             getStats().modifyBy(StatType.ENERGY, -drain);
         }
     }

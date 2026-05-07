@@ -1,11 +1,11 @@
-package Controller;
+package controller;
 
 import java.util.List;
 
-import Domain.GameObject;
-import Domain.GameObjectFactory;
-import Domain.Map;
-import Technical.PersistenceManager;
+import domain.gameobjects.GameObject;
+import domain.world.Map;
+import factory.GameObjectFactory;
+import persistance.PersistenceManager;
 
 public class LevelEditor {
 

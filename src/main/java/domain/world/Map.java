@@ -1,9 +1,13 @@
-package Domain;
+package domain.world;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import Technical.GameConfig;
+import config.GameConfig;
+import domain.character.Character;
+import domain.gameobjects.Chest;
+import domain.gameobjects.GameObject;
+import domain.gameobjects.Obstacle;
 
 public class Map {
 

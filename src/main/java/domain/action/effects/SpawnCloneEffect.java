@@ -1,11 +1,10 @@
-package Domain.Effects;
+package domain.action.effects;
 
-import Domain.ActionContext;
-import Domain.Hero;
-import Domain.LifetimeStatus;
-import Domain.Map;
-import Domain.ShadowClone;
-import Interfaces.Effect;
+import domain.action.ActionContext;
+import domain.character.Hero;
+import domain.character.ShadowClone;
+import domain.status.LifetimeStatus;
+import domain.world.Map;
 
 /**
  * Spawns a ShadowClone next to the hero, lasting 7 seconds.

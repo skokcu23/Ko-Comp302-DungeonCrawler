@@ -1,13 +1,15 @@
-package Controller;
+package controller;
 
-import Domain.ClickResult;
-import Interfaces.GameListener;
-import Interfaces.GameState;
-import Technical.GameConfig;
-import Technical.PersistenceManager;
-import javax.swing.Timer;
 import java.util.HashSet;
 import java.util.Set;
+
+import javax.swing.Timer;
+
+import UI.GameListener;
+import config.GameConfig;
+import domain.action.ClickResult;
+import domain.world.GameState;
+import persistance.PersistenceManager;
 
 public class GameManager {
 

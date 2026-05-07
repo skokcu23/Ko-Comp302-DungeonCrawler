@@ -1,10 +1,9 @@
-package Domain.Effects;
+package domain.action.effects;
 
-import Domain.ActionContext;
-import Domain.GameObject;
-import Domain.Map;
-import Interfaces.Effect;
-import Interfaces.Targetable;
+import domain.action.ActionContext;
+import domain.gameobjects.GameObject;
+import domain.world.Map;
+import domain.world.Targetable;
 
 /**
  * Removes the action's target from the map at its current tile coordinates.

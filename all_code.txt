@@ -1,197 +1,77 @@
-package Interfaces;
+package UI;
 
-import java.util.List;
+import javax.swing.*;
 
-import Domain.Character;
-import Domain.Enemy;
-import Domain.Hero;
-import Domain.Map;
-import Domain.ShadowClone;
+import UI.Screen;
 
-/**
- * The mutable game world that statuses and effects act upon.
- * Read-only views are accessed through getters; mutations go through the
- * named methods below so all changes funnel through a single, observable
- * surface.
- */
-public interface World {
+import java.awt.*;
+import java.util.HashMap;
+import java.util.Map;
 
-    // === Read access ===
+public class ScreenManager {
+    private JFrame frame;
+    private CardLayout cardLayout;
+    private JPanel container;
+    private Map<ScreenType, JPanel> screens = new HashMap<>();
 
-    Map getMap();
+    public enum ScreenType {
+        MAIN_MENU,
+        GAME,
+        LOAD_GAME,
+        SETTINGS,
+        ACHIEVEMENTS
+    }
 
-    Hero getHero();
+    public ScreenManager() {
+        cardLayout = new CardLayout();
+        container = new JPanel(cardLayout);
 
-    List<Enemy> getEnemies();
+        frame = new JFrame("My Game");
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setSize(800, 600);
+        frame.setResizable(false);
+        frame.add(container);
+    }
 
-    // === Mutations ===
+    public void addScreen(ScreenType type, JPanel screen) {
+        screens.put(type, screen);
+        container.add(screen, type.name());
+    }
 
-    /**
-     * Schedules removal of an entity (hero or enemy) from the world.
-     * Removal may be deferred until the current tick phase completes,
-     * so callers should not assume the entity is gone immediately.
-     */
-    void removeEntity(Character entity);
+    public void showScreen(ScreenType type) {
+        cardLayout.show(container, type.name());
 
-    /**
-     * Adds a newly created entity to the world. The entity must already
-     * have its position set.
-     */
-    void spawnEntity(Character entity);
+        JPanel next = screens.get(type);
+        if (next instanceof Screen s) {
+            s.onEnter();
+        }
 
-    /**
-     * Removes the GameObject at the given tile coordinates from the map.
-     * No-op if the tile is empty or out of bounds.
-     */
-    void removeMapObject(int tileX, int tileY);
+        frame.revalidate();
+        frame.repaint();
+    }
 
-    /**
-     * Integrates a character's velocity into its position for one frame,
-     * applying collision detection against the map. The character's
-     * velocity components may be zeroed if collision blocks motion on
-     * that axis.
-     *
-     * Used by motion observers (the shadow clone) and by AI tick systems
-     * to advance their entities through the world.
-     */
-    void moveCharacter(Character character, double deltaTime);
+    public JPanel getScreen(ScreenType type) {
+        return screens.get(type);
+    }
 
-    /**
-     * Active shadow clones in the world. Clones are subscribed observers
-     * of the hero's motion and have their own status containers.
-     */
-    List<ShadowClone> getClones();
+    public JFrame getFrame() {
+        return frame;
+    }
 
-    List<Character> getPursueTargets();
-}package Interfaces;
-
-import Domain.ActionContext;
-
-/**
- * An atomic, named state change applied as part of an Action.
- *
- * Effects compose: a complex Action is a list of small Effects executed in
- * order. Each Effect describes a single delta to game state — never a
- * behavior over time (that's what Status is for) and never a one-shot UI
- * concern (handle that in the action's caller).
- *
- * Failure model: every Effect declares a canApply precondition. A
- * CompositeAction runs canApply on every effect first; only if all pass
- * does it run apply. This avoids partial-application bugs where one
- * effect commits and a later one fails, leaving the world in a half-state.
- *
- * Contract: if canApply(ctx) returns true, apply(ctx) must succeed.
- * Effects that violate this contract will produce inconsistent state.
- */
-public interface Effect {
-
-    /**
-     * Whether this effect can currently be applied given the context.
-     * Must be a pure check — do not mutate state here.
-     */
-    boolean canApply(ActionContext ctx);
-
-    /**
-     * Apply the state change. Called only after canApply has returned true
-     * for every effect in the composite chain.
-     */
-    void apply(ActionContext ctx);
-}package Interfaces;
-
-/**
- * Marker interface for anything that can be the target of an Action.
- *
- * Implementing classes include GameObject (items, obstacles, containers)
- * and Character (hero, enemies). The interface is intentionally empty —
- * its purpose is to unify the type hierarchy enough that ActionContext.target
- * can hold either kind of thing without resorting to Object.
- *
- * Effects that need to inspect their target's specific shape do so via
- * instanceof checks against GameObject or Character.
- */
-public interface Targetable {
-    // Intentionally empty. See class doc.
-}package Interfaces;
-
-/**
- * Subscribers to a Hero's motion updates. Notified each frame with the
- * hero's intended velocity — i.e., the velocity before collision
- * processing, so observers can react to hero intent rather than to
- * realized motion.
- *
- * Used by ShadowClone to mirror the hero's motion (inverted), but
- * intentionally generic so future entities (escort NPCs, magic familiars,
- * etc.) can also subscribe.
- */
-public interface MotionObserver {
-
-    /**
-     * Called once per frame, after the hero's input has been translated
-     * into velocity but before collision processing.
-     *
-     * @param Vx        hero's intended X velocity this frame
-     * @param Vy        hero's intended Y velocity this frame
-     * @param deltaTime frame duration in seconds
-     */
-    void onHeroMotion(double Vx, double Vy, double deltaTime);
+    public void launch() {
+        frame.pack();
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
+    }
 }
-package Interfaces;
+package UI.Screens;
 
-import java.util.List;
-
-import Domain.Enemy;
-import Domain.Hero;
-import Domain.Map;
-import Domain.ShadowClone;
-
-public class GameState {
-
-    private final Map map;
-    private final Hero hero;
-    private final List<Enemy> enemies;
-    private final List<ShadowClone> clones; // NEW
-
-    public GameState(Map map, Hero hero, List<Enemy> enemies, List<ShadowClone> clones) {
-        this.map = map;
-        this.hero = hero;
-        this.enemies = enemies;
-        this.clones = clones;
-    }
-
-    public Map getMap() {
-        return map;
-    }
-
-    public Hero getHero() {
-        return hero;
-    }
-
-    public List<Enemy> getEnemies() {
-        return enemies;
-    }
-
-    public List<ShadowClone> getClones() {
-        return clones;
-    } // NEW
-}package Interfaces;
-
-public interface Screen {
-    void onEnter(); // called when screen becomes active
-
-    void onExit(); // called when leaving this screen
-}
-package Interfaces;
-
-public interface GameListener {
-
-    void onRepaint(GameState state);
-}package screens;
-
-import Controller.*;
-import Technical.GameConfig;
-import Technical.PersistenceManager;
-import Technical.PersistenceManager.SaveMetadata;
-import Interfaces.Screen;
+import controller.*;
+import config.GameConfig;
+import persistance.PersistenceManager;
+import persistance.PersistenceManager.SaveMetadata;
+import UI.Screen;
+import UI.ScreenManager;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -217,7 +97,7 @@ public class LoadGameScreen extends JPanel implements Screen {
         setBackground(new Color(20, 20, 30));
         setLayout(new BorderLayout());
         buildUI();
-        
+
     }
 
     private void buildUI() {
@@ -375,13 +255,13 @@ public class LoadGameScreen extends JPanel implements Screen {
     @Override
     public void onExit() {
     }
-}package screens;
+}package UI.Screens;
 
-import Interfaces.Screen;
-import Technical.GameConfig;
-import Controller.GameManager;
-import Controller.ScreenManager;
-import Controller.ScreenManager.ScreenType;
+import UI.Screen;
+import config.GameConfig;
+import controller.GameManager;
+import UI.ScreenManager;
+import UI.ScreenManager.ScreenType;
 
 import java.awt.*;
 import javax.swing.*;
@@ -465,17 +345,28 @@ public class MainMenuScreen extends JPanel implements Screen {
     @Override
     public void onExit() {
         /* stop music */ }
-}package screens;
+}package UI.Screens;
 
-import Domain.*;
-import Domain.Action;
-import Interfaces.GameListener;
-import Interfaces.GameState;
-import Interfaces.Screen;
-import Interfaces.Targetable;
-import Interfaces.World;
-import Technical.GameConfig;
-import Controller.GameManager;
+import domain.action.Action;
+import domain.action.ActionContext;
+import domain.action.ClickResult;
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.character.ShadowClone;
+import domain.character.Stats;
+import domain.gameobjects.Chest;
+import domain.gameobjects.GameObject;
+import domain.gameobjects.Inventory;
+import domain.gameobjects.Item;
+import domain.gameobjects.Obstacle;
+import UI.GameListener;
+import domain.world.GameState;
+import domain.world.Map;
+import UI.Screen;
+import domain.world.Targetable;
+import domain.world.World;
+import config.GameConfig;
+import controller.GameManager;
 
 import javax.swing.*;
 import java.util.List;
@@ -845,1971 +736,27 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
     @Override
     public void mouseExited(MouseEvent e) {
     }
-}package Domain;
+}package UI;
 
-import Interfaces.Targetable;
-import Technical.GameConfig;
+public interface Screen {
+    void onEnter(); // called when screen becomes active
 
-public class Character implements Targetable {
-
-    private int id;
-    private Stats stats;
-
-    private double x;
-    private double y;
-
-    private double Vx;
-    private double Vy;
-
-    private double speed;
-
-    private final StatusContainer statusContainer; // NEW
-
-    public enum Direction {
-        UP, DOWN, LEFT, RIGHT
-    }
-
-    private Direction facing;
-
-    public Character() {
-        this.speed = GameConfig.ENEMY_SPEED;
-        this.facing = Direction.DOWN;
-        this.stats = new Stats(); // ← initialize here so getStats() is never null
-        this.statusContainer = new StatusContainer(); // NEW
-    }
-
-    public void placeAtTile(int tileX, int tileY) {
-        this.x = tileX * GameConfig.TILE_SIZE + GameConfig.TILE_SIZE / 2.0;
-        this.y = tileY * GameConfig.TILE_SIZE + GameConfig.TILE_SIZE / 2.0;
-    }
-
-    public int getTileX() {
-        return (int) (x / GameConfig.TILE_SIZE);
-    }
-
-    public int getTileY() {
-        return (int) (y / GameConfig.TILE_SIZE);
-    }
-
-    // === Getters and Setters ===
-
-    public int getId() {
-        return id;
-    }
-
-    public void setId(int id) {
-        this.id = id;
-    }
-
-    public Stats getStats() {
-        return stats;
-    }
-
-    public void setStats(Stats stats) {
-        this.stats = stats;
-    }
-
-    // CHANGED: x and y are now double (pixels)
-    public double getX() {
-        return x;
-    }
-
-    public void setX(double x) {
-        this.x = x;
-    }
-
-    public double getY() {
-        return y;
-    }
-
-    public void setY(double y) {
-        this.y = y;
-    }
-
-    public double getSpeed() {
-        return speed;
-    }
-
-    public void setSpeed(double speed) {
-        this.speed = speed;
-    }
-
-    public double getVx() {
-        return Vx;
-    }
-
-    public void setVx(double Vx) {
-        this.Vx = Vx;
-    }
-
-    public double getVy() {
-        return Vy;
-    }
-
-    public void setVy(double Vy) {
-        this.Vy = Vy;
-    }
-
-    public Direction getFacing() {
-        return facing;
-    }
-
-    public void setFacing(Direction facing) {
-        this.facing = facing;
-    }
-
-    public StatusContainer getStatusContainer() { // NEW
-        return statusContainer;
-    }
-}package Domain;
-
-public class Item extends GameObject {
-
-    private Stats stats;
-
-    public Item() {
-    }
-
-    public Item(String type) {
-        this.setType(type);
-        this.setName(type);
-
-    }
-
-    // From Diagram 10 (Eat Item): returns the stats of the item
-    public Stats getStats() {
-        return stats;
-    } // was: return null
-
-    public void setStats(Stats stats) {
-        this.stats = stats;
-    } // was: empty body
+    void onExit(); // called when leaving this screen
 }
-package Domain;
+package UI;
 
-import java.util.ArrayList;
-import java.util.List;
+import domain.world.GameState;
 
-import Technical.GameConfig;
+public interface GameListener {
 
-public class Map {
-
-    private int width;
-    private int height;
-    private GameObject[][] grid; // items, chests, storage on the grid
-
-    public Map() {
-        this.width = GameConfig.MAP_DEFAULT_WIDTH;
-        this.height = GameConfig.MAP_DEFAULT_HEIGHT;
-        this.initializeEmptyMap();
-    }
-
-    public Map(int width, int height) {
-        this.width = width;
-        this.height = height;
-        this.initializeEmptyMap();
-    }
-
-    public void initializeEmptyMap() {
-        grid = new GameObject[width][height];
-        for (int x = 0; x < width; x++) {
-            for (int y = 0; y < height; y++) {
-                grid[x][y] = null;
-            }
-        }
-    }
-
-    // From Diagram 1 (Design Map): places a created object on its (x, y) tile
-    public void addObject(GameObject createdObject) {
-        int x = createdObject.getTileX();
-        int y = createdObject.getTileY();
-
-        if (isWithinBounds(x, y)) {
-            grid[x][y] = createdObject;
-        }
-    }
-
-    // From Diagram 7 (Display): returns the type of object at given coordinates
-    public String getType(int x, int y) {
-        if (!isWithinBounds(x, y)) {
-            return null;
-        }
-        GameObject obj = grid[x][y];
-        if (obj == null) {
-            return null;
-        }
-        return obj.getType();
-    }
-
-    // Helper: returns the GameObject at (x, y), or null if tile is empty or out of
-    // bounds
-    // Used by PlayManager for Diagrams 7, 8, 9 to retrieve the actual object after
-    // getting its type
-    public GameObject getObject(int x, int y) {
-        if (!isWithinBounds(x, y)) {
-            return null;
-        }
-        GameObject obj = grid[x][y];
-        if (obj == null) {
-            return null;
-        }
-        return obj;
-    }
-
-    // Helper: removes the object from the tile at (x, y)
-    // Used after taking an item from the ground (Diagram 8)
-    public void removeObject(int x, int y) {
-        if (isWithinBounds(x, y)) {
-            grid[x][y] = null;
-        }
-    }
-
-    // From Diagram 3 (Load Map): places each object from the list onto its tile on
-    // the grid
-    public void placeItems(List<GameObject> itemlist) {
-        for (GameObject item : itemlist) {
-            int x = item.getTileX();
-            int y = item.getTileY();
-            if (isWithinBounds(x, y)) {
-                grid[x][y] = item;
-            }
-        }
-    }
-
-    public void placeCharacter(List<Character> characters) {
-        List<int[]> emptyTiles = getEmptyTiles();
-        java.util.Random random = new java.util.Random();
-
-        for (Character character : characters) {
-            if (emptyTiles.isEmpty()) {
-                break;
-            }
-            int index = random.nextInt(emptyTiles.size());
-            int[] chosenTile = emptyTiles.remove(index);
-            character.placeAtTile(chosenTile[0], chosenTile[1]);
-        }
-    }
-
-    // Helper: checks if coordinates are within map boundaries
-    private boolean isWithinBounds(int x, int y) {
-        return x >= 0 && x < width && y >= 0 && y < height;
-    }
-
-    // Helper: returns the tile at (x, y), or null if out of bounds
-
-    public int getWidth() {
-        return width;
-    }
-
-    public int getHeight() {
-        return height;
-    }
-
-    public GameObject[][] getGrid() {
-        return grid;
-    }
-
-    // In Map.java:
-    public List<int[]> getEmptyTiles() {
-        List<int[]> emptyTiles = new ArrayList<>();
-        for (int x = 0; x < width; x++) {
-            for (int y = 0; y < height; y++) {
-                if (grid[x][y] == null) {
-                    emptyTiles.add(new int[] { x, y });
-                }
-            }
-        }
-        return emptyTiles;
-    }
-
-    public boolean isWalkable(int x, int y) {
-        if (!isWithinBounds(x, y))
-            return false;
-        if (grid[x][y] instanceof Obstacle)
-            return false;
-        if (grid[x][y] instanceof Chest)
-            return false;
-        return true;
-    }
-
-    // NEW: convert pixel coordinate to tile coordinate
-    public static int pixelToTile(double pixel) {
-        return (int) (pixel / GameConfig.TILE_SIZE);
-    }
-
-    // NEW: get the center pixel position of a tile
-    public static double tileToPixelCenter(int tile) {
-        return tile * GameConfig.TILE_SIZE + GameConfig.TILE_SIZE / 2.0;
-    }
-
-    // NEW: get the top-left pixel position of a tile
-    public static int tileToPixel(int tile) {
-        return tile * GameConfig.TILE_SIZE;
-    }
-}
-package Domain;
-
-import Interfaces.World;
-
-/**
- * Removes its owner from the world after a fixed duration.
- * Used for time-bound entities like the Shadow Clone.
- */
-public class LifetimeStatus implements Status {
-
-    private double timeRemaining;
-
-    public LifetimeStatus(double durationSeconds) {
-        if (durationSeconds <= 0) {
-            throw new IllegalArgumentException("Lifetime must be positive");
-        }
-        this.timeRemaining = durationSeconds;
-    }
-
-    @Override
-    public void tick(double deltaTime, Character owner, World world) {
-        timeRemaining -= deltaTime;
-    }
-
-    @Override
-    public boolean isExpired() {
-        return timeRemaining <= 0;
-    }
-
-    @Override
-    public void onExpire(Character owner, World world) {
-        world.removeEntity(owner);
-    }
-}package Domain;
-
-/**
- * An invocable interaction associated with a GameObject or Item.
- *
- * Actions are surfaced to the player through the right-click menu. When
- * selected, an Action is invoked with an ActionContext that bundles the
- * target, the source character, and the World it operates on.
- *
- * The default implementation is CompositeAction, which decomposes an
- * action into a list of small reusable Effects. Custom Action subclasses
- * are appropriate only when the logic genuinely doesn't fit the effect
- * composition model — these should be rare.
- */
-public interface Action {
-
-    /**
-     * The verb name displayed in the action menu (e.g. "take", "eat").
-     * The full menu text is composed at render time as "<verb> <target name>".
-     */
-    String getActionName();
-
-    /**
-     * Whether this action can currently be performed.
-     * The UI uses this to gate menu enablement (grayed-out items in the
-     * spec's "TAKE [can't pick object]" example). Implementations should
-     * be pure reads — no mutations.
-     */
-    boolean canExecute(ActionContext ctx);
-
-    /**
-     * Executes the action. Implementations must check canExecute first
-     * and no-op if it returns false. Most implementations delegate to
-     * a list of Effects (see CompositeAction).
-     */
-    void execute(ActionContext ctx);
-}package Domain;
-
-public class SearchableLocation extends GameObject {
-
-    private Item hiddenItem;
-
-    public SearchableLocation() {
-    }
-
-    public Item search() {
-        Item found = hiddenItem;
-        hiddenItem = null; // item can only be found once
-        return found; // was: return null;
-    }
-
-    public boolean hasHiddenItem() {
-        return hiddenItem != null; // was: return false;
-    }
-
-    public void setHiddenItem(Item item) {
-        this.hiddenItem = item; // was: empty body
-    }
-}
-package Domain;
-
-import Interfaces.Targetable;
-import Interfaces.World;
-
-/**
- * The bundle of information passed to every Effect when an Action executes.
- *
- * Bundles together:
- * - the target — the GameObject or Item the action is operating on
- * (the clicked map object, or the inventory item)
- * - the world — the mutable game world the effect acts against
- * - the source — the character invoking the action (currently always
- * the hero, but kept as a field so future enemy actions can reuse
- * the same plumbing)
- *
- * The context is constructed once at action invocation time and passed
- * through the entire effect chain. Effects must not mutate the context
- * itself — only the world it points at.
- */
-public final class ActionContext {
-
-    private final Targetable target;
-    private final Character source;
-    private final World world;
-
-    public ActionContext(Targetable target, Character source, World world) {
-        this.target = target;
-        this.source = source;
-        this.world = world;
-    }
-
-    public Targetable getTarget() {
-        return target;
-    }
-
-    public Character getSource() {
-        return source;
-    }
-
-    public World getWorld() {
-        return world;
-    }
-}package Domain;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
-
-import Technical.GameConfig;
-
-public class CharacterFactory {
-
-    private final Random random = new Random();
-
-    public CharacterFactory() {
-    }
-
-    public Enemy createEnemy() {
-        double roll = random.nextDouble();
-
-        Enemy enemy;
-        if (roll < GameConfig.KNIGHT_SPAWN_CHANCE) {
-            enemy = new Knight();
-            enemy.setType("Knight");
-            Stats stats = new Stats();
-            stats.setHp(GameConfig.KNIGHT_STARTING_HP);
-            stats.setDef(GameConfig.KNIGHT_DEF);
-            enemy.setStats(stats);
-        } else if (roll < GameConfig.KNIGHT_SPAWN_CHANCE + GameConfig.SORCERER_SPAWN_CHANCE) {
-            enemy = new Sorcerer();
-            enemy.setType("Sorcerer");
-            Stats stats = new Stats();
-            stats.setHp(GameConfig.SORCERER_STARTING_HP);
-            enemy.setStats(stats);
-        } else {
-            return null;
-        }
-
-        return enemy;
-    }
-
-    // From Diagram 5 (Start GamePlay): creates and returns the list of characters
-    // At game start, only the Hero is created with initial stats from the design
-    // doc:
-    // HP = 17, Mana = 80, STR = random 8-15, DEF = 2
-    // Energy is a design decision (set to 100 as a sensible default)
-    // Enemies are spawned later during gameplay, not at initialization
-    public List<Character> initializeCharacters() {
-        List<Character> characters = new ArrayList<>();
-        Random random = new Random();
-
-        Hero hero = new Hero();
-        Stats heroStats = new Stats();
-        heroStats.setHp(GameConfig.HERO_STARTING_HP);
-        heroStats.setMana(GameConfig.HERO_STARTING_MANA);
-        heroStats.setStr(
-                random.nextInt(GameConfig.HERO_MAX_STR - GameConfig.HERO_MIN_STR + 1) + GameConfig.HERO_MIN_STR);
-        heroStats.setDef(GameConfig.HERO_STARTING_DEF);
-        heroStats.setEnergy(GameConfig.HERO_STARTING_ENERGY);
-        hero.setStats(heroStats);
-
-        characters.add(hero);
-
-        return characters;
-    }
-}
-package Domain;
-
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Optional;
-
-import Interfaces.World;
-
-/**
- * Holds the active statuses on a single Character. The container ticks all
- * statuses, removes expired ones, and lets systems query for specific types.
- */
-public class StatusContainer {
-
-    private final List<Status> statuses = new ArrayList<>();
-
-    public void add(Status status) {
-        statuses.add(status);
-    }
-
-    /**
-     * Ticks every status, then removes any that report expired.
-     * Safe against statuses removing themselves; for statuses that mutate
-     * the wider world (e.g. removing the owner from the enemies list), that
-     * mutation should go through World.removeEntity, not direct list edits.
-     */
-    public void tickAll(double deltaTime, Character owner, World world) {
-        Iterator<Status> it = statuses.iterator();
-        while (it.hasNext()) {
-            Status s = it.next();
-            s.tick(deltaTime, owner, world);
-            if (s.isExpired()) {
-                s.onExpire(owner, world);
-                it.remove();
-            }
-        }
-    }
-
-    /**
-     * Returns the first status of the given type, if present.
-     * Use this when you need to read the status's data, not just check existence.
-     */
-    @SuppressWarnings("unchecked")
-    public <T extends Status> Optional<T> getStatus(Class<T> type) {
-        for (Status s : statuses) {
-            if (type.isInstance(s)) {
-                return Optional.of((T) s);
-            }
-        }
-        return Optional.empty();
-    }
-
-    public boolean hasStatus(Class<? extends Status> type) {
-        return getStatus(type).isPresent();
-    }
-}package Domain;
-
-import Interfaces.MotionObserver;
-import Interfaces.World;
-
-/**
- * A temporary copy of the Hero that mirrors the hero's intended motion
- * inverted on both axes. Lasts 7 seconds via LifetimeStatus attached at
- * spawn time, takes no damage, and performs no attacks.
- *
- * The clone reacts to the hero's *intended* velocity (pre-collision),
- * not realized velocity, so it tries to move based on player input even
- * if the hero is blocked by a wall. It then runs through World's motion
- * integration independently, so its own walls block it.
- *
- * Lifecycle:
- *   - Constructed by SpawnCloneEffect.
- *   - Subscribed to the hero by World.spawnEntity (via attach()).
- *   - Unsubscribed when removed by World.removeEntity (via detach()).
- *
- * The attach/detach split (rather than constructor side effects) avoids
- * leaking 'this' before construction completes.
- */
-public class ShadowClone extends Character implements MotionObserver {
-
-    private final Hero hero;
-    private final World world;
-
-    public ShadowClone(Hero hero, World world) {
-        this.hero = hero;
-        this.world = world;
-    }
-
-    @Override
-    public void onHeroMotion(double heroVx, double heroVy, double deltaTime) {
-        // Mirror inverted: hero up → clone down, hero left → clone right.
-        setVx(-heroVx);
-        setVy(-heroVy);
-
-        // Integrate motion through World so wall collisions for the
-        // clone are checked at the clone's own position, independently
-        // of the hero's collision check.
-        world.moveCharacter(this, deltaTime);
-    }
-
-    /** Subscribes this clone to its hero. Called by World.spawnEntity. */
-    public void attach() {
-        hero.addMotionObserver(this);
-    }
-
-    /** Unsubscribes this clone from its hero. Called by World.removeEntity. */
-    public void detach() {
-        hero.removeMotionObserver(this);
-    }
-
-    public Hero getHero() {
-        return hero;
-    }
-}package Domain;
-
-import java.util.ArrayList;
-import java.util.List;
-
-public class Chest extends GameObject {
-
-    private List<Item> items;
-
-    public Chest(String type) {
-        this.setName(type);
-        this.setType(type);
-        this.items = new ArrayList<>();
-    }
-
-    public List<Item> getItems() {
-        return items; // was: return null;
-    }
-}
-package Domain;
-
-import Interfaces.World;
-
-/**
- * A time-bound or condition-bound piece of behavior attached to a Character.
- * Statuses are ticked each frame by StatusTickSystem and removed when expired.
- */
-public interface Status {
-
-    /**
-     * Called every frame. Update internal timers or apply over-time effects here.
-     */
-    void tick(double deltaTime, Character owner, World world);
-
-    /**
-     * Whether this status should be removed from its owner's container.
-     * Checked after every tick.
-     */
-    boolean isExpired();
-
-    /**
-     * Called exactly once, right before the status is removed.
-     * Use this for cleanup that must run regardless of why removal happened
-     * (natural expiry, dispel effect, owner death, etc.).
-     */
-    void onExpire(Character owner, World world);
-}package Domain;
-
-import java.util.List;
-
-import Interfaces.Effect;
-
-/**
- * An Action implemented as an ordered list of Effects.
- *
- * This is the default Action implementation for the game. Most actions
- * (TAKE, EAT, DRINK, EQUIP, READ, OPEN, BREAK, DISCARD, SEARCH) are
- * expressed as a list of small reusable effects rather than as a
- * dedicated Action subclass.
- *
- * Failure model: canExecute returns true only if every effect's
- * canApply returns true. If canExecute is false at the moment of
- * invocation, execute does nothing — this is the "all or nothing"
- * guarantee that keeps the world consistent.
- *
- * The UI uses canExecute to decide whether the action's menu item
- * should be enabled or shown grayed out. The action's display name is
- * "<verb> <target name>" (e.g. "take red potion") composed at render
- * time, not stored on the Action.
- */
-public class CompositeAction implements Action {
-
-    private final String name;
-    private final List<Effect> effects;
-
-    public CompositeAction(String name, List<Effect> effects) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Action name must be non-blank");
-        }
-        if (effects == null) {
-            throw new IllegalArgumentException("Effects list must not be null");
-        }
-        this.name = name;
-        // Defensive copy: callers shouldn't be able to mutate the action
-        // by editing the list they passed in.
-        this.effects = List.copyOf(effects);
-    }
-
-    @Override
-    public String getActionName() {
-        return name;
-    }
-
-    /**
-     * True only if every effect in the chain reports canApply.
-     * Used by the UI to gate menu enablement and by execute as the
-     * precondition gate.
-     */
-    public boolean canExecute(ActionContext ctx) {
-        for (Effect e : effects) {
-            if (!e.canApply(ctx)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Run the effect chain if all preconditions pass. If any effect's
-     * canApply returns false, no effect runs — the action is a no-op.
-     */
-    public void execute(ActionContext ctx) {
-        if (!canExecute(ctx)) {
-            return;
-        }
-        for (Effect e : effects) {
-            e.apply(ctx);
-        }
-    }
-
-}package Domain;
-
-import java.util.List;
-
-import Interfaces.Targetable;
-
-/**
- * The result of clicking on something interactable in the world.
- * Bundles the targeted object together with its available actions so the
- * UI can display a menu and invoke actions without re-deriving the target.
- *
- * Returned by PlayManager.clickObject and PlayManager.clickInventoryItem.
- * Either field may be null if the click was on nothing interactable —
- * callers should check getTarget() != null before using.
- */
-public final class ClickResult {
-
-    private final Targetable target;
-    private final List<Action> actions;
-
-    public ClickResult(Targetable target, List<Action> actions) {
-        this.target = target;
-        this.actions = actions;
-    }
-
-    public Targetable getTarget() {
-        return target;
-    }
-
-    public List<Action> getActions() {
-        return actions;
-    }
-
-    /** Returns true if this click landed on something interactable. */
-    public boolean isValid() {
-        return target != null && actions != null && !actions.isEmpty();
-    }
-}package Domain;
-
-import Interfaces.World;
-import Technical.GameConfig;
-
-public class Enemy extends Character {
-
-    private String type;
-
-    public Enemy() {
-        this.setSpeed(GameConfig.ENEMY_SPEED); // ADD THIS LINE
-    }
-
-    public String getType() {
-        return type; // was: return null;
-    }
-
-    public void setType(String type) {
-        this.type = type; // was: empty body
-    }
-
-    public void updateAI(World world) {
-        Character target = pickTarget(world);
-
-        if (target != null) {
-            double moveX = target.getX() - this.getX();
-            double moveY = target.getY() - this.getY();
-            double length = Math.sqrt(moveX * moveX + moveY * moveY);
-            if (length > 0) {
-                this.setVx((moveX / length) * this.getSpeed());
-                this.setVy((moveY / length) * this.getSpeed());
-            }
-        } else {
-            if (this.getVx() == 0 && this.getVy() == 0) {
-                pickRandomDirection();
-            }
-        }
-    }
-
-    protected Character pickTarget(World world) {
-        Character best = null;
-        double bestDist = Double.MAX_VALUE;
-
-        for (Character c : world.getPursueTargets()) {
-            int dx = Math.abs(this.getTileX() - c.getTileX());
-            int dy = Math.abs(this.getTileY() - c.getTileY());
-            int distance = Math.max(dx, dy);
-
-            if (distance <= GameConfig.KNIGHT_VISION_RANGE && distance < bestDist) {
-                best = c;
-                bestDist = distance;
-            }
-        }
-        return best;
-    }
-
-    private void pickRandomDirection() {
-        int dir = new java.util.Random().nextInt(4);
-        switch (dir) {
-            case 0 -> {
-                setVx(0);
-                setVy(-getSpeed());
-            } // up
-            case 1 -> {
-                setVx(0);
-                setVy(getSpeed());
-            } // down
-            case 2 -> {
-                setVx(-getSpeed());
-                setVy(0);
-            } // left
-            case 3 -> {
-                setVx(getSpeed());
-                setVy(0);
-            } // right
-        }
-    }
-}
-package Domain;
-
-public class Sorcerer extends Enemy {
-
-    public Sorcerer() {
-    }
-}
-package Domain;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import Technical.GameConfig;
-
-public class GameObjectFactory {
-
-    public GameObjectFactory() {
-    }
-
-    // From Diagram 1 (Design Map): creates a new Map instance
-    public Map createMap() {
-        Map map = new Map();
-        return map;
-    }
-
-    // From Diagram 1 (Design Map): creates a GameObject based on the given type
-    // string
-    // The type determines which subclass to instantiate
-    public GameObject createObject(String type) {
-        GameObject object;
-
-        switch (type) {
-            case "wall":
-            case "column":
-                object = new Obstacle(type);
-                break;
-
-            case "chest":
-                object = new Chest(type);
-                break;
-
-            case "crate":
-                object = new Storage(type);
-                break;
-
-            case "potion":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.EAT); // NEW
-                // Set heal amount via stats.hp
-                Stats potionStats = new Stats();
-                potionStats.setHp(GameConfig.POTION_HEAL_AMOUNT); // add this constant, e.g. 5
-                ((Item) object).setStats(potionStats);
-                break;
-            case "food":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.EAT);
-                break;
-
-            case "key":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                break;
-
-            case "gem":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                break;
-
-            case "sword":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.EQUIP);
-                Stats swordStats = new Stats();
-                swordStats.setStr(GameConfig.SWORD_ATK);
-                ((Item) object).setStats(swordStats);
-                break;
-
-            case "bow":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.EQUIP);
-                Stats bowStats = new Stats();
-                bowStats.setStr(GameConfig.BOW_ATK);
-                ((Item) object).setStats(bowStats);
-                break;
-
-            case "armor":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                break;
-
-            case "ring":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                break;
-
-            case "scroll":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.READ_SHADOW_SCROLL); // NEW
-                break;
-
-            default:
-                object = new GameObject();
-                break;
-        }
-
-        return object;
-    }
-
-    // From Diagram 3 (Load Map): parses JSON mapData string and creates GameObjects
-    // Reads each object entry from the JSON "objects" array,
-    // extracts name, type, x, y and uses createObject to build the proper subclass
-    public List<GameObject> createObjects(String mapData) {
-        List<GameObject> itemlist = new ArrayList<>();
-
-        // Find the "objects" array in the JSON
-        int objectsStart = mapData.indexOf("\"objects\"");
-        if (objectsStart == -1) {
-            return itemlist;
-        }
-
-        // Extract each object block between { }
-        int searchFrom = objectsStart;
-        while (true) {
-            int blockStart = mapData.indexOf("{", searchFrom + 1);
-            int arrayEnd = mapData.indexOf("]", objectsStart);
-
-            if (blockStart == -1 || blockStart > arrayEnd) {
-                break;
-            }
-
-            int blockEnd = mapData.indexOf("}", blockStart);
-            if (blockEnd == -1) {
-                break;
-            }
-
-            String block = mapData.substring(blockStart + 1, blockEnd);
-
-            String name = extractJsonStringValue(block, "name");
-            String type = extractJsonStringValue(block, "type");
-            int x = extractJsonIntValue(block, "x");
-            int y = extractJsonIntValue(block, "y");
-
-            GameObject obj = createObject(type);
-            obj.setName(name);
-            obj.setTileX(x);
-            obj.setTileY(y);
-            itemlist.add(obj);
-
-            searchFrom = blockEnd;
-        }
-
-        return itemlist;
-    }
-
-    // Helper: extracts a string value for a given key from a JSON block
-    private String extractJsonStringValue(String block, String key) {
-        String search = "\"" + key + "\": \"";
-        int start = block.indexOf(search);
-        if (start == -1) {
-            return "";
-        }
-        start += search.length();
-        int end = block.indexOf("\"", start);
-        return block.substring(start, end);
-    }
-
-    // Helper: extracts an integer value for a given key from a JSON block
-    private int extractJsonIntValue(String block, String key) {
-        String search = "\"" + key + "\": ";
-        int start = block.indexOf(search);
-        if (start == -1) {
-            return 0;
-        }
-        start += search.length();
-        int end = start;
-        while (end < block.length() && (java.lang.Character.isDigit(block.charAt(end)) || block.charAt(end) == '-')) {
-            end++;
-        }
-        return Integer.parseInt(block.substring(start, end));
-    }
-
-    // From Diagram 4 (Randomly Place Items): creates n random items
-    // Each item gets a random type from the available item types
-    // and random but sensible stats (ATK for weapons, DEF for armors, etc.)
-    public List<GameObject> createRandomItem(int n) {
-        List<GameObject> items = new ArrayList<>();
-        String[] itemTypes = GameConfig.ITEM_TYPES;
-        java.util.Random random = new java.util.Random();
-
-        for (int i = 0; i < n; i++) {
-            String type = itemTypes[random.nextInt(itemTypes.length)];
-            GameObject item = createObject(type);
-            items.add(item);
-        }
-
-        return items;
-    }
-}
-package Domain;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import Interfaces.Targetable;
-
-public class GameObject implements Targetable {
-
-    private String name;
-    private String type;
-    private int x;
-    private int y;
-    private List<Action> actions;
-
-    public GameObject() {
-        this.actions = new ArrayList<>();
-    }
-
-    // From Diagram 7 (Display): returns list of available interactions/actions
-    public List<Action> getInteractions() {
-        return actions;
-    }
-
-    public void addAction(Action action) {
-        actions.add(action);
-    }
-
-    public void removeAction(Action action) {
-        actions.remove(action);
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getType() {
-        return type;
-    }
-
-    public void setType(String type) {
-        this.type = type;
-    }
-
-    public int getTileX() {
-        return x;
-    }
-
-    public void setTileX(int x) {
-        this.x = x;
-    }
-
-    public int getTileY() {
-        return y;
-    }
-
-    public void setTileY(int y) {
-        this.y = y;
-    }
-}
-package Domain;
-
-import java.util.ArrayList;
-import java.util.List;
-
-public class Storage extends GameObject {
-
-    private int size;
-    private List<Item> storedItems;
-
-    public Storage(String type) {
-        this.storedItems = new ArrayList<>();
-        this.setName(type);
-        this.setType(type);
-    }
-
-    public List<Item> getStoredItems() {
-        return storedItems;
-    }
-
-    public boolean addItem(Item item) {
-        storedItems.add(item);
-        return true;
-    }
-
-    public boolean removeItem(Item item) {
-        return storedItems.remove(item);
-    }
-}
-package Domain;
-
-import java.util.List;
-
-import Domain.Effects.AddToInventoryEffect;
-import Domain.Effects.ConsumeStatBonusEffect;
-import Domain.Effects.EquipWeaponEffect;
-import Domain.Effects.RemoveFromInventoryEffect;
-import Domain.Effects.RemoveFromMapEffect;
-import Domain.Effects.SpawnCloneEffect;
-
-/**
- * Centralized constants for the standard action types. Each constant is
- * a single shared, stateless CompositeAction instance — actions hold no
- * per-invocation state, so sharing across all targets is safe.
- *
- * Items obtain actions by referencing these constants in GameObjectFactory:
- * item.addAction(Actions.TAKE);
- * item.addAction(Actions.EAT);
- */
-public final class Actions {
-
-    public static final Action TAKE = new CompositeAction(
-            "take",
-            List.of(new AddToInventoryEffect(),
-                    new RemoveFromMapEffect()));
-
-    public static final Action EAT = new CompositeAction(
-            "eat",
-            List.of(new ConsumeStatBonusEffect(),
-                    new RemoveFromInventoryEffect()));
-
-    public static final Action EQUIP = new CompositeAction(
-            "equip",
-            List.of(new EquipWeaponEffect()));
-    /**
-     * READ action for shadow clone scrolls specifically. Other scroll
-     * types (fireball, freeze, etc.) would have their own READ_*
-     * constants with different effect chains.
-     *
-     * Precondition (via RemoveFromInventoryEffect) requires the scroll
-     * be in the hero's inventory — per spec, scrolls cannot be read
-     * directly from the ground.
-     */
-    public static final Action READ_SHADOW_SCROLL = new CompositeAction(
-            "read",
-            List.of(new SpawnCloneEffect(),
-                    new RemoveFromInventoryEffect()));
-
-    // Other actions to be added as their effects become available:
-    // DRINK, EQUIP, READ, OPEN, BREAK, SEARCH, DISCARD, USE-with-key.
-
-    private Actions() {
-        // Utility class — never instantiated.
-    }
-}package Domain;
-
-public class Knight extends Enemy {
-
-    public Knight() {
-    }
-}
-package Domain;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import Technical.GameConfig;
-
-public class Inventory {
-
-    private int size;
-    private List<Item> items;
-
-    public Inventory() {
-        this.size = GameConfig.INVENTORY_MAX_SIZE;
-        this.items = new ArrayList<>();
-    }
-
-    public int getSize() {
-        return size;
-    }
-
-    public List<Item> getItems() {
-        return items;
-    }
-
-    // Adds an item to the inventory if there is space
-    // Returns true if successfully added, false if inventory is full
-    public boolean addItem(Item item) {
-        if (isFull()) {
-            return false;
-        }
-        items.add(item);
-        return true;
-    }
-
-    // Removes an item from the inventory
-    // Returns true if the item was found and removed, false otherwise
-    public boolean removeItem(Item item) {
-        return items.remove(item);
-    }
-
-    // Returns true if the inventory has reached its maximum capacity
-    public boolean isFull() {
-        return items.size() >= size;
-    }
-
-    // Returns true if the inventory contains no items
-    public boolean isEmpty() {
-        return items.isEmpty();
-    }
-
-    // Returns the item at the given index, or null if index is invalid
-    public Item getItem(int index) {
-        if (index >= 0 && index < items.size()) {
-            return items.get(index);
-        }
-        return null;
-    }
-}
-package Domain;
-
-public class Stats {
-
-    private int hp;
-    private int mana;
-    private int str;
-    private int def;
-    private int energy;
-
-    public Stats() {
-    }
-
-    /**
-     * Reads the current value of the given stat.
-     */
-    public int get(StatType type) {
-        switch (type) {
-            case HP:
-                return hp;
-            case MANA:
-                return mana;
-            case STR:
-                return str;
-            case DEF:
-                return def;
-            case ENERGY:
-                return energy;
-            default:
-                throw new IllegalArgumentException("Unknown stat: " + type);
-        }
-    }
-
-    /**
-     * Writes the given stat. Negative values are clamped to zero.
-     * Use this for general writes; use modifyBy() for relative changes.
-     */
-    public void set(StatType type, int value) {
-        int clamped = Math.max(0, value);
-        switch (type) {
-            case HP:
-                hp = clamped;
-                break;
-            case MANA:
-                mana = clamped;
-                break;
-            case STR:
-                str = clamped;
-                break;
-            case DEF:
-                def = clamped;
-                break;
-            case ENERGY:
-                energy = clamped;
-                break;
-            default:
-                throw new IllegalArgumentException("Unknown stat: " + type);
-        }
-    }
-
-    /**
-     * Adjusts a stat by the given delta (positive or negative).
-     * Result is clamped to zero — stats never go negative.
-     *
-     * Note: this method does NOT clamp to a maximum. The spec talks about
-     * HP being capped (a health potion can't take you above max HP), but
-     * we don't track max values in Stats yet. When max-tracking is added,
-     * this is the place to enforce the upper bound.
-     */
-    public void modifyBy(StatType type, int delta) {
-        set(type, get(type) + delta);
-    }
-
-    public int getHp() {
-        return hp;
-    }
-
-    public void setHp(int hp) {
-        this.hp = hp;
-    }
-
-    public int getMana() {
-        return mana;
-    }
-
-    public void setMana(int mana) {
-        this.mana = mana;
-    }
-
-    public int getStr() {
-        return str;
-    }
-
-    public void setStr(int str) {
-        this.str = str;
-    }
-
-    public int getDef() {
-        return def;
-    }
-
-    public void setDef(int def) {
-        this.def = def;
-    }
-
-    public int getEnergy() {
-        return energy;
-    }
-
-    public void setEnergy(int energy) {
-        this.energy = energy;
-    }
-}
-package Domain;
-
-public class Obstacle extends GameObject {
-
-    private Stats stats;
-
-    public Obstacle(String type) {
-        this.setType(type);
-        this.setName(type); // Set the name of the obstacle to its type for easier identification
-    }
-}
-package Domain;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import Interfaces.MotionObserver;
-import Technical.GameConfig;
-
-public class Hero extends Character {
-
-    private Inventory inventory;
-    private Item equippedWeapon; // NEW
-    private final List<MotionObserver> motionObservers = new ArrayList<>();
-    private double energyAccumulator = 0.0;
-    private double energy_drain_per_sec;
-
-    public Hero() {
-        this.inventory = new Inventory();
-        this.setSpeed(GameConfig.HERO_SPEED); // ADD THIS LINE
-        this.energy_drain_per_sec = GameConfig.ENERGY_DRAIN_PER_SECOND;
-    }
-
-    // From Diagram 8 (Pick an Item): attempts to place an item into the hero's
-    // inventory
-    // Returns true if the item was successfully added, false if inventory is full
-    public boolean placeInventory(Item item) {
-        if (inventory.isFull()) {
-            return false;
-        }
-        System.out.println("Item added to inventory: ");
-        return inventory.addItem(item);
-    }
-
-    // From Diagram 10 (Eat Item): applies stat changes from a consumed item to the
-    // hero
-    // Adds the item's stat values to the hero's current stats
-    // Returns true if stats were successfully updated
-    public boolean updateStats(Stats stat) {
-        Stats heroStats = getStats();
-        if (heroStats == null || stat == null) {
-            return false;
-        }
-
-        heroStats.setHp(heroStats.getHp() + stat.getHp());
-        heroStats.setMana(heroStats.getMana() + stat.getMana());
-        heroStats.setStr(heroStats.getStr() + stat.getStr());
-        heroStats.setDef(heroStats.getDef() + stat.getDef());
-        heroStats.setEnergy(heroStats.getEnergy() + stat.getEnergy());
-
-        return true;
-    }
-
-    public boolean removeFromInventory(Item item) {
-        boolean removed = inventory.removeItem(item);
-        if (removed && item == equippedWeapon) {
-            equippedWeapon = null;
-        }
-        return removed;
-    }
-
-    public void addMotionObserver(MotionObserver observer) {
-        motionObservers.add(observer);
-    }
-
-    public void removeMotionObserver(MotionObserver observer) {
-        motionObservers.remove(observer);
-    }
-
-    /**
-     * Notify all observers of this frame's intended motion.
-     * Called by the controller layer after input translation and before
-     * collision processing.
-     *
-     * Defensive copy: an observer's reaction (typically the clone moving
-     * itself) might in turn cause clone removal, which would unsubscribe
-     * mid-iteration. Iterating a copy avoids ConcurrentModificationException
-     * without forcing observers to defer their cleanup.
-     */
-    public void notifyMotion(double Vx, double Vy, double deltaTime) {
-        List<MotionObserver> snapshot = new ArrayList<>(motionObservers);
-        for (MotionObserver o : snapshot) {
-            o.onHeroMotion(Vx, Vy, deltaTime);
-        }
-    }
-
-    public void onTick(double deltaTime) {
-        if (getVx() == 0 && getVy() == 0) {
-            return;
-        }
-        energyAccumulator += energy_drain_per_sec * deltaTime;
-        int drain = (int) energyAccumulator;
-        if (drain >= 1) {
-            energyAccumulator -= drain;
-            System.out.println("Modified hero energy");
-            getStats().modifyBy(StatType.ENERGY, -drain);
-        }
-    }
-
-    public Inventory getInventory() {
-        return inventory;
-    }
-
-    public void setInventory(Inventory inventory) {
-        this.inventory = inventory;
-    }
-
-    public Item getEquippedWeapon() {
-        return equippedWeapon;
-    }
-
-    public void setEquippedWeapon(Item equippedWeapon) {
-        this.equippedWeapon = equippedWeapon;
-    }
-
-}
-package Domain.Effects;
-
-import Domain.ActionContext;
-import Domain.GameObject;
-import Domain.Map;
-import Interfaces.Effect;
-import Interfaces.Targetable;
-
-/**
- * Removes the action's target from the map at its current tile coordinates.
- *
- * Preconditions (canApply):
- * - The map exists and contains the target at its claimed tile.
- *
- * State changes (apply):
- * - Map tile at target's coordinates is cleared.
- *
- * Pairing order matters: in TAKE, AddToInventoryEffect must come before
- * RemoveFromMapEffect. If AddToInventory's precondition fails (full
- * inventory), the gate stops the chain and the item stays on the map.
- */
-public class RemoveFromMapEffect implements Effect {
-
-    @Override
-    public boolean canApply(ActionContext ctx) {
-        Targetable target = ctx.getTarget();
-        if (!(target instanceof GameObject)) {
-            return false;
-        }
-        GameObject obj = (GameObject) target;
-        Map map = ctx.getWorld().getMap();
-        if (map == null) {
-            return false;
-        }
-        GameObject atTile = map.getObject(obj.getTileX(), obj.getTileY());
-        return atTile == obj;
-    }
-
-    @Override
-    public void apply(ActionContext ctx) {
-        GameObject target = (GameObject) ctx.getTarget();
-        ctx.getWorld().removeMapObject(target.getTileX(), target.getTileY());
-    }
-}package Domain.Effects;
-
-import Domain.ActionContext;
-import Domain.Hero;
-import Domain.Item;
-import Interfaces.Effect;
-
-/**
- * Marks the target Item as the hero's currently equipped weapon.
- *
- * Per spec (page 8): "at any time hero can carry multiple weapons but only
- * one of them can be equipped. Equipped weapon keeps occupying space on
- * the inventory. Equipping another weapon automatically unequips the
- * current one."
- *
- * The equipped weapon is referenced by Hero.equippedWeapon but remains
- * physically present in the inventory list — the field is a pointer
- * into the inventory, not a separate storage slot. Equipping a new
- * weapon simply overwrites the pointer; the old weapon stays in
- * inventory, the new one stays in inventory, only the active reference
- * changes.
- *
- * Preconditions (canApply):
- * - Target is an Item.
- * - Hero exists.
- * - The item is in the hero's inventory (you must pick a weapon up
- * before equipping it).
- * - The item is not already equipped (avoids no-op clutter in the
- * menu — re-equipping an already-equipped weapon does nothing).
- *
- * State changes (apply):
- * - Hero.equippedWeapon is set to the target.
- */
-public class EquipWeaponEffect implements Effect {
-
-    @Override
-    public boolean canApply(ActionContext ctx) {
-        if (!(ctx.getTarget() instanceof Item)) {
-            return false;
-        }
-        Hero hero = ctx.getWorld().getHero();
-        if (hero == null) {
-            return false;
-        }
-        Item target = (Item) ctx.getTarget();
-        if (!hero.getInventory().getItems().contains(target)) {
-            return false;
-        }
-        // Already equipped — no work to do, no menu clutter.
-        if (target == hero.getEquippedWeapon()) {
-            return false;
-        }
-        return true;
-    }
-
-    @Override
-    public void apply(ActionContext ctx) {
-        Item weapon = (Item) ctx.getTarget();
-        ctx.getWorld().getHero().setEquippedWeapon(weapon);
-    }
-}package Domain.Effects;
-
-import Domain.ActionContext;
-import Domain.Item;
-import Domain.StatType;
-import Domain.Stats;
-import Interfaces.Effect;
-
-/**
- * Reads stat bonuses from the target Item's stats and applies them to the
- * source character. Unlike ModifyStatEffect, the delta is not fixed at
- * construction time — it's read from the item, so different instances of
- * the same item type can have different effects (e.g. small potion +5 HP
- * vs. large potion +15 HP).
- *
- * Applies all non-zero stats on the item: hp, mana, str, def, energy.
- * This means a hypothetical "elixir" with hp+5 AND mana+5 set on its
- * stats would replenish both with one effect. Items that should only
- * affect one stat must have only that stat set on their Stats.
- *
- * Preconditions (canApply):
- * - Target is an Item.
- * - Source character exists.
- * - Target has a Stats object attached (not null).
- *
- * State changes (apply):
- * - Each non-zero stat on the item is added to the source's matching stat.
- */
-public class ConsumeStatBonusEffect implements Effect {
-
-    @Override
-    public boolean canApply(ActionContext ctx) {
-        if (!(ctx.getTarget() instanceof Item)) {
-            return false;
-        }
-        Item item = (Item) ctx.getTarget();
-        if (item.getStats() == null) {
-            return false;
-        }
-        return ctx.getSource() != null;
-    }
-
-    @Override
-    public void apply(ActionContext ctx) {
-        Item item = (Item) ctx.getTarget();
-        Stats bonus = item.getStats();
-        Stats target = ctx.getSource().getStats();
-
-        // Apply each non-zero stat. Zero values mean "don't change this stat."
-        // We use modifyBy so values clamp to >= 0 (for negative bonuses,
-        // which a hypothetical poisoned food might have).
-        if (bonus.getHp() != 0)
-            target.modifyBy(StatType.HP, bonus.getHp());
-        if (bonus.getMana() != 0)
-            target.modifyBy(StatType.MANA, bonus.getMana());
-        if (bonus.getStr() != 0)
-            target.modifyBy(StatType.STR, bonus.getStr());
-        if (bonus.getDef() != 0)
-            target.modifyBy(StatType.DEF, bonus.getDef());
-        if (bonus.getEnergy() != 0)
-            target.modifyBy(StatType.ENERGY, bonus.getEnergy());
-
-        
-    }
-}package Domain.Effects;
-
-import Domain.ActionContext;
-import Domain.Hero;
-import Domain.Item;
-import Interfaces.Effect;
-
-/**
- * Removes the action's target Item from the hero's inventory.
- *
- * Used by consumable actions (EAT, DRINK, consumable READ) and DISCARD.
- *
- * Preconditions (canApply):
- * - Target is an Item.
- * - Hero exists.
- * - The target is actually present in the hero's inventory.
- *
- * State changes (apply):
- * - Item is removed from the hero's inventory.
- */
-public class RemoveFromInventoryEffect implements Effect {
-
-    @Override
-    public boolean canApply(ActionContext ctx) {
-        if (!(ctx.getTarget() instanceof Item)) {
-            return false;
-        }
-        Hero hero = ctx.getWorld().getHero();
-        if (hero == null) {
-            return false;
-        }
-        // The strongest check: the actual item is in the inventory.
-        // Catches the case where the action was constructed from a stale
-        // reference to an item that's already been consumed/discarded.
-        return hero.getInventory().getItems().contains(ctx.getTarget());
-    }
-
-    @Override
-    public void apply(ActionContext ctx) {
-        Item item = (Item) ctx.getTarget();
-        ctx.getWorld().getHero().removeFromInventory(item);
-    }
-}package Domain.Effects;
-
-import Domain.ActionContext;
-import Domain.Hero;
-import Domain.Item;
-import Interfaces.Effect;
-import Interfaces.World;
-
-/**
- * Adds the action's target Item to the hero's inventory.
- *
- * Preconditions (canApply):
- * - Target is an Item (not a wall, not a static object).
- * - Hero exists in the world.
- * - Hero's inventory has at least one free slot.
- *
- * State changes (apply):
- * - Item is appended to the hero's inventory.
- *
- * This effect does NOT remove the item from the map. Pair it with
- * RemoveFromMapEffect to express "TAKE" as a complete action.
- */
-public class AddToInventoryEffect implements Effect {
-
-    @Override
-    public boolean canApply(ActionContext ctx) {
-        // Target must be an Item — you can't put a wall in your pocket.
-        if (!(ctx.getTarget() instanceof Item)) {
-            return false;
-        }
-        // Hero must exist. In practice it always will during normal play,
-        // but we don't assume.
-        Hero hero = ctx.getWorld().getHero();
-        if (hero == null) {
-            return false;
-        }
-        // The actual capacity check.
-        return !hero.getInventory().isFull();
-    }
-
-    @Override
-    public void apply(ActionContext ctx) {
-        // By contract, canApply has already returned true, so all of these
-        // casts and accesses are safe. We do not re-check; doing so would
-        // both duplicate the precondition logic and mask contract violations.
-        Item item = (Item) ctx.getTarget();
-        Hero hero = ctx.getWorld().getHero();
-        hero.getInventory().addItem(item);
-    }
-}package Domain.Effects;
-
-import Domain.ActionContext;
-import Domain.Hero;
-import Domain.LifetimeStatus;
-import Domain.Map;
-import Domain.ShadowClone;
-import Interfaces.Effect;
-
-/**
- * Spawns a ShadowClone next to the hero, lasting 7 seconds.
- *
- * Preconditions (canApply):
- * - Hero exists.
- * - There's at least one walkable, empty tile adjacent to the hero
- * for the clone to spawn on.
- *
- * State changes (apply):
- * - A new ShadowClone is constructed at a free adjacent tile.
- * - A LifetimeStatus(7s) is attached to it.
- * - The clone is added to the world (which subscribes it to the hero).
- */
-public class SpawnCloneEffect implements Effect {
-
-    private static final double LIFETIME_SECONDS = 7.0;
-
-    @Override
-    public boolean canApply(ActionContext ctx) {
-        Hero hero = ctx.getWorld().getHero();
-        if (hero == null) {
-            return false;
-        }
-        return findSpawnTile(ctx) != null;
-    }
-
-    @Override
-    public void apply(ActionContext ctx) {
-        Hero hero = ctx.getWorld().getHero();
-        int[] spawn = findSpawnTile(ctx);
-        // canApply guarantees spawn != null — if it's null here, the
-        // contract was violated by the caller.
-
-        ShadowClone clone = new ShadowClone(hero, ctx.getWorld());
-        clone.placeAtTile(spawn[0], spawn[1]);
-        clone.getStatusContainer().add(new LifetimeStatus(LIFETIME_SECONDS));
-
-        ctx.getWorld().spawnEntity(clone);
-    }
-
-    /**
-     * Finds an empty walkable tile in the 8 cells adjacent to the hero.
-     * Returns null if the hero is fully surrounded by walls or objects.
-     */
-    private int[] findSpawnTile(ActionContext ctx) {
-        Hero hero = ctx.getWorld().getHero();
-        Map map = ctx.getWorld().getMap();
-        if (map == null) {
-            return null;
-        }
-
-        int hx = hero.getTileX();
-        int hy = hero.getTileY();
-
-        for (int dy = -1; dy <= 1; dy++) {
-            for (int dx = -1; dx <= 1; dx++) {
-                if (dx == 0 && dy == 0) {
-                    continue;
-                }
-                int tx = hx + dx;
-                int ty = hy + dy;
-                if (map.isWalkable(tx, ty) && map.getObject(tx, ty) == null) {
-                    return new int[] { tx, ty };
-                }
-            }
-        }
-        return null;
-    }
-}package Domain;
-
-/**
- * The five character stats tracked by the game.
- * Used by ModifyStatEffect and other effects/systems that need to
- * refer to a specific stat dynamically.
- */
-public enum StatType {
-    HP,
-    MANA,
-    STR,
-    DEF,
-    ENERGY
-}import screens.*;
-import Controller.*;
-import Controller.ScreenManager.ScreenType;
-import Domain.CharacterFactory;
-import Domain.GameObjectFactory;
-import Technical.PersistenceManager;
-
-import javax.swing.*;
-
-public class Main {
-    public static void main(String[] args) {
-
-        ScreenManager screenManager = new ScreenManager();
-        GameObjectFactory gameObjectFactory = new GameObjectFactory();
-        CharacterFactory characterFactory = new CharacterFactory();
-        MovementManager movementManager = new MovementManager();
-        PersistenceManager persistenceManager = new PersistenceManager(gameObjectFactory);
-        PlayManager playManager = new PlayManager(characterFactory, persistenceManager, movementManager);
-        StatusTickSystem statusTickSystem = new StatusTickSystem(); // NEW
-        GameManager gameManager = new GameManager(playManager, statusTickSystem); // CHANGED
-
-        SwingUtilities.invokeLater(() -> {
-            GameScreen gameScreen = new GameScreen(gameManager);
-            MainMenuScreen mainMenuScreen = new MainMenuScreen(screenManager, gameManager);
-            LoadGameScreen loadGameScreen = new LoadGameScreen(screenManager, gameManager);
-
-            gameManager.setGameListener(gameScreen);
-
-            screenManager.addScreen(ScreenManager.ScreenType.MAIN_MENU, mainMenuScreen);
-            screenManager.addScreen(ScreenManager.ScreenType.GAME, gameScreen);
-            screenManager.addScreen(ScreenManager.ScreenType.LOAD_GAME, loadGameScreen);
-            // sm.addScreen(ScreenManager.ScreenType.SETTINGS, new SettingsScreen());
-            // sm.addScreen(ScreenManager.ScreenType.ACHIEVEMENTS, new
-            // AchievementsScreen());
-
-            screenManager.showScreen(ScreenType.MAIN_MENU);
-            screenManager.launch();
-        });
-
-    }
-}package Controller;
-
-import javax.swing.*;
-
-import Interfaces.Screen;
-
-import java.awt.*;
-import java.util.HashMap;
-import java.util.Map;
-
-public class ScreenManager {
-    private JFrame frame;
-    private CardLayout cardLayout;
-    private JPanel container;
-    private Map<ScreenType, JPanel> screens = new HashMap<>();
-
-    public enum ScreenType {
-        MAIN_MENU,
-        GAME,
-        LOAD_GAME,
-        SETTINGS,
-        ACHIEVEMENTS
-    }
-
-    public ScreenManager() {
-        cardLayout = new CardLayout();
-        container = new JPanel(cardLayout);
-
-        frame = new JFrame("My Game");
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(800, 600);
-        frame.setResizable(false);
-        frame.add(container);
-    }
-
-    public void addScreen(ScreenType type, JPanel screen) {
-        screens.put(type, screen);
-        container.add(screen, type.name());
-    }
-
-    public void showScreen(ScreenType type) {
-        cardLayout.show(container, type.name());
-
-        JPanel next = screens.get(type);
-        if (next instanceof Screen s) {
-            s.onEnter();
-        }
-
-        frame.revalidate();
-        frame.repaint();
-    }
-
-    public JPanel getScreen(ScreenType type) {
-        return screens.get(type);
-    }
-
-    public JFrame getFrame() {
-        return frame;
-    }
-
-    public void launch() {
-        frame.pack();
-        frame.setLocationRelativeTo(null);
-        frame.setVisible(true);
-    }
-}
-package Controller;
+    void onRepaint(GameState state);
+}package controller;
 
 import java.util.Set;
 
-import Domain.Hero;
-import Technical.GameConfig;
+import config.GameConfig;
+import domain.character.Hero;
+
 import java.awt.event.KeyEvent;
 
 public class InputHandler {
@@ -2844,23 +791,23 @@ public class InputHandler {
         hero.setVy(vy);
     }
 }
-package Controller;
+package controller;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import Domain.Character;
-import Domain.CharacterFactory;
-import Domain.ClickResult;
-import Domain.Enemy;
-import Domain.GameObject;
-import Domain.Hero;
-import Domain.Item;
-import Domain.Map;
-import Domain.ShadowClone;
-import Interfaces.World;
-import Technical.GameConfig;
-import Technical.PersistenceManager;
+
+import config.GameConfig;
+import domain.action.ClickResult;
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.character.ShadowClone;
+import domain.gameobjects.GameObject;
+import domain.gameobjects.Item;
+import domain.world.Map;
+import domain.world.World;
+import factory.CharacterFactory;
+import persistance.PersistenceManager;
 
 public class PlayManager implements World {
 
@@ -3075,11 +1022,12 @@ public class PlayManager implements World {
         return targets;
     }
 }
-package Controller;
+package controller;
 
 import java.util.List;
-import Domain.Enemy;
-import Interfaces.World;
+
+import domain.character.Enemy;
+import domain.world.World;
 
 public class EnemyUpdateManager {
 
@@ -3101,14 +1049,14 @@ public class EnemyUpdateManager {
     }
 
 }
-package Controller;
+package controller;
 
 import java.util.List;
 
-import Domain.GameObject;
-import Domain.GameObjectFactory;
-import Domain.Map;
-import Technical.PersistenceManager;
+import domain.gameobjects.GameObject;
+import domain.world.Map;
+import factory.GameObjectFactory;
+import persistance.PersistenceManager;
 
 public class LevelEditor {
 
@@ -3169,11 +1117,10 @@ public class LevelEditor {
         return currentMap;
     }
 }
-package Controller;
+package controller;
 
-import Domain.Character;
-import Domain.Map;
-import Technical.GameConfig;
+import config.GameConfig;
+import domain.world.Map;
 
 public class MovementManager {
 
@@ -3231,13 +1178,13 @@ public class MovementManager {
     public Map getMap() {
         return map;
     }
-}package Controller;
+}package controller;
 
 import java.util.List;
 
-import Domain.Enemy;
-import Domain.ShadowClone;
-import Interfaces.World;
+import domain.character.Enemy;
+import domain.character.ShadowClone;
+import domain.world.World;
 
 /**
  * Ticks every Character's status container once per frame.
@@ -3266,16 +1213,18 @@ public class StatusTickSystem {
             clone.getStatusContainer().tickAll(deltaTime, clone, world);
         }
     }
-}package Controller;
+}package controller;
 
-import Domain.ClickResult;
-import Interfaces.GameListener;
-import Interfaces.GameState;
-import Technical.GameConfig;
-import Technical.PersistenceManager;
-import javax.swing.Timer;
 import java.util.HashSet;
 import java.util.Set;
+
+import javax.swing.Timer;
+
+import UI.GameListener;
+import config.GameConfig;
+import domain.action.ClickResult;
+import domain.world.GameState;
+import persistance.PersistenceManager;
 
 public class GameManager {
 
@@ -3406,17 +1355,17 @@ public class GameManager {
         return isSessionInitialized;
     }
 
-}package Controller;
+}package controller;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import Domain.CharacterFactory;
-import Domain.Enemy;
-import Domain.Hero;
-import Domain.Map;
-import Technical.GameConfig;
+import config.GameConfig;
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.world.Map;
+import factory.CharacterFactory;
 
 public class EnemySpawner {
 
@@ -3454,7 +1403,285 @@ public class EnemySpawner {
         System.out.println("Spawned " + enemy.getType() + " at tile (" + tile[0] + "," + tile[1] + ")");
     }
 }
-package Technical;
+package factory;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+import config.GameConfig;
+import domain.character.Character;
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.character.Knight;
+import domain.character.Sorcerer;
+import domain.character.Stats;
+
+public class CharacterFactory {
+
+    private final Random random = new Random();
+
+    public CharacterFactory() {
+    }
+
+    public Enemy createEnemy() {
+        double roll = random.nextDouble();
+
+        Enemy enemy;
+        if (roll < GameConfig.KNIGHT_SPAWN_CHANCE) {
+            enemy = new Knight();
+            enemy.setType("Knight");
+            Stats stats = new Stats();
+            stats.setHp(GameConfig.KNIGHT_STARTING_HP);
+            stats.setDef(GameConfig.KNIGHT_DEF);
+            enemy.setStats(stats);
+        } else if (roll < GameConfig.KNIGHT_SPAWN_CHANCE + GameConfig.SORCERER_SPAWN_CHANCE) {
+            enemy = new Sorcerer();
+            enemy.setType("Sorcerer");
+            Stats stats = new Stats();
+            stats.setHp(GameConfig.SORCERER_STARTING_HP);
+            enemy.setStats(stats);
+        } else {
+            return null;
+        }
+
+        return enemy;
+    }
+
+    // From Diagram 5 (Start GamePlay): creates and returns the list of characters
+    // At game start, only the Hero is created with initial stats from the design
+    // doc:
+    // HP = 17, Mana = 80, STR = random 8-15, DEF = 2
+    // Energy is a design decision (set to 100 as a sensible default)
+    // Enemies are spawned later during gameplay, not at initialization
+    public List<Character> initializeCharacters() {
+        List<Character> characters = new ArrayList<>();
+        Random random = new Random();
+
+        Hero hero = new Hero();
+        Stats heroStats = new Stats();
+        heroStats.setHp(GameConfig.HERO_STARTING_HP);
+        heroStats.setMana(GameConfig.HERO_STARTING_MANA);
+        heroStats.setStr(
+                random.nextInt(GameConfig.HERO_MAX_STR - GameConfig.HERO_MIN_STR + 1) + GameConfig.HERO_MIN_STR);
+        heroStats.setDef(GameConfig.HERO_STARTING_DEF);
+        heroStats.setEnergy(GameConfig.HERO_STARTING_ENERGY);
+        hero.setStats(heroStats);
+
+        characters.add(hero);
+
+        return characters;
+    }
+}
+package factory;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import config.GameConfig;
+import domain.action.Actions;
+import domain.character.Stats;
+import domain.gameobjects.Chest;
+import domain.gameobjects.GameObject;
+import domain.gameobjects.Item;
+import domain.gameobjects.Obstacle;
+import domain.gameobjects.Storage;
+import domain.world.Map;
+
+public class GameObjectFactory {
+
+    public GameObjectFactory() {
+    }
+
+    // From Diagram 1 (Design Map): creates a new Map instance
+    public Map createMap() {
+        Map map = new Map();
+        return map;
+    }
+
+    // From Diagram 1 (Design Map): creates a GameObject based on the given type
+    // string
+    // The type determines which subclass to instantiate
+    public GameObject createObject(String type) {
+        GameObject object;
+
+        switch (type) {
+            case "wall":
+                object = new Obstacle(type);
+                break;
+            case "column":
+                object = new Obstacle(type);
+                break;
+
+            case "chest":
+                object = new Chest(type);
+                break;
+
+            case "crate":
+                object = new Storage(type);
+                break;
+
+            case "potion":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.EAT); // NEW
+                // Set heal amount via stats.hp
+                Stats potionStats = new Stats();
+                potionStats.setHp(GameConfig.POTION_HEAL_AMOUNT); // add this constant, e.g. 5
+                ((Item) object).setStats(potionStats);
+                break;
+            case "food":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.EAT);
+                Stats foodStats = new Stats();
+                foodStats.setEnergy(GameConfig.FOOD_ENERGY_AMOUNT); // e.g. 10
+                ((Item) object).setStats(foodStats);
+                break;
+
+            case "key":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                break;
+
+            case "gem":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                break;
+
+            case "sword":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.EQUIP);
+                Stats swordStats = new Stats();
+                swordStats.setStr(GameConfig.SWORD_ATK);
+                ((Item) object).setStats(swordStats);
+                break;
+
+            case "bow":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.EQUIP);
+                Stats bowStats = new Stats();
+                bowStats.setStr(GameConfig.BOW_ATK);
+                ((Item) object).setStats(bowStats);
+                break;
+
+            case "armor":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                break;
+
+            case "ring":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                break;
+
+            case "scroll":
+                object = new Item(type);
+                object.addAction(Actions.TAKE);
+                object.addAction(Actions.READ_SHADOW_SCROLL); // NEW
+                break;
+
+            default:
+                object = new GameObject();
+                break;
+        }
+
+        return object;
+    }
+
+    // From Diagram 3 (Load Map): parses JSON mapData string and creates GameObjects
+    // Reads each object entry from the JSON "objects" array,
+    // extracts name, type, x, y and uses createObject to build the proper subclass
+    public List<GameObject> createObjects(String mapData) {
+        List<GameObject> itemlist = new ArrayList<>();
+
+        // Find the "objects" array in the JSON
+        int objectsStart = mapData.indexOf("\"objects\"");
+        if (objectsStart == -1) {
+            return itemlist;
+        }
+
+        // Extract each object block between { }
+        int searchFrom = objectsStart;
+        while (true) {
+            int blockStart = mapData.indexOf("{", searchFrom + 1);
+            int arrayEnd = mapData.indexOf("]", objectsStart);
+
+            if (blockStart == -1 || blockStart > arrayEnd) {
+                break;
+            }
+
+            int blockEnd = mapData.indexOf("}", blockStart);
+            if (blockEnd == -1) {
+                break;
+            }
+
+            String block = mapData.substring(blockStart + 1, blockEnd);
+
+            String name = extractJsonStringValue(block, "name");
+            String type = extractJsonStringValue(block, "type");
+            int x = extractJsonIntValue(block, "x");
+            int y = extractJsonIntValue(block, "y");
+
+            GameObject obj = createObject(type);
+            obj.setName(name);
+            obj.setTileX(x);
+            obj.setTileY(y);
+            itemlist.add(obj);
+
+            searchFrom = blockEnd;
+        }
+
+        return itemlist;
+    }
+
+    // Helper: extracts a string value for a given key from a JSON block
+    private String extractJsonStringValue(String block, String key) {
+        String search = "\"" + key + "\": \"";
+        int start = block.indexOf(search);
+        if (start == -1) {
+            return "";
+        }
+        start += search.length();
+        int end = block.indexOf("\"", start);
+        return block.substring(start, end);
+    }
+
+    // Helper: extracts an integer value for a given key from a JSON block
+    private int extractJsonIntValue(String block, String key) {
+        String search = "\"" + key + "\": ";
+        int start = block.indexOf(search);
+        if (start == -1) {
+            return 0;
+        }
+        start += search.length();
+        int end = start;
+        while (end < block.length() && (java.lang.Character.isDigit(block.charAt(end)) || block.charAt(end) == '-')) {
+            end++;
+        }
+        return Integer.parseInt(block.substring(start, end));
+    }
+
+    // From Diagram 4 (Randomly Place Items): creates n random items
+    // Each item gets a random type from the available item types
+    // and random but sensible stats (ATK for weapons, DEF for armors, etc.)
+    public List<GameObject> createRandomItem(int n) {
+        List<GameObject> items = new ArrayList<>();
+        String[] itemTypes = GameConfig.ITEM_TYPES;
+        java.util.Random random = new java.util.Random();
+
+        for (int i = 0; i < n; i++) {
+            String type = itemTypes[random.nextInt(itemTypes.length)];
+            GameObject item = createObject(type);
+            items.add(item);
+        }
+
+        return items;
+    }
+}
+package persistance;
 
 import java.util.List;
 
@@ -3500,12 +1727,19 @@ public class SaveDTOs {
         public String name;
         public String type;
     }
-}package Technical;
+}package persistance;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import Domain.*;
-import Technical.SaveDTOs.*;
+
+import domain.character.Hero;
+import domain.character.Stats;
+import domain.gameobjects.GameObject;
+import domain.gameobjects.Inventory;
+import domain.gameobjects.Item;
+import domain.world.Map;
+import factory.GameObjectFactory;
+import persistance.SaveDTOs.*;
 
 import java.io.*;
 import java.nio.file.*;
@@ -3728,7 +1962,1823 @@ public class PersistenceManager {
 
     public record SaveMetadata(String saveName, String savedAt, String filePath) {
     }
-}package Technical;
+}package domain.character;
+
+import config.GameConfig;
+import domain.status.StatusContainer;
+import domain.world.Targetable;
+
+public class Character implements Targetable {
+
+    private int id;
+    private Stats stats;
+
+    private double x;
+    private double y;
+
+    private double Vx;
+    private double Vy;
+
+    private double speed;
+
+    private final StatusContainer statusContainer; // NEW
+
+    public enum Direction {
+        UP, DOWN, LEFT, RIGHT
+    }
+
+    private Direction facing;
+
+    public Character() {
+        this.speed = GameConfig.ENEMY_SPEED;
+        this.facing = Direction.DOWN;
+        this.stats = new Stats(); // ← initialize here so getStats() is never null
+        this.statusContainer = new StatusContainer(); // NEW
+    }
+
+    public void placeAtTile(int tileX, int tileY) {
+        this.x = tileX * GameConfig.TILE_SIZE + GameConfig.TILE_SIZE / 2.0;
+        this.y = tileY * GameConfig.TILE_SIZE + GameConfig.TILE_SIZE / 2.0;
+    }
+
+    public int getTileX() {
+        return (int) (x / GameConfig.TILE_SIZE);
+    }
+
+    public int getTileY() {
+        return (int) (y / GameConfig.TILE_SIZE);
+    }
+
+    // === Getters and Setters ===
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public Stats getStats() {
+        return stats;
+    }
+
+    public void setStats(Stats stats) {
+        this.stats = stats;
+    }
+
+    // CHANGED: x and y are now double (pixels)
+    public double getX() {
+        return x;
+    }
+
+    public void setX(double x) {
+        this.x = x;
+    }
+
+    public double getY() {
+        return y;
+    }
+
+    public void setY(double y) {
+        this.y = y;
+    }
+
+    public double getSpeed() {
+        return speed;
+    }
+
+    public void setSpeed(double speed) {
+        this.speed = speed;
+    }
+
+    public double getVx() {
+        return Vx;
+    }
+
+    public void setVx(double Vx) {
+        this.Vx = Vx;
+    }
+
+    public double getVy() {
+        return Vy;
+    }
+
+    public void setVy(double Vy) {
+        this.Vy = Vy;
+    }
+
+    public Direction getFacing() {
+        return facing;
+    }
+
+    public void setFacing(Direction facing) {
+        this.facing = facing;
+    }
+
+    public StatusContainer getStatusContainer() { // NEW
+        return statusContainer;
+    }
+}package domain.character;
+
+import domain.motion.MotionObserver;
+import domain.world.World;
+
+/**
+ * A temporary copy of the Hero that mirrors the hero's intended motion
+ * inverted on both axes. Lasts 7 seconds via LifetimeStatus attached at
+ * spawn time, takes no damage, and performs no attacks.
+ *
+ * The clone reacts to the hero's *intended* velocity (pre-collision),
+ * not realized velocity, so it tries to move based on player input even
+ * if the hero is blocked by a wall. It then runs through World's motion
+ * integration independently, so its own walls block it.
+ *
+ * Lifecycle:
+ *   - Constructed by SpawnCloneEffect.
+ *   - Subscribed to the hero by World.spawnEntity (via attach()).
+ *   - Unsubscribed when removed by World.removeEntity (via detach()).
+ *
+ * The attach/detach split (rather than constructor side effects) avoids
+ * leaking 'this' before construction completes.
+ */
+public class ShadowClone extends Character implements MotionObserver {
+
+    private final Hero hero;
+    private final World world;
+
+    public ShadowClone(Hero hero, World world) {
+        this.hero = hero;
+        this.world = world;
+    }
+
+    @Override
+    public void onHeroMotion(double heroVx, double heroVy, double deltaTime) {
+        // Mirror inverted: hero up → clone down, hero left → clone right.
+        setVx(-heroVx);
+        setVy(-heroVy);
+
+        // Integrate motion through World so wall collisions for the
+        // clone are checked at the clone's own position, independently
+        // of the hero's collision check.
+        world.moveCharacter(this, deltaTime);
+    }
+
+    /** Subscribes this clone to its hero. Called by World.spawnEntity. */
+    public void attach() {
+        hero.addMotionObserver(this);
+    }
+
+    /** Unsubscribes this clone from its hero. Called by World.removeEntity. */
+    public void detach() {
+        hero.removeMotionObserver(this);
+    }
+
+    public Hero getHero() {
+        return hero;
+    }
+}package domain.character;
+
+import config.GameConfig;
+import domain.world.World;
+
+public class Enemy extends Character {
+
+    private String type;
+
+    public Enemy() {
+        this.setSpeed(GameConfig.ENEMY_SPEED); // ADD THIS LINE
+    }
+
+    public String getType() {
+        return type; // was: return null;
+    }
+
+    public void setType(String type) {
+        this.type = type; // was: empty body
+    }
+
+    public void updateAI(World world) {
+        Character target = pickTarget(world);
+
+        if (target != null) {
+            double moveX = target.getX() - this.getX();
+            double moveY = target.getY() - this.getY();
+            double length = Math.sqrt(moveX * moveX + moveY * moveY);
+            if (length > 0) {
+                this.setVx((moveX / length) * this.getSpeed());
+                this.setVy((moveY / length) * this.getSpeed());
+            }
+        } else {
+            if (this.getVx() == 0 && this.getVy() == 0) {
+                pickRandomDirection();
+            }
+        }
+    }
+
+    protected Character pickTarget(World world) {
+        Character best = null;
+        double bestDist = Double.MAX_VALUE;
+
+        for (Character c : world.getPursueTargets()) {
+            int dx = Math.abs(this.getTileX() - c.getTileX());
+            int dy = Math.abs(this.getTileY() - c.getTileY());
+            int distance = Math.max(dx, dy);
+
+            if (distance <= GameConfig.KNIGHT_VISION_RANGE && distance < bestDist) {
+                best = c;
+                bestDist = distance;
+            }
+        }
+        return best;
+    }
+
+    private void pickRandomDirection() {
+        int dir = new java.util.Random().nextInt(4);
+        switch (dir) {
+            case 0 -> {
+                setVx(0);
+                setVy(-getSpeed());
+            } // up
+            case 1 -> {
+                setVx(0);
+                setVy(getSpeed());
+            } // down
+            case 2 -> {
+                setVx(-getSpeed());
+                setVy(0);
+            } // left
+            case 3 -> {
+                setVx(getSpeed());
+                setVy(0);
+            } // right
+        }
+    }
+}
+package domain.character;
+
+public class Sorcerer extends Enemy {
+
+    public Sorcerer() {
+    }
+}
+package domain.character;
+
+
+public class Knight extends Enemy {
+
+    public Knight() {
+    }
+}
+package domain.character;
+
+public class Stats {
+
+    private int hp;
+    private int mana;
+    private int str;
+    private int def;
+    private int energy;
+
+    public Stats() {
+    }
+
+    /**
+     * Reads the current value of the given stat.
+     */
+    public int get(StatType type) {
+        switch (type) {
+            case HP:
+                return hp;
+            case MANA:
+                return mana;
+            case STR:
+                return str;
+            case DEF:
+                return def;
+            case ENERGY:
+                return energy;
+            default:
+                throw new IllegalArgumentException("Unknown stat: " + type);
+        }
+    }
+
+    /**
+     * Writes the given stat. Negative values are clamped to zero.
+     * Use this for general writes; use modifyBy() for relative changes.
+     */
+    public void set(StatType type, int value) {
+        int clamped = Math.max(0, value);
+        switch (type) {
+            case HP:
+                hp = clamped;
+                break;
+            case MANA:
+                mana = clamped;
+                break;
+            case STR:
+                str = clamped;
+                break;
+            case DEF:
+                def = clamped;
+                break;
+            case ENERGY:
+                energy = clamped;
+                break;
+            default:
+                throw new IllegalArgumentException("Unknown stat: " + type);
+        }
+    }
+
+    /**
+     * Adjusts a stat by the given delta (positive or negative).
+     * Result is clamped to zero — stats never go negative.
+     *
+     * Note: this method does NOT clamp to a maximum. The spec talks about
+     * HP being capped (a health potion can't take you above max HP), but
+     * we don't track max values in Stats yet. When max-tracking is added,
+     * this is the place to enforce the upper bound.
+     */
+    public void modifyBy(StatType type, int delta) {
+        set(type, get(type) + delta);
+    }
+
+    public int getHp() {
+        return hp;
+    }
+
+    public void setHp(int hp) {
+        this.hp = hp;
+    }
+
+    public int getMana() {
+        return mana;
+    }
+
+    public void setMana(int mana) {
+        this.mana = mana;
+    }
+
+    public int getStr() {
+        return str;
+    }
+
+    public void setStr(int str) {
+        this.str = str;
+    }
+
+    public int getDef() {
+        return def;
+    }
+
+    public void setDef(int def) {
+        this.def = def;
+    }
+
+    public int getEnergy() {
+        return energy;
+    }
+
+    public void setEnergy(int energy) {
+        this.energy = energy;
+    }
+}
+package domain.character;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import config.GameConfig;
+import domain.gameobjects.Inventory;
+import domain.gameobjects.Item;
+import domain.motion.MotionObserver;
+
+public class Hero extends Character {
+
+    private Inventory inventory;
+    private Item equippedWeapon; // NEW
+    private final List<MotionObserver> motionObservers = new ArrayList<>();
+    private double energyAccumulator = 0.0;
+    private double energy_drain_per_sec;
+
+    public Hero() {
+        this.inventory = new Inventory();
+        this.setSpeed(GameConfig.HERO_SPEED); // ADD THIS LINE
+        this.energy_drain_per_sec = GameConfig.ENERGY_DRAIN_PER_SECOND;
+    }
+
+    // From Diagram 8 (Pick an Item): attempts to place an item into the hero's
+    // inventory
+    // Returns true if the item was successfully added, false if inventory is full
+    public boolean placeInventory(Item item) {
+        if (inventory.isFull()) {
+            return false;
+        }
+        System.out.println("Item added to inventory: ");
+        return inventory.addItem(item);
+    }
+
+    // From Diagram 10 (Eat Item): applies stat changes from a consumed item to the
+    // hero
+    // Adds the item's stat values to the hero's current stats
+    // Returns true if stats were successfully updated
+    public boolean updateStats(Stats stat) {
+        Stats heroStats = getStats();
+        if (heroStats == null || stat == null) {
+            return false;
+        }
+
+        heroStats.setHp(heroStats.getHp() + stat.getHp());
+        heroStats.setMana(heroStats.getMana() + stat.getMana());
+        heroStats.setStr(heroStats.getStr() + stat.getStr());
+        heroStats.setDef(heroStats.getDef() + stat.getDef());
+        heroStats.setEnergy(heroStats.getEnergy() + stat.getEnergy());
+
+        return true;
+    }
+
+    public boolean removeFromInventory(Item item) {
+        boolean removed = inventory.removeItem(item);
+        if (removed && item == equippedWeapon) {
+            equippedWeapon = null;
+        }
+        return removed;
+    }
+
+    public void addMotionObserver(MotionObserver observer) {
+        motionObservers.add(observer);
+    }
+
+    public void removeMotionObserver(MotionObserver observer) {
+        motionObservers.remove(observer);
+    }
+
+    /**
+     * Notify all observers of this frame's intended motion.
+     * Called by the controller layer after input translation and before
+     * collision processing.
+     *
+     * Defensive copy: an observer's reaction (typically the clone moving
+     * itself) might in turn cause clone removal, which would unsubscribe
+     * mid-iteration. Iterating a copy avoids ConcurrentModificationException
+     * without forcing observers to defer their cleanup.
+     */
+    public void notifyMotion(double Vx, double Vy, double deltaTime) {
+        List<MotionObserver> snapshot = new ArrayList<>(motionObservers);
+        for (MotionObserver o : snapshot) {
+            o.onHeroMotion(Vx, Vy, deltaTime);
+        }
+    }
+
+    public void onTick(double deltaTime) {
+        if (getVx() == 0 && getVy() == 0) {
+            return;
+        }
+        energyAccumulator += energy_drain_per_sec * deltaTime;
+        int drain = (int) energyAccumulator;
+        if (drain >= 1) {
+            energyAccumulator -= drain;
+            System.out.println("Modified hero energy");
+            getStats().modifyBy(StatType.ENERGY, -drain);
+        }
+    }
+
+    public Inventory getInventory() {
+        return inventory;
+    }
+
+    public void setInventory(Inventory inventory) {
+        this.inventory = inventory;
+    }
+
+    public Item getEquippedWeapon() {
+        return equippedWeapon;
+    }
+
+    public void setEquippedWeapon(Item equippedWeapon) {
+        this.equippedWeapon = equippedWeapon;
+    }
+
+}
+package domain.character;
+
+/**
+ * The five character stats tracked by the game.
+ * Used by ModifyStatEffect and other effects/systems that need to
+ * refer to a specific stat dynamically.
+ */
+public enum StatType {
+    HP,
+    MANA,
+    STR,
+    DEF,
+    ENERGY
+}package domain.motion;
+
+/**
+ * Subscribers to a Hero's motion updates. Notified each frame with the
+ * hero's intended velocity — i.e., the velocity before collision
+ * processing, so observers can react to hero intent rather than to
+ * realized motion.
+ *
+ * Used by ShadowClone to mirror the hero's motion (inverted), but
+ * intentionally generic so future entities (escort NPCs, magic familiars,
+ * etc.) can also subscribe.
+ */
+public interface MotionObserver {
+
+    /**
+     * Called once per frame, after the hero's input has been translated
+     * into velocity but before collision processing.
+     *
+     * @param Vx        hero's intended X velocity this frame
+     * @param Vy        hero's intended Y velocity this frame
+     * @param deltaTime frame duration in seconds
+     */
+    void onHeroMotion(double Vx, double Vy, double deltaTime);
+}
+package domain.action.effects;
+
+import domain.action.ActionContext;
+import domain.gameobjects.GameObject;
+import domain.world.Map;
+import domain.world.Targetable;
+
+/**
+ * Removes the action's target from the map at its current tile coordinates.
+ *
+ * Preconditions (canApply):
+ * - The map exists and contains the target at its claimed tile.
+ *
+ * State changes (apply):
+ * - Map tile at target's coordinates is cleared.
+ *
+ * Pairing order matters: in TAKE, AddToInventoryEffect must come before
+ * RemoveFromMapEffect. If AddToInventory's precondition fails (full
+ * inventory), the gate stops the chain and the item stays on the map.
+ */
+public class RemoveFromMapEffect implements Effect {
+
+    @Override
+    public boolean canApply(ActionContext ctx) {
+        Targetable target = ctx.getTarget();
+        if (!(target instanceof GameObject)) {
+            return false;
+        }
+        GameObject obj = (GameObject) target;
+        Map map = ctx.getWorld().getMap();
+        if (map == null) {
+            return false;
+        }
+        GameObject atTile = map.getObject(obj.getTileX(), obj.getTileY());
+        return atTile == obj;
+    }
+
+    @Override
+    public void apply(ActionContext ctx) {
+        GameObject target = (GameObject) ctx.getTarget();
+        ctx.getWorld().removeMapObject(target.getTileX(), target.getTileY());
+    }
+}package domain.action.effects;
+
+import domain.action.ActionContext;
+import domain.character.Hero;
+import domain.gameobjects.Item;
+
+/**
+ * Marks the target Item as the hero's currently equipped weapon.
+ *
+ * Per spec (page 8): "at any time hero can carry multiple weapons but only
+ * one of them can be equipped. Equipped weapon keeps occupying space on
+ * the inventory. Equipping another weapon automatically unequips the
+ * current one."
+ *
+ * The equipped weapon is referenced by Hero.equippedWeapon but remains
+ * physically present in the inventory list — the field is a pointer
+ * into the inventory, not a separate storage slot. Equipping a new
+ * weapon simply overwrites the pointer; the old weapon stays in
+ * inventory, the new one stays in inventory, only the active reference
+ * changes.
+ *
+ * Preconditions (canApply):
+ * - Target is an Item.
+ * - Hero exists.
+ * - The item is in the hero's inventory (you must pick a weapon up
+ * before equipping it).
+ * - The item is not already equipped (avoids no-op clutter in the
+ * menu — re-equipping an already-equipped weapon does nothing).
+ *
+ * State changes (apply):
+ * - Hero.equippedWeapon is set to the target.
+ */
+public class EquipWeaponEffect implements Effect {
+
+    @Override
+    public boolean canApply(ActionContext ctx) {
+        if (!(ctx.getTarget() instanceof Item)) {
+            return false;
+        }
+        Hero hero = ctx.getWorld().getHero();
+        if (hero == null) {
+            return false;
+        }
+        Item target = (Item) ctx.getTarget();
+        if (!hero.getInventory().getItems().contains(target)) {
+            return false;
+        }
+        // Already equipped — no work to do, no menu clutter.
+        if (target == hero.getEquippedWeapon()) {
+            return false;
+        }
+        return true;
+    }
+
+    @Override
+    public void apply(ActionContext ctx) {
+        Item weapon = (Item) ctx.getTarget();
+        ctx.getWorld().getHero().setEquippedWeapon(weapon);
+    }
+}package domain.action.effects;
+
+import domain.action.ActionContext;
+import domain.character.StatType;
+import domain.character.Stats;
+import domain.gameobjects.Item;
+
+/**
+ * Reads stat bonuses from the target Item's stats and applies them to the
+ * source character. Unlike ModifyStatEffect, the delta is not fixed at
+ * construction time — it's read from the item, so different instances of
+ * the same item type can have different effects (e.g. small potion +5 HP
+ * vs. large potion +15 HP).
+ *
+ * Applies all non-zero stats on the item: hp, mana, str, def, energy.
+ * This means a hypothetical "elixir" with hp+5 AND mana+5 set on its
+ * stats would replenish both with one effect. Items that should only
+ * affect one stat must have only that stat set on their Stats.
+ *
+ * Preconditions (canApply):
+ * - Target is an Item.
+ * - Source character exists.
+ * - Target has a Stats object attached (not null).
+ *
+ * State changes (apply):
+ * - Each non-zero stat on the item is added to the source's matching stat.
+ */
+public class ConsumeStatBonusEffect implements Effect {
+
+    @Override
+    public boolean canApply(ActionContext ctx) {
+        if (!(ctx.getTarget() instanceof Item)) {
+            return false;
+        }
+        Item item = (Item) ctx.getTarget();
+        if (item.getStats() == null) {
+            return false;
+        }
+        return ctx.getSource() != null;
+    }
+
+    @Override
+    public void apply(ActionContext ctx) {
+        Item item = (Item) ctx.getTarget();
+        Stats bonus = item.getStats();
+        Stats target = ctx.getSource().getStats();
+
+        // Apply each non-zero stat. Zero values mean "don't change this stat."
+        // We use modifyBy so values clamp to >= 0 (for negative bonuses,
+        // which a hypothetical poisoned food might have).
+        if (bonus.getHp() != 0)
+            target.modifyBy(StatType.HP, bonus.getHp());
+        if (bonus.getMana() != 0)
+            target.modifyBy(StatType.MANA, bonus.getMana());
+        if (bonus.getStr() != 0)
+            target.modifyBy(StatType.STR, bonus.getStr());
+        if (bonus.getDef() != 0)
+            target.modifyBy(StatType.DEF, bonus.getDef());
+        if (bonus.getEnergy() != 0)
+            target.modifyBy(StatType.ENERGY, bonus.getEnergy());
+
+    }
+}package domain.action.effects;
+
+import domain.action.ActionContext;
+import domain.character.Hero;
+import domain.gameobjects.Item;
+
+/**
+ * Removes the action's target Item from the hero's inventory.
+ *
+ * Used by consumable actions (EAT, DRINK, consumable READ) and DISCARD.
+ *
+ * Preconditions (canApply):
+ * - Target is an Item.
+ * - Hero exists.
+ * - The target is actually present in the hero's inventory.
+ *
+ * State changes (apply):
+ * - Item is removed from the hero's inventory.
+ */
+public class RemoveFromInventoryEffect implements Effect {
+
+    @Override
+    public boolean canApply(ActionContext ctx) {
+        if (!(ctx.getTarget() instanceof Item)) {
+            return false;
+        }
+        Hero hero = ctx.getWorld().getHero();
+        if (hero == null) {
+            return false;
+        }
+        // The strongest check: the actual item is in the inventory.
+        // Catches the case where the action was constructed from a stale
+        // reference to an item that's already been consumed/discarded.
+        return hero.getInventory().getItems().contains(ctx.getTarget());
+    }
+
+    @Override
+    public void apply(ActionContext ctx) {
+        Item item = (Item) ctx.getTarget();
+        ctx.getWorld().getHero().removeFromInventory(item);
+    }
+}package domain.action.effects;
+
+import domain.action.ActionContext;
+
+/**
+ * An atomic, named state change applied as part of an Action.
+ *
+ * Effects compose: a complex Action is a list of small Effects executed in
+ * order. Each Effect describes a single delta to game state — never a
+ * behavior over time (that's what Status is for) and never a one-shot UI
+ * concern (handle that in the action's caller).
+ *
+ * Failure model: every Effect declares a canApply precondition. A
+ * CompositeAction runs canApply on every effect first; only if all pass
+ * does it run apply. This avoids partial-application bugs where one
+ * effect commits and a later one fails, leaving the world in a half-state.
+ *
+ * Contract: if canApply(ctx) returns true, apply(ctx) must succeed.
+ * Effects that violate this contract will produce inconsistent state.
+ */
+public interface Effect {
+
+    /**
+     * Whether this effect can currently be applied given the context.
+     * Must be a pure check — do not mutate state here.
+     */
+    boolean canApply(ActionContext ctx);
+
+    /**
+     * Apply the state change. Called only after canApply has returned true
+     * for every effect in the composite chain.
+     */
+    void apply(ActionContext ctx);
+}package domain.action.effects;
+
+import domain.action.ActionContext;
+import domain.character.Hero;
+import domain.gameobjects.Item;
+
+/**
+ * Adds the action's target Item to the hero's inventory.
+ *
+ * Preconditions (canApply):
+ * - Target is an Item (not a wall, not a static object).
+ * - Hero exists in the world.
+ * - Hero's inventory has at least one free slot.
+ *
+ * State changes (apply):
+ * - Item is appended to the hero's inventory.
+ *
+ * This effect does NOT remove the item from the map. Pair it with
+ * RemoveFromMapEffect to express "TAKE" as a complete action.
+ */
+public class AddToInventoryEffect implements Effect {
+
+    @Override
+    public boolean canApply(ActionContext ctx) {
+        // Target must be an Item — you can't put a wall in your pocket.
+        if (!(ctx.getTarget() instanceof Item)) {
+            return false;
+        }
+        // Hero must exist. In practice it always will during normal play,
+        // but we don't assume.
+        Hero hero = ctx.getWorld().getHero();
+        if (hero == null) {
+            return false;
+        }
+        // The actual capacity check.
+        return !hero.getInventory().isFull();
+    }
+
+    @Override
+    public void apply(ActionContext ctx) {
+        // By contract, canApply has already returned true, so all of these
+        // casts and accesses are safe. We do not re-check; doing so would
+        // both duplicate the precondition logic and mask contract violations.
+        Item item = (Item) ctx.getTarget();
+        Hero hero = ctx.getWorld().getHero();
+        hero.getInventory().addItem(item);
+    }
+}package domain.action.effects;
+
+import domain.action.ActionContext;
+import domain.character.Hero;
+import domain.character.ShadowClone;
+import domain.status.LifetimeStatus;
+import domain.world.Map;
+
+/**
+ * Spawns a ShadowClone next to the hero, lasting 7 seconds.
+ *
+ * Preconditions (canApply):
+ * - Hero exists.
+ * - There's at least one walkable, empty tile adjacent to the hero
+ * for the clone to spawn on.
+ *
+ * State changes (apply):
+ * - A new ShadowClone is constructed at a free adjacent tile.
+ * - A LifetimeStatus(7s) is attached to it.
+ * - The clone is added to the world (which subscribes it to the hero).
+ */
+public class SpawnCloneEffect implements Effect {
+
+    private static final double LIFETIME_SECONDS = 7.0;
+
+    @Override
+    public boolean canApply(ActionContext ctx) {
+        Hero hero = ctx.getWorld().getHero();
+        if (hero == null) {
+            return false;
+        }
+        return findSpawnTile(ctx) != null;
+    }
+
+    @Override
+    public void apply(ActionContext ctx) {
+        Hero hero = ctx.getWorld().getHero();
+        int[] spawn = findSpawnTile(ctx);
+        // canApply guarantees spawn != null — if it's null here, the
+        // contract was violated by the caller.
+
+        ShadowClone clone = new ShadowClone(hero, ctx.getWorld());
+        clone.placeAtTile(spawn[0], spawn[1]);
+        clone.getStatusContainer().add(new LifetimeStatus(LIFETIME_SECONDS));
+
+        ctx.getWorld().spawnEntity(clone);
+    }
+
+    /**
+     * Finds an empty walkable tile in the 8 cells adjacent to the hero.
+     * Returns null if the hero is fully surrounded by walls or objects.
+     */
+    private int[] findSpawnTile(ActionContext ctx) {
+        Hero hero = ctx.getWorld().getHero();
+        Map map = ctx.getWorld().getMap();
+        if (map == null) {
+            return null;
+        }
+
+        int hx = hero.getTileX();
+        int hy = hero.getTileY();
+
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (dx == 0 && dy == 0) {
+                    continue;
+                }
+                int tx = hx + dx;
+                int ty = hy + dy;
+                if (map.isWalkable(tx, ty) && map.getObject(tx, ty) == null) {
+                    return new int[] { tx, ty };
+                }
+            }
+        }
+        return null;
+    }
+}package domain.action;
+
+/**
+ * An invocable interaction associated with a GameObject or Item.
+ *
+ * Actions are surfaced to the player through the right-click menu. When
+ * selected, an Action is invoked with an ActionContext that bundles the
+ * target, the source character, and the World it operates on.
+ *
+ * The default implementation is CompositeAction, which decomposes an
+ * action into a list of small reusable Effects. Custom Action subclasses
+ * are appropriate only when the logic genuinely doesn't fit the effect
+ * composition model — these should be rare.
+ */
+public interface Action {
+
+    /**
+     * The verb name displayed in the action menu (e.g. "take", "eat").
+     * The full menu text is composed at render time as "<verb> <target name>".
+     */
+    String getActionName();
+
+    /**
+     * Whether this action can currently be performed.
+     * The UI uses this to gate menu enablement (grayed-out items in the
+     * spec's "TAKE [can't pick object]" example). Implementations should
+     * be pure reads — no mutations.
+     */
+    boolean canExecute(ActionContext ctx);
+
+    /**
+     * Executes the action. Implementations must check canExecute first
+     * and no-op if it returns false. Most implementations delegate to
+     * a list of Effects (see CompositeAction).
+     */
+    void execute(ActionContext ctx);
+}package domain.action;
+
+import domain.world.Targetable;
+import domain.world.World;
+
+/**
+ * The bundle of information passed to every Effect when an Action executes.
+ * <p>
+ * Bundles together:
+ * - the target — the GameObject or Item the action is operating on
+ * (the clicked map object, or the inventory item)
+ * - the world — the mutable game world the effect acts against
+ * - the source — the character invoking the action (currently always
+ * the hero, but kept as a field so future enemy actions can reuse
+ * the same plumbing)
+ * <p>
+ * The context is constructed once at action invocation time and passed
+ * through the entire effect chain. Effects must not mutate the context
+ * itself — only the world it points at.
+ */
+public final class ActionContext {
+
+    private final Targetable target;
+    private final Character source;
+    private final World world;
+
+    public ActionContext(Targetable target, Character source, World world) {
+        this.target = target;
+        this.source = source;
+        this.world = world;
+    }
+
+    public Targetable getTarget() {
+        return target;
+    }
+
+    public Character getSource() {
+        return source;
+    }
+
+    public World getWorld() {
+        return world;
+    }
+}package domain.action;
+
+import java.util.List;
+
+import domain.action.effects.Effect;
+
+/**
+ * An Action implemented as an ordered list of Effects.
+ *
+ * This is the default Action implementation for the game. Most actions
+ * (TAKE, EAT, DRINK, EQUIP, READ, OPEN, BREAK, DISCARD, SEARCH) are
+ * expressed as a list of small reusable effects rather than as a
+ * dedicated Action subclass.
+ *
+ * Failure model: canExecute returns true only if every effect's
+ * canApply returns true. If canExecute is false at the moment of
+ * invocation, execute does nothing — this is the "all or nothing"
+ * guarantee that keeps the world consistent.
+ *
+ * The UI uses canExecute to decide whether the action's menu item
+ * should be enabled or shown grayed out. The action's display name is
+ * "<verb> <target name>" (e.g. "take red potion") composed at render
+ * time, not stored on the Action.
+ */
+public class CompositeAction implements Action {
+
+    private final String name;
+    private final List<Effect> effects;
+
+    public CompositeAction(String name, List<Effect> effects) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Action name must be non-blank");
+        }
+        if (effects == null) {
+            throw new IllegalArgumentException("Effects list must not be null");
+        }
+        this.name = name;
+        // Defensive copy: callers shouldn't be able to mutate the action
+        // by editing the list they passed in.
+        this.effects = List.copyOf(effects);
+    }
+
+    @Override
+    public String getActionName() {
+        return name;
+    }
+
+    /**
+     * True only if every effect in the chain reports canApply.
+     * Used by the UI to gate menu enablement and by execute as the
+     * precondition gate.
+     */
+    public boolean canExecute(ActionContext ctx) {
+        for (Effect e : effects) {
+            if (!e.canApply(ctx)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Run the effect chain if all preconditions pass. If any effect's
+     * canApply returns false, no effect runs — the action is a no-op.
+     */
+    public void execute(ActionContext ctx) {
+        if (!canExecute(ctx)) {
+            return;
+        }
+        for (Effect e : effects) {
+            e.apply(ctx);
+        }
+    }
+
+}package domain.action;
+
+import java.util.List;
+
+import domain.world.Targetable;
+
+/**
+ * The result of clicking on something interactable in the world.
+ * Bundles the targeted object together with its available actions so the
+ * UI can display a menu and invoke actions without re-deriving the target.
+ *
+ * Returned by PlayManager.clickObject and PlayManager.clickInventoryItem.
+ * Either field may be null if the click was on nothing interactable —
+ * callers should check getTarget() != null before using.
+ */
+public final class ClickResult {
+
+    private final Targetable target;
+    private final List<Action> actions;
+
+    public ClickResult(Targetable target, List<Action> actions) {
+        this.target = target;
+        this.actions = actions;
+    }
+
+    public Targetable getTarget() {
+        return target;
+    }
+
+    public List<Action> getActions() {
+        return actions;
+    }
+
+    /** Returns true if this click landed on something interactable. */
+    public boolean isValid() {
+        return target != null && actions != null && !actions.isEmpty();
+    }
+}package domain.action;
+
+import java.util.List;
+
+import domain.action.effects.AddToInventoryEffect;
+import domain.action.effects.ConsumeStatBonusEffect;
+import domain.action.effects.EquipWeaponEffect;
+import domain.action.effects.RemoveFromInventoryEffect;
+import domain.action.effects.RemoveFromMapEffect;
+import domain.action.effects.SpawnCloneEffect;
+
+/**
+ * Centralized constants for the standard action types. Each constant is
+ * a single shared, stateless CompositeAction instance — actions hold no
+ * per-invocation state, so sharing across all targets is safe.
+ *
+ * Items obtain actions by referencing these constants in GameObjectFactory:
+ * item.addAction(Actions.TAKE);
+ * item.addAction(Actions.EAT);
+ */
+public final class Actions {
+
+        public static final Action TAKE = new CompositeAction(
+                        "take",
+                        List.of(new AddToInventoryEffect(),
+                                        new RemoveFromMapEffect()));
+
+        public static final Action EAT = new CompositeAction(
+                        "eat",
+                        List.of(new ConsumeStatBonusEffect(),
+                                        new RemoveFromInventoryEffect()));
+
+        public static final Action EQUIP = new CompositeAction(
+                        "equip",
+                        List.of(new EquipWeaponEffect()));
+        /**
+         * READ action for shadow clone scrolls specifically. Other scroll
+         * types (fireball, freeze, etc.) would have their own READ_*
+         * constants with different effect chains.
+         *
+         * Precondition (via RemoveFromInventoryEffect) requires the scroll
+         * be in the hero's inventory — per spec, scrolls cannot be read
+         * directly from the ground.
+         */
+        public static final Action READ_SHADOW_SCROLL = new CompositeAction(
+                        "read",
+                        List.of(new SpawnCloneEffect(),
+                                        new RemoveFromInventoryEffect()));
+
+        // Other actions to be added as their effects become available:
+        // DRINK, EQUIP, READ, OPEN, BREAK, SEARCH, DISCARD, USE-with-key.
+
+        private Actions() {
+                // Utility class — never instantiated.
+        }
+}package domain.gameobjects;
+
+import domain.character.Stats;
+
+public class Item extends GameObject {
+
+    private Stats stats;
+
+    public Item() {
+    }
+
+    public Item(String type) {
+        this.setType(type);
+        this.setName(type);
+
+    }
+
+    // From Diagram 10 (Eat Item): returns the stats of the item
+    public Stats getStats() {
+        return stats;
+    } // was: return null
+
+    public void setStats(Stats stats) {
+        this.stats = stats;
+    } // was: empty body
+}
+package domain.gameobjects;
+
+public class SearchableLocation extends GameObject {
+
+    private Item hiddenItem;
+
+    public SearchableLocation() {
+    }
+
+    public Item search() {
+        Item found = hiddenItem;
+        hiddenItem = null; // item can only be found once
+        return found; // was: return null;
+    }
+
+    public boolean hasHiddenItem() {
+        return hiddenItem != null; // was: return false;
+    }
+
+    public void setHiddenItem(Item item) {
+        this.hiddenItem = item; // was: empty body
+    }
+}
+package domain.gameobjects;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Chest extends GameObject {
+
+    private List<Item> items;
+
+    public Chest(String type) {
+        this.setName(type);
+        this.setType(type);
+        this.items = new ArrayList<>();
+    }
+
+    public List<Item> getItems() {
+        return items; // was: return null;
+    }
+}
+package domain.gameobjects;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import domain.action.Action;
+import domain.world.Targetable;
+
+public class GameObject implements Targetable {
+
+    private String name;
+    private String type;
+    private int x;
+    private int y;
+    private List<Action> actions;
+
+    public GameObject() {
+        this.actions = new ArrayList<>();
+    }
+
+    // From Diagram 7 (Display): returns list of available interactions/actions
+    public List<Action> getInteractions() {
+        return actions;
+    }
+
+    public void addAction(Action action) {
+        actions.add(action);
+    }
+
+    public void removeAction(Action action) {
+        actions.remove(action);
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public int getTileX() {
+        return x;
+    }
+
+    public void setTileX(int x) {
+        this.x = x;
+    }
+
+    public int getTileY() {
+        return y;
+    }
+
+    public void setTileY(int y) {
+        this.y = y;
+    }
+}
+package domain.gameobjects;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Storage extends GameObject {
+
+    private int size;
+    private List<Item> storedItems;
+
+    public Storage(String type) {
+        this.storedItems = new ArrayList<>();
+        this.setName(type);
+        this.setType(type);
+    }
+
+    public List<Item> getStoredItems() {
+        return storedItems;
+    }
+
+    public boolean addItem(Item item) {
+        storedItems.add(item);
+        return true;
+    }
+
+    public boolean removeItem(Item item) {
+        return storedItems.remove(item);
+    }
+}
+package domain.gameobjects;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import config.GameConfig;
+
+public class Inventory {
+
+    private int size;
+    private List<Item> items;
+
+    public Inventory() {
+        this.size = GameConfig.INVENTORY_MAX_SIZE;
+        this.items = new ArrayList<>();
+    }
+
+    public int getSize() {
+        return size;
+    }
+
+    public List<Item> getItems() {
+        return items;
+    }
+
+    // Adds an item to the inventory if there is space
+    // Returns true if successfully added, false if inventory is full
+    public boolean addItem(Item item) {
+        if (isFull()) {
+            return false;
+        }
+        items.add(item);
+        return true;
+    }
+
+    // Removes an item from the inventory
+    // Returns true if the item was found and removed, false otherwise
+    public boolean removeItem(Item item) {
+        return items.remove(item);
+    }
+
+    // Returns true if the inventory has reached its maximum capacity
+    public boolean isFull() {
+        return items.size() >= size;
+    }
+
+    // Returns true if the inventory contains no items
+    public boolean isEmpty() {
+        return items.isEmpty();
+    }
+
+    // Returns the item at the given index, or null if index is invalid
+    public Item getItem(int index) {
+        if (index >= 0 && index < items.size()) {
+            return items.get(index);
+        }
+        return null;
+    }
+}
+package domain.gameobjects;
+
+import domain.character.Stats;
+
+public class Obstacle extends GameObject {
+
+    private Stats stats;
+
+    public Obstacle(String type) {
+        this.setType(type);
+        this.setName(type); // Set the name of the obstacle to its type for easier identification
+    }
+}
+package domain.world;
+
+import java.util.List;
+
+import domain.character.Character;
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.character.ShadowClone;
+
+/**
+ * The mutable game world that statuses and effects act upon.
+ * Read-only views are accessed through getters; mutations go through the
+ * named methods below so all changes funnel through a single, observable
+ * surface.
+ */
+public interface World {
+
+    // === Read access ===
+
+    Map getMap();
+
+    Hero getHero();
+
+    List<Enemy> getEnemies();
+
+    // === Mutations ===
+
+    /**
+     * Schedules removal of an entity (hero or enemy) from the world.
+     * Removal may be deferred until the current tick phase completes,
+     * so callers should not assume the entity is gone immediately.
+     */
+    void removeEntity(Character entity);
+
+    /**
+     * Adds a newly created entity to the world. The entity must already
+     * have its position set.
+     */
+    void spawnEntity(Character entity);
+
+    /**
+     * Removes the GameObject at the given tile coordinates from the map.
+     * No-op if the tile is empty or out of bounds.
+     */
+    void removeMapObject(int tileX, int tileY);
+
+    /**
+     * Integrates a character's velocity into its position for one frame,
+     * applying collision detection against the map. The character's
+     * velocity components may be zeroed if collision blocks motion on
+     * that axis.
+     *
+     * Used by motion observers (the shadow clone) and by AI tick systems
+     * to advance their entities through the world.
+     */
+    void moveCharacter(Character character, double deltaTime);
+
+    /**
+     * Active shadow clones in the world. Clones are subscribed observers
+     * of the hero's motion and have their own status containers.
+     */
+    List<ShadowClone> getClones();
+
+    List<Character> getPursueTargets();
+}package domain.world;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import config.GameConfig;
+import domain.character.Character;
+import domain.gameobjects.Chest;
+import domain.gameobjects.GameObject;
+import domain.gameobjects.Obstacle;
+
+public class Map {
+
+    private int width;
+    private int height;
+    private GameObject[][] grid; // items, chests, storage on the grid
+
+    public Map() {
+        this.width = GameConfig.MAP_DEFAULT_WIDTH;
+        this.height = GameConfig.MAP_DEFAULT_HEIGHT;
+        this.initializeEmptyMap();
+    }
+
+    public Map(int width, int height) {
+        this.width = width;
+        this.height = height;
+        this.initializeEmptyMap();
+    }
+
+    public void initializeEmptyMap() {
+        grid = new GameObject[width][height];
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                grid[x][y] = null;
+            }
+        }
+    }
+
+    // From Diagram 1 (Design Map): places a created object on its (x, y) tile
+    public void addObject(GameObject createdObject) {
+        int x = createdObject.getTileX();
+        int y = createdObject.getTileY();
+
+        if (isWithinBounds(x, y)) {
+            grid[x][y] = createdObject;
+        }
+    }
+
+    // From Diagram 7 (Display): returns the type of object at given coordinates
+    public String getType(int x, int y) {
+        if (!isWithinBounds(x, y)) {
+            return null;
+        }
+        GameObject obj = grid[x][y];
+        if (obj == null) {
+            return null;
+        }
+        return obj.getType();
+    }
+
+    // Helper: returns the GameObject at (x, y), or null if tile is empty or out of
+    // bounds
+    // Used by PlayManager for Diagrams 7, 8, 9 to retrieve the actual object after
+    // getting its type
+    public GameObject getObject(int x, int y) {
+        if (!isWithinBounds(x, y)) {
+            return null;
+        }
+        GameObject obj = grid[x][y];
+        if (obj == null) {
+            return null;
+        }
+        return obj;
+    }
+
+    // Helper: removes the object from the tile at (x, y)
+    // Used after taking an item from the ground (Diagram 8)
+    public void removeObject(int x, int y) {
+        if (isWithinBounds(x, y)) {
+            grid[x][y] = null;
+        }
+    }
+
+    // From Diagram 3 (Load Map): places each object from the list onto its tile on
+    // the grid
+    public void placeItems(List<GameObject> itemlist) {
+        for (GameObject item : itemlist) {
+            int x = item.getTileX();
+            int y = item.getTileY();
+            if (isWithinBounds(x, y)) {
+                grid[x][y] = item;
+            }
+        }
+    }
+
+    public void placeCharacter(List<Character> characters) {
+        List<int[]> emptyTiles = getEmptyTiles();
+        java.util.Random random = new java.util.Random();
+
+        for (Character character : characters) {
+            if (emptyTiles.isEmpty()) {
+                break;
+            }
+            int index = random.nextInt(emptyTiles.size());
+            int[] chosenTile = emptyTiles.remove(index);
+            character.placeAtTile(chosenTile[0], chosenTile[1]);
+        }
+    }
+
+    // Helper: checks if coordinates are within map boundaries
+    private boolean isWithinBounds(int x, int y) {
+        return x >= 0 && x < width && y >= 0 && y < height;
+    }
+
+    // Helper: returns the tile at (x, y), or null if out of bounds
+
+    public int getWidth() {
+        return width;
+    }
+
+    public int getHeight() {
+        return height;
+    }
+
+    public GameObject[][] getGrid() {
+        return grid;
+    }
+
+    // In Map.java:
+    public List<int[]> getEmptyTiles() {
+        List<int[]> emptyTiles = new ArrayList<>();
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                if (grid[x][y] == null) {
+                    emptyTiles.add(new int[] { x, y });
+                }
+            }
+        }
+        return emptyTiles;
+    }
+
+    public boolean isWalkable(int x, int y) {
+        if (!isWithinBounds(x, y))
+            return false;
+        if (grid[x][y] instanceof Obstacle)
+            return false;
+        if (grid[x][y] instanceof Chest)
+            return false;
+        return true;
+    }
+
+    // NEW: convert pixel coordinate to tile coordinate
+    public static int pixelToTile(double pixel) {
+        return (int) (pixel / GameConfig.TILE_SIZE);
+    }
+
+    // NEW: get the center pixel position of a tile
+    public static double tileToPixelCenter(int tile) {
+        return tile * GameConfig.TILE_SIZE + GameConfig.TILE_SIZE / 2.0;
+    }
+
+    // NEW: get the top-left pixel position of a tile
+    public static int tileToPixel(int tile) {
+        return tile * GameConfig.TILE_SIZE;
+    }
+}
+package domain.world;
+
+/**
+ * Marker interface for anything that can be the target of an Action.
+ *
+ * Implementing classes include GameObject (items, obstacles, containers)
+ * and Character (hero, enemies). The interface is intentionally empty —
+ * its purpose is to unify the type hierarchy enough that ActionContext.target
+ * can hold either kind of thing without resorting to Object.
+ *
+ * Effects that need to inspect their target's specific shape do so via
+ * instanceof checks against GameObject or Character.
+ */
+public interface Targetable {
+    // Intentionally empty. See class doc.
+}package domain.world;
+
+import java.util.List;
+
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.character.ShadowClone;
+
+public class GameState {
+
+    private final Map map;
+    private final Hero hero;
+    private final List<Enemy> enemies;
+    private final List<ShadowClone> clones; // NEW
+
+    public GameState(Map map, Hero hero, List<Enemy> enemies, List<ShadowClone> clones) {
+        this.map = map;
+        this.hero = hero;
+        this.enemies = enemies;
+        this.clones = clones;
+    }
+
+    public Map getMap() {
+        return map;
+    }
+
+    public Hero getHero() {
+        return hero;
+    }
+
+    public List<Enemy> getEnemies() {
+        return enemies;
+    }
+
+    public List<ShadowClone> getClones() {
+        return clones;
+    } // NEW
+}package domain.status;
+
+import domain.character.Character;
+import domain.world.World;
+
+/**
+ * Removes its owner from the world after a fixed duration.
+ * Used for time-bound entities like the Shadow Clone.
+ */
+public class LifetimeStatus implements Status {
+
+    private double timeRemaining;
+
+    public LifetimeStatus(double durationSeconds) {
+        if (durationSeconds <= 0) {
+            throw new IllegalArgumentException("Lifetime must be positive");
+        }
+        this.timeRemaining = durationSeconds;
+    }
+
+    @Override
+    public void tick(double deltaTime, Character owner, World world) {
+        timeRemaining -= deltaTime;
+    }
+
+    @Override
+    public boolean isExpired() {
+        return timeRemaining <= 0;
+    }
+
+    @Override
+    public void onExpire(Character owner, World world) {
+        world.removeEntity(owner);
+    }
+}package domain.status;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Optional;
+
+import domain.character.Character;
+import domain.world.World;
+
+/**
+ * Holds the active statuses on a single Character. The container ticks all
+ * statuses, removes expired ones, and lets systems query for specific types.
+ */
+public class StatusContainer {
+
+    private final List<Status> statuses = new ArrayList<>();
+
+    public void add(Status status) {
+        statuses.add(status);
+    }
+
+    /**
+     * Ticks every status, then removes any that report expired.
+     * Safe against statuses removing themselves; for statuses that mutate
+     * the wider world (e.g. removing the owner from the enemies list), that
+     * mutation should go through World.removeEntity, not direct list edits.
+     */
+    public void tickAll(double deltaTime, Character owner, World world) {
+        Iterator<Status> it = statuses.iterator();
+        while (it.hasNext()) {
+            Status s = it.next();
+            s.tick(deltaTime, owner, world);
+            if (s.isExpired()) {
+                s.onExpire(owner, world);
+                it.remove();
+            }
+        }
+    }
+
+    /**
+     * Returns the first status of the given type, if present.
+     * Use this when you need to read the status's data, not just check existence.
+     */
+    @SuppressWarnings("unchecked")
+    public <T extends Status> Optional<T> getStatus(Class<T> type) {
+        for (Status s : statuses) {
+            if (type.isInstance(s)) {
+                return Optional.of((T) s);
+            }
+        }
+        return Optional.empty();
+    }
+
+    public boolean hasStatus(Class<? extends Status> type) {
+        return getStatus(type).isPresent();
+    }
+}package domain.status;
+
+import domain.character.Character;
+import domain.world.World;
+
+/**
+ * A time-bound or condition-bound piece of behavior attached to a Character.
+ * Statuses are ticked each frame by StatusTickSystem and removed when expired.
+ */
+public interface Status {
+
+    /**
+     * Called every frame. Update internal timers or apply over-time effects here.
+     */
+    void tick(double deltaTime, Character owner, World world);
+
+    /**
+     * Whether this status should be removed from its owner's container.
+     * Checked after every tick.
+     */
+    boolean isExpired();
+
+    /**
+     * Called exactly once, right before the status is removed.
+     * Use this for cleanup that must run regardless of why removal happened
+     * (natural expiry, dispel effect, owner death, etc.).
+     */
+    void onExpire(Character owner, World world);
+}import UI.Screens.*;
+import UI.ScreenManager;
+import UI.ScreenManager.ScreenType;
+import controller.*;
+import factory.CharacterFactory;
+import factory.GameObjectFactory;
+import persistance.PersistenceManager;
+
+import javax.swing.*;
+
+public class Main {
+    public static void main(String[] args) {
+
+        ScreenManager screenManager = new ScreenManager();
+        GameObjectFactory gameObjectFactory = new GameObjectFactory();
+        CharacterFactory characterFactory = new CharacterFactory();
+        MovementManager movementManager = new MovementManager();
+        PersistenceManager persistenceManager = new PersistenceManager(gameObjectFactory);
+        PlayManager playManager = new PlayManager(characterFactory, persistenceManager, movementManager);
+        StatusTickSystem statusTickSystem = new StatusTickSystem(); // NEW
+        GameManager gameManager = new GameManager(playManager, statusTickSystem); // CHANGED
+
+        SwingUtilities.invokeLater(() -> {
+            GameScreen gameScreen = new GameScreen(gameManager);
+            MainMenuScreen mainMenuScreen = new MainMenuScreen(screenManager, gameManager);
+            LoadGameScreen loadGameScreen = new LoadGameScreen(screenManager, gameManager);
+
+            gameManager.setGameListener(gameScreen);
+
+            screenManager.addScreen(ScreenManager.ScreenType.MAIN_MENU, mainMenuScreen);
+            screenManager.addScreen(ScreenManager.ScreenType.GAME, gameScreen);
+            screenManager.addScreen(ScreenManager.ScreenType.LOAD_GAME, loadGameScreen);
+            // sm.addScreen(ScreenManager.ScreenType.SETTINGS, new SettingsScreen());
+            // sm.addScreen(ScreenManager.ScreenType.ACHIEVEMENTS, new
+            // AchievementsScreen());
+
+            screenManager.showScreen(ScreenType.MAIN_MENU);
+            screenManager.launch();
+        });
+
+    }
+}package config;
 
 /**
  * Global configuration class that holds all game constants in one place.
@@ -3835,6 +3885,7 @@ public final class GameConfig {
     public static final int POTION_HEAL_AMOUNT = 5;
     public static final int SWORD_ATK = 5;
     public static final int BOW_ATK = 3;
+    public static final int FOOD_ENERGY_AMOUNT = 5;
 
     // =======================
     // Hero Stats
@@ -3842,13 +3893,448 @@ public final class GameConfig {
     public static double ENERGY_DRAIN_PER_SECOND = 0.5;
 
 }
-package Domain;
+package domain.character;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import domain.gameobjects.Inventory;
+import domain.gameobjects.Item;
+
+/**
+ * Verifies the invariant: hero.equippedWeapon never points at an item
+ * that isn't in the hero's inventory. When an item is removed from
+ * inventory and that item was equipped, the equipment pointer clears.
+ */
+class HeroEquipmentCoherenceTest {
+
+    private Hero hero;
+
+    @BeforeEach
+    void setUp() {
+        hero = new Hero();
+        hero.setInventory(new Inventory());
+    }
+
+    @Test
+    void removeFromInventory_clearsEquippedPointer_whenRemovingEquippedItem() {
+        Item sword = new Item();
+        hero.getInventory().addItem(sword);
+        hero.setEquippedWeapon(sword);
+
+        hero.removeFromInventory(sword);
+
+        assertNull(hero.getEquippedWeapon(),
+                "Equipment pointer should clear when equipped item is removed");
+        assertFalse(hero.getInventory().getItems().contains(sword));
+    }
+
+    @Test
+    void removeFromInventory_keepsEquippedPointer_whenRemovingDifferentItem() {
+        Item sword = new Item();
+        Item potion = new Item();
+        hero.getInventory().addItem(sword);
+        hero.getInventory().addItem(potion);
+        hero.setEquippedWeapon(sword);
+
+        hero.removeFromInventory(potion);
+
+        assertSame(sword, hero.getEquippedWeapon(),
+                "Removing an unrelated item should not affect equipment");
+    }
+
+    @Test
+    void removeFromInventory_returnsFalse_whenItemNotPresent() {
+        // Items not in inventory can't be removed; equipment pointer
+        // unaffected either way.
+        Item ghost = new Item();
+
+        boolean removed = hero.removeFromInventory(ghost);
+
+        assertFalse(removed);
+    }
+}package domain.action;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import domain.action.effects.ConsumeStatBonusEffect;
+import domain.action.effects.RemoveFromInventoryEffect;
+import domain.character.Hero;
+import domain.character.Stats;
+import domain.gameobjects.GameObject;
+import domain.gameobjects.Inventory;
+import domain.gameobjects.Item;
+import domain.world.FakeWorld;
+
+/**
+ * Integration tests for Actions.EAT.
+ */
+class EatActionIntegrationTest {
+
+    private FakeWorld world;
+    private Hero hero;
+    private Item potion;
+
+    @BeforeEach
+    void setUp() {
+        world = new FakeWorld();
+        hero = new Hero();
+        hero.setInventory(new Inventory());
+        world.setHero(hero);
+
+        // Hero starts at known HP so we can assert exact deltas.
+        hero.getStats().setHp(10);
+
+        // Create potion and GIVE IT STATS so ConsumeStatBonusEffect.canApply() passes
+        potion = new Item("potion");
+        potion.setName("health potion");
+        Stats potionStats = new Stats();
+        potionStats.setHp(5); // Potion heals for 5
+        potion.setStats(potionStats);
+
+        // Potion sits in the hero's inventory
+        hero.getInventory().addItem(potion);
+    }
+
+    // === Layer-by-layer tests: which step is broken if EAT misbehaves ===
+
+    @Test
+    void layerTest_modifyStatEffect_changesHp() {
+        ConsumeStatBonusEffect heal = new ConsumeStatBonusEffect();
+        ActionContext ctx = new ActionContext(potion, hero, world);
+
+        assertTrue(heal.canApply(ctx), "ConsumeStatBonusEffect precondition failed (does potion have stats?)");
+        heal.apply(ctx);
+
+        assertEquals(15, hero.getStats().getHp(), "ConsumeStatBonusEffect did not increase HP by 5");
+    }
+
+    @Test
+    void layerTest_removeFromInventoryEffect_removesItem() {
+        RemoveFromInventoryEffect remove = new RemoveFromInventoryEffect();
+        ActionContext ctx = new ActionContext(potion, hero, world);
+
+        assertTrue(remove.canApply(ctx), "RemoveFromInventoryEffect precondition failed");
+        remove.apply(ctx);
+
+        assertFalse(hero.getInventory().getItems().contains(potion),
+                "RemoveFromInventoryEffect did not remove the potion");
+    }
+
+    // === End-to-end tests on Actions.EAT ===
+
+    @Test
+    void eat_increasesHpAndRemovesItem() {
+        ActionContext ctx = new ActionContext(potion, hero, world);
+
+        assertTrue(Actions.EAT.canExecute(ctx), "EAT precondition unexpectedly false on a fresh potion");
+
+        Actions.EAT.execute(ctx);
+
+        assertEquals(15, hero.getStats().getHp(), "HP did not increase after EAT");
+        assertFalse(hero.getInventory().getItems().contains(potion), "Potion still in inventory after EAT");
+    }
+
+    @Test
+    void eat_failsCleanly_whenItemNotInInventory() {
+        Item ghostItem = new Item("potion");
+        Stats ghostStats = new Stats();
+        ghostStats.setHp(5);
+        ghostItem.setStats(ghostStats);
+
+        ActionContext ctx = new ActionContext(ghostItem, hero, world);
+
+        assertFalse(Actions.EAT.canExecute(ctx), "EAT should refuse to execute if item is not in inventory");
+        Actions.EAT.execute(ctx); // no-op
+
+        assertEquals(10, hero.getStats().getHp(), "HP changed even though EAT precondition was false");
+    }
+
+    @Test
+    void eat_isAttachedToFoodItems() {
+        domain.GameObjectFactory factory = new domain.GameObjectFactory();
+        GameObject food = factory.createObject("food");
+
+        boolean hasEat = false;
+        for (Action a : food.getInteractions()) {
+            if ("eat".equals(a.getActionName())) {
+                hasEat = true;
+                break;
+            }
+        }
+        assertTrue(hasEat, "food item created by factory does not have EAT action attached");
+    }
+}package domain.action.Effects;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import domain.action.ActionContext;
+import domain.action.effects.EquipWeaponEffect;
+import domain.character.Hero;
+import domain.gameobjects.Inventory;
+import domain.gameobjects.Item;
+import domain.world.FakeWorld;
+
+class EquipWeaponEffectTest {
+
+    private FakeWorld world;
+    private Hero hero;
+    private EquipWeaponEffect effect;
+
+    @BeforeEach
+    void setUp() {
+        world = new FakeWorld();
+        hero = new Hero();
+        hero.setInventory(new Inventory());
+        world.setHero(hero);
+        effect = new EquipWeaponEffect();
+    }
+
+    @Test
+    void canApply_returnsTrue_whenWeaponIsInInventory() {
+        Item sword = new Item(null);
+        hero.getInventory().addItem(sword);
+        ActionContext ctx = new ActionContext(sword, hero, world);
+
+        assertTrue(effect.canApply(ctx));
+    }
+
+    @Test
+    void canApply_returnsFalse_whenWeaponIsNotInInventory() {
+        // Per spec: must pick up before equipping. A weapon on the ground
+        // (not in inventory) can't be equipped directly.
+        Item sword = new Item(null);
+        ActionContext ctx = new ActionContext(sword, hero, world);
+
+        assertFalse(effect.canApply(ctx));
+    }
+
+    @Test
+    void canApply_returnsFalse_whenAlreadyEquipped() {
+        // Quality of life: re-equipping the active weapon is a no-op
+        // and shouldn't appear in the action menu.
+        Item sword = new Item(null);
+        hero.getInventory().addItem(sword);
+        hero.setEquippedWeapon(sword);
+        ActionContext ctx = new ActionContext(sword, hero, world);
+
+        assertFalse(effect.canApply(ctx));
+    }
+
+    @Test
+    void apply_setsEquippedWeapon() {
+        Item sword = new Item(null);
+        hero.getInventory().addItem(sword);
+        ActionContext ctx = new ActionContext(sword, hero, world);
+
+        effect.apply(ctx);
+
+        assertSame(sword, hero.getEquippedWeapon());
+    }
+
+    @Test
+    void apply_leavesItemInInventory() {
+        // Critical spec requirement: "Equipped weapon keeps occupying
+        // space on the inventory."
+        Item sword = new Item(null);
+        hero.getInventory().addItem(sword);
+        ActionContext ctx = new ActionContext(sword, hero, world);
+
+        effect.apply(ctx);
+
+        assertTrue(hero.getInventory().getItems().contains(sword),
+                "Equipped weapon must remain in inventory");
+        assertEquals(1, hero.getInventory().getItems().size());
+    }
+
+    @Test
+    void apply_replacesPreviouslyEquippedWeapon() {
+        // Per spec: "Equipping another weapon automatically unequips
+        // the current one."
+        Item oldWeapon = new Item(null);
+        Item newWeapon = new Item(null);
+        hero.getInventory().addItem(oldWeapon);
+        hero.getInventory().addItem(newWeapon);
+        hero.setEquippedWeapon(oldWeapon);
+
+        ActionContext ctx = new ActionContext(newWeapon, hero, world);
+        effect.apply(ctx);
+
+        assertSame(newWeapon, hero.getEquippedWeapon());
+        // Old weapon stays in inventory, just no longer equipped.
+        assertTrue(hero.getInventory().getItems().contains(oldWeapon));
+        assertTrue(hero.getInventory().getItems().contains(newWeapon));
+    }
+}package domain.action.Effects;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import controller.MovementManager;
+import domain.action.ActionContext;
+import domain.action.effects.SpawnCloneEffect;
+import domain.character.Hero;
+import domain.character.ShadowClone;
+import domain.status.LifetimeStatus;
+import domain.world.FakeWorld;
+import domain.world.Map;
+
+class SpawnCloneEffectTest {
+
+    private FakeWorld world;
+    private Hero hero;
+    private SpawnCloneEffect effect;
+
+    @BeforeEach
+    void setUp() {
+        Map map = new Map(20, 20);
+        MovementManager movementManager = new MovementManager();
+        movementManager.setMap(map);
+
+        world = new FakeWorld();
+        world.setMap(map);
+        world.setMovementManager(movementManager);
+
+        hero = new Hero();
+        hero.placeAtTile(10, 10);
+        world.setHero(hero);
+
+        effect = new SpawnCloneEffect();
+    }
+
+    @Test
+    void canApply_returnsTrue_whenHeroHasAdjacentSpace() {
+        ActionContext ctx = new ActionContext(null, hero, world);
+        assertTrue(effect.canApply(ctx));
+    }
+
+    @Test
+    void apply_addsCloneToWorld() {
+        ActionContext ctx = new ActionContext(null, hero, world);
+        effect.apply(ctx);
+
+        assertEquals(1, world.getClones().size());
+        assertTrue(world.lastSpawnedEntity instanceof ShadowClone);
+    }
+
+    @Test
+    void apply_attachesLifetimeStatus() {
+        ActionContext ctx = new ActionContext(null, hero, world);
+        effect.apply(ctx);
+
+        ShadowClone clone = (ShadowClone) world.lastSpawnedEntity;
+        assertTrue(clone.getStatusContainer().hasStatus(LifetimeStatus.class));
+    }
+}
+package domain.action.Effects;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import config.GameConfig;
+import domain.action.ActionContext;
+import domain.action.effects.AddToInventoryEffect;
+import domain.character.Hero;
+import domain.gameobjects.Inventory;
+import domain.gameobjects.Item;
+import domain.gameobjects.Obstacle;
+import domain.world.FakeWorld;
+
+class AddToInventoryEffectTest {
+
+    private FakeWorld world;
+    private Hero hero;
+    private AddToInventoryEffect effect;
+
+    @BeforeEach
+    void setUp() {
+        world = new FakeWorld();
+        hero = new Hero();
+        hero.setInventory(new Inventory());
+        world.setHero(hero);
+        effect = new AddToInventoryEffect();
+    }
+
+    @Test
+    void canApply_returnsTrue_whenInventoryHasSpace() {
+        Item item = new Item(null);
+        ActionContext ctx = new ActionContext(item, hero, world);
+
+        assertTrue(effect.canApply(ctx));
+    }
+
+    @Test
+    void canApply_returnsFalse_whenTargetIsNotItem() {
+        // Obstacles aren't Items — they shouldn't be addable to inventory.
+        Obstacle wall = new Obstacle(null);
+        ActionContext ctx = new ActionContext(wall, hero, world);
+
+        assertFalse(effect.canApply(ctx));
+    }
+
+    @Test
+    void canApply_returnsFalse_whenInventoryIsFull() {
+        // Fill inventory to max capacity.
+        for (int i = 0; i < GameConfig.INVENTORY_MAX_SIZE; i++) {
+            hero.getInventory().addItem(new Item(null));
+        }
+        Item overflow = new Item(null);
+        ActionContext ctx = new ActionContext(overflow, hero, world);
+
+        assertFalse(effect.canApply(ctx));
+    }
+
+    @Test
+    void canApply_returnsFalse_whenHeroIsNull() {
+        FakeWorld worldWithNoHero = new FakeWorld();
+        Item item = new Item(null);
+        ActionContext ctx = new ActionContext(item, hero, worldWithNoHero);
+
+        assertFalse(effect.canApply(ctx));
+    }
+
+    @Test
+    void apply_addsItemToInventory() {
+        Item item = new Item(null);
+        item.setName("test_potion");
+        ActionContext ctx = new ActionContext(item, hero, world);
+
+        effect.apply(ctx);
+
+        assertEquals(1, hero.getInventory().getItems().size());
+        assertEquals(item, hero.getInventory().getItems().get(0));
+    }
+}package domain.world;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import Controller.MovementManager;
-import Interfaces.World;
+import controller.MovementManager;
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.character.ShadowClone;
 
 /**
  * Test double for World. Provides deterministic, observable behavior for
@@ -3959,420 +4445,4 @@ public class FakeWorld implements World {
         throw new UnsupportedOperationException("Unimplemented method 'getPursueTargets'");
     }
 
-}package Domain;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import Domain.Effects.ConsumeStatBonusEffect;
-import Domain.Effects.RemoveFromInventoryEffect;
-
-/**
- * Integration tests for Actions.EAT.
- */
-class EatActionIntegrationTest {
-
-    private FakeWorld world;
-    private Hero hero;
-    private Item potion;
-
-    @BeforeEach
-    void setUp() {
-        world = new FakeWorld();
-        hero = new Hero();
-        hero.setInventory(new Inventory());
-        world.setHero(hero);
-
-        // Hero starts at known HP so we can assert exact deltas.
-        hero.getStats().setHp(10);
-
-        // Create potion and GIVE IT STATS so ConsumeStatBonusEffect.canApply() passes
-        potion = new Item("potion");
-        potion.setName("health potion");
-        Stats potionStats = new Stats();
-        potionStats.setHp(5); // Potion heals for 5
-        potion.setStats(potionStats);
-
-        // Potion sits in the hero's inventory
-        hero.getInventory().addItem(potion);
-    }
-
-    // === Layer-by-layer tests: which step is broken if EAT misbehaves ===
-
-    @Test
-    void layerTest_modifyStatEffect_changesHp() {
-        ConsumeStatBonusEffect heal = new ConsumeStatBonusEffect();
-        ActionContext ctx = new ActionContext(potion, hero, world);
-
-        assertTrue(heal.canApply(ctx), "ConsumeStatBonusEffect precondition failed (does potion have stats?)");
-        heal.apply(ctx);
-
-        assertEquals(15, hero.getStats().getHp(), "ConsumeStatBonusEffect did not increase HP by 5");
-    }
-
-    @Test
-    void layerTest_removeFromInventoryEffect_removesItem() {
-        RemoveFromInventoryEffect remove = new RemoveFromInventoryEffect();
-        ActionContext ctx = new ActionContext(potion, hero, world);
-
-        assertTrue(remove.canApply(ctx), "RemoveFromInventoryEffect precondition failed");
-        remove.apply(ctx);
-
-        assertFalse(hero.getInventory().getItems().contains(potion),
-                "RemoveFromInventoryEffect did not remove the potion");
-    }
-
-    // === End-to-end tests on Actions.EAT ===
-
-    @Test
-    void eat_increasesHpAndRemovesItem() {
-        ActionContext ctx = new ActionContext(potion, hero, world);
-
-        assertTrue(Actions.EAT.canExecute(ctx), "EAT precondition unexpectedly false on a fresh potion");
-
-        Actions.EAT.execute(ctx);
-
-        assertEquals(15, hero.getStats().getHp(), "HP did not increase after EAT");
-        assertFalse(hero.getInventory().getItems().contains(potion), "Potion still in inventory after EAT");
-    }
-
-    @Test
-    void eat_failsCleanly_whenItemNotInInventory() {
-        Item ghostItem = new Item("potion");
-        Stats ghostStats = new Stats();
-        ghostStats.setHp(5);
-        ghostItem.setStats(ghostStats);
-
-        ActionContext ctx = new ActionContext(ghostItem, hero, world);
-
-        assertFalse(Actions.EAT.canExecute(ctx), "EAT should refuse to execute if item is not in inventory");
-        Actions.EAT.execute(ctx); // no-op
-
-        assertEquals(10, hero.getStats().getHp(), "HP changed even though EAT precondition was false");
-    }
-
-    @Test
-    void eat_isAttachedToFoodItems() {
-        Domain.GameObjectFactory factory = new Domain.GameObjectFactory();
-        GameObject food = factory.createObject("food");
-
-        boolean hasEat = false;
-        for (Action a : food.getInteractions()) {
-            if ("eat".equals(a.getActionName())) {
-                hasEat = true;
-                break;
-            }
-        }
-        assertTrue(hasEat, "food item created by factory does not have EAT action attached");
-    }
-}package Domain;
-
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-/**
- * Verifies the invariant: hero.equippedWeapon never points at an item
- * that isn't in the hero's inventory. When an item is removed from
- * inventory and that item was equipped, the equipment pointer clears.
- */
-class HeroEquipmentCoherenceTest {
-
-    private Hero hero;
-
-    @BeforeEach
-    void setUp() {
-        hero = new Hero();
-        hero.setInventory(new Inventory());
-    }
-
-    @Test
-    void removeFromInventory_clearsEquippedPointer_whenRemovingEquippedItem() {
-        Item sword = new Item();
-        hero.getInventory().addItem(sword);
-        hero.setEquippedWeapon(sword);
-
-        hero.removeFromInventory(sword);
-
-        assertNull(hero.getEquippedWeapon(),
-                "Equipment pointer should clear when equipped item is removed");
-        assertFalse(hero.getInventory().getItems().contains(sword));
-    }
-
-    @Test
-    void removeFromInventory_keepsEquippedPointer_whenRemovingDifferentItem() {
-        Item sword = new Item();
-        Item potion = new Item();
-        hero.getInventory().addItem(sword);
-        hero.getInventory().addItem(potion);
-        hero.setEquippedWeapon(sword);
-
-        hero.removeFromInventory(potion);
-
-        assertSame(sword, hero.getEquippedWeapon(),
-                "Removing an unrelated item should not affect equipment");
-    }
-
-    @Test
-    void removeFromInventory_returnsFalse_whenItemNotPresent() {
-        // Items not in inventory can't be removed; equipment pointer
-        // unaffected either way.
-        Item ghost = new Item();
-
-        boolean removed = hero.removeFromInventory(ghost);
-
-        assertFalse(removed);
-    }
-}package Domain;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import Controller.MovementManager;
-import Domain.Effects.SpawnCloneEffect;
-
-class SpawnCloneEffectTest {
-
-    private FakeWorld world;
-    private Hero hero;
-    private SpawnCloneEffect effect;
-
-    @BeforeEach
-    void setUp() {
-        Map map = new Map(20, 20);
-        MovementManager movementManager = new MovementManager();
-        movementManager.setMap(map);
-
-        world = new FakeWorld();
-        world.setMap(map);
-        world.setMovementManager(movementManager);
-
-        hero = new Hero();
-        hero.placeAtTile(10, 10);
-        world.setHero(hero);
-
-        effect = new SpawnCloneEffect();
-    }
-
-    @Test
-    void canApply_returnsTrue_whenHeroHasAdjacentSpace() {
-        ActionContext ctx = new ActionContext(null, hero, world);
-        assertTrue(effect.canApply(ctx));
-    }
-
-    @Test
-    void apply_addsCloneToWorld() {
-        ActionContext ctx = new ActionContext(null, hero, world);
-        effect.apply(ctx);
-
-        assertEquals(1, world.getClones().size());
-        assertTrue(world.lastSpawnedEntity instanceof ShadowClone);
-    }
-
-    @Test
-    void apply_attachesLifetimeStatus() {
-        ActionContext ctx = new ActionContext(null, hero, world);
-        effect.apply(ctx);
-
-        ShadowClone clone = (ShadowClone) world.lastSpawnedEntity;
-        assertTrue(clone.getStatusContainer().hasStatus(LifetimeStatus.class));
-    }
-}
-package Domain.Effects;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import Domain.ActionContext;
-import Domain.FakeWorld;
-import Domain.Hero;
-import Domain.Inventory;
-import Domain.Item;
-
-class EquipWeaponEffectTest {
-
-    private FakeWorld world;
-    private Hero hero;
-    private EquipWeaponEffect effect;
-
-    @BeforeEach
-    void setUp() {
-        world = new FakeWorld();
-        hero = new Hero();
-        hero.setInventory(new Inventory());
-        world.setHero(hero);
-        effect = new EquipWeaponEffect();
-    }
-
-    @Test
-    void canApply_returnsTrue_whenWeaponIsInInventory() {
-        Item sword = new Item(null);
-        hero.getInventory().addItem(sword);
-        ActionContext ctx = new ActionContext(sword, hero, world);
-
-        assertTrue(effect.canApply(ctx));
-    }
-
-    @Test
-    void canApply_returnsFalse_whenWeaponIsNotInInventory() {
-        // Per spec: must pick up before equipping. A weapon on the ground
-        // (not in inventory) can't be equipped directly.
-        Item sword = new Item(null);
-        ActionContext ctx = new ActionContext(sword, hero, world);
-
-        assertFalse(effect.canApply(ctx));
-    }
-
-    @Test
-    void canApply_returnsFalse_whenAlreadyEquipped() {
-        // Quality of life: re-equipping the active weapon is a no-op
-        // and shouldn't appear in the action menu.
-        Item sword = new Item(null);
-        hero.getInventory().addItem(sword);
-        hero.setEquippedWeapon(sword);
-        ActionContext ctx = new ActionContext(sword, hero, world);
-
-        assertFalse(effect.canApply(ctx));
-    }
-
-    @Test
-    void apply_setsEquippedWeapon() {
-        Item sword = new Item(null);
-        hero.getInventory().addItem(sword);
-        ActionContext ctx = new ActionContext(sword, hero, world);
-
-        effect.apply(ctx);
-
-        assertSame(sword, hero.getEquippedWeapon());
-    }
-
-    @Test
-    void apply_leavesItemInInventory() {
-        // Critical spec requirement: "Equipped weapon keeps occupying
-        // space on the inventory."
-        Item sword = new Item(null);
-        hero.getInventory().addItem(sword);
-        ActionContext ctx = new ActionContext(sword, hero, world);
-
-        effect.apply(ctx);
-
-        assertTrue(hero.getInventory().getItems().contains(sword),
-                "Equipped weapon must remain in inventory");
-        assertEquals(1, hero.getInventory().getItems().size());
-    }
-
-    @Test
-    void apply_replacesPreviouslyEquippedWeapon() {
-        // Per spec: "Equipping another weapon automatically unequips
-        // the current one."
-        Item oldWeapon = new Item(null);
-        Item newWeapon = new Item(null);
-        hero.getInventory().addItem(oldWeapon);
-        hero.getInventory().addItem(newWeapon);
-        hero.setEquippedWeapon(oldWeapon);
-
-        ActionContext ctx = new ActionContext(newWeapon, hero, world);
-        effect.apply(ctx);
-
-        assertSame(newWeapon, hero.getEquippedWeapon());
-        // Old weapon stays in inventory, just no longer equipped.
-        assertTrue(hero.getInventory().getItems().contains(oldWeapon));
-        assertTrue(hero.getInventory().getItems().contains(newWeapon));
-    }
-}package Domain.Effects;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import Domain.ActionContext;
-import Domain.FakeWorld;
-import Domain.Hero;
-import Domain.Inventory;
-import Domain.Item;
-import Domain.Obstacle;
-import Technical.GameConfig;
-
-class AddToInventoryEffectTest {
-
-    private FakeWorld world;
-    private Hero hero;
-    private AddToInventoryEffect effect;
-
-    @BeforeEach
-    void setUp() {
-        world = new FakeWorld();
-        hero = new Hero();
-        hero.setInventory(new Inventory());
-        world.setHero(hero);
-        effect = new AddToInventoryEffect();
-    }
-
-    @Test
-    void canApply_returnsTrue_whenInventoryHasSpace() {
-        Item item = new Item(null);
-        ActionContext ctx = new ActionContext(item, hero, world);
-
-        assertTrue(effect.canApply(ctx));
-    }
-
-    @Test
-    void canApply_returnsFalse_whenTargetIsNotItem() {
-        // Obstacles aren't Items — they shouldn't be addable to inventory.
-        Obstacle wall = new Obstacle(null);
-        ActionContext ctx = new ActionContext(wall, hero, world);
-
-        assertFalse(effect.canApply(ctx));
-    }
-
-    @Test
-    void canApply_returnsFalse_whenInventoryIsFull() {
-        // Fill inventory to max capacity.
-        for (int i = 0; i < GameConfig.INVENTORY_MAX_SIZE; i++) {
-            hero.getInventory().addItem(new Item(null));
-        }
-        Item overflow = new Item(null);
-        ActionContext ctx = new ActionContext(overflow, hero, world);
-
-        assertFalse(effect.canApply(ctx));
-    }
-
-    @Test
-    void canApply_returnsFalse_whenHeroIsNull() {
-        FakeWorld worldWithNoHero = new FakeWorld();
-        Item item = new Item(null);
-        ActionContext ctx = new ActionContext(item, hero, worldWithNoHero);
-
-        assertFalse(effect.canApply(ctx));
-    }
-
-    @Test
-    void apply_addsItemToInventory() {
-        Item item = new Item(null);
-        item.setName("test_potion");
-        ActionContext ctx = new ActionContext(item, hero, world);
-
-        effect.apply(ctx);
-
-        assertEquals(1, hero.getInventory().getItems().size());
-        assertEquals(item, hero.getInventory().getItems().get(0));
-    }
 }

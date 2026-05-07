@@ -1,4 +1,4 @@
-package Domain;
+package domain.gameobjects;
 
 public class SearchableLocation extends GameObject {
 

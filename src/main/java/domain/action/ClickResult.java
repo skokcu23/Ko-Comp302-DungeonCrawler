@@ -1,8 +1,8 @@
-package Domain;
+package domain.action;
 
 import java.util.List;
 
-import Interfaces.Targetable;
+import domain.world.Targetable;
 
 /**
  * The result of clicking on something interactable in the world.

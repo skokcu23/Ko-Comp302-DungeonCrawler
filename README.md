@@ -13,12 +13,12 @@ No UI or rendering logic is implemented in this iteration. The focus is entirely
 The codebase follows a **layered architecture** organized into three packages.
 
 ```
-Controller/          → Orchestrates operations, receives user input
+controller/          → Orchestrates operations, receives user input
   ├── LevelEditor        (Design-mode controller)
   ├── PlayManager        (Play-mode controller)
   └── MovementManager    (Dedicated movement delegation)
 
-Domain/              → Core game entities, pure business logic
+domain/              → Core game entities, pure business logic
   ├── GameObject         (Base class for all map objects)
   ├── Item, Obstacle, Chest, Storage, SearchableLocation
   ├── Character          (Base class for all characters)
@@ -33,7 +33,7 @@ Technical/           → Infrastructure and configuration
   └── GameConfig         (Centralized constants)
 ```
 
-The dependency flow is strictly **Controller → Domain ← Technical**. The Domain layer has zero outward dependencies, which keeps it testable and portable. The Technical layer depends on Domain only through the factory and Map classes it needs for serialization.
+The dependency flow is strictly **controller → domain ← Technical**. The domain layer has zero outward dependencies, which keeps it testable and portable. The Technical layer depends on domain only through the factory and Map classes it needs for serialization.
 
 ---
 
@@ -259,11 +259,11 @@ mvn test -Dtest=EatItemTest#testEatFood     # Run one method
 ```
 src/
 ├── main/java/
-│   ├── Controller/
+│   ├── controller/
 │   │   ├── LevelEditor.java
 │   │   ├── MovementManager.java
 │   │   └── PlayManager.java
-│   ├── Domain/
+│   ├── domain/
 │   │   ├── Action.java
 │   │   ├── Character.java
 │   │   ├── CharacterFactory.java

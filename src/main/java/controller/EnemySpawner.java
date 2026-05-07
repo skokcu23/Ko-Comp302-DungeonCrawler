@@ -1,14 +1,14 @@
-package Controller;
+package controller;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import Domain.CharacterFactory;
-import Domain.Enemy;
-import Domain.Hero;
-import Domain.Map;
-import Technical.GameConfig;
+import config.GameConfig;
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.world.Map;
+import factory.CharacterFactory;
 
 public class EnemySpawner {
 
@@ -26,7 +26,7 @@ public class EnemySpawner {
         this.rand = new Random();
     }
 
-    public void update() {
+    public void spawnEnemy() {
         if (currentMap == null || hero == null)
             return;
         if (enemies.size() >= GameConfig.MAX_ENEMIES_ON_FLOOR)

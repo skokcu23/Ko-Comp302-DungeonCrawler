@@ -1,9 +1,10 @@
-import screens.*;
-import Controller.*;
-import Controller.ScreenManager.ScreenType;
-import Domain.CharacterFactory;
-import Domain.GameObjectFactory;
-import Technical.PersistenceManager;
+import UI.Screens.*;
+import UI.ScreenManager;
+import UI.ScreenManager.ScreenType;
+import controller.*;
+import factory.CharacterFactory;
+import factory.GameObjectFactory;
+import persistance.PersistenceManager;
 
 import javax.swing.*;
 

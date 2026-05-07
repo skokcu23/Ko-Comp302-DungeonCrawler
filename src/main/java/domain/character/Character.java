@@ -1,7 +1,8 @@
-package Domain;
+package domain.character;
 
-import Interfaces.Targetable;
-import Technical.GameConfig;
+import config.GameConfig;
+import domain.status.StatusContainer;
+import domain.world.Targetable;
 
 public class Character implements Targetable {
 

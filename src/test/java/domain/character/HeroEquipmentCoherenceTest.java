@@ -1,4 +1,4 @@
-package Domain;
+package domain.character;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import domain.gameobjects.Inventory;
+import domain.gameobjects.Item;
 
 /**
  * Verifies the invariant: hero.equippedWeapon never points at an item

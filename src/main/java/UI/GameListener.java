@@ -1,4 +1,6 @@
-package Interfaces;
+package UI;
+
+import domain.world.GameState;
 
 public interface GameListener {
 

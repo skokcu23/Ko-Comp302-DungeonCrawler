@@ -1,10 +1,11 @@
-package screens;
+package UI.Screens;
 
-import Controller.*;
-import Technical.GameConfig;
-import Technical.PersistenceManager;
-import Technical.PersistenceManager.SaveMetadata;
-import Interfaces.Screen;
+import controller.*;
+import config.GameConfig;
+import persistance.PersistenceManager;
+import persistance.PersistenceManager.SaveMetadata;
+import UI.Screen;
+import UI.ScreenManager;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -30,7 +31,7 @@ public class LoadGameScreen extends JPanel implements Screen {
         setBackground(new Color(20, 20, 30));
         setLayout(new BorderLayout());
         buildUI();
-        
+
     }
 
     private void buildUI() {

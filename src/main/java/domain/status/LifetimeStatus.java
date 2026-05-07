@@ -1,6 +1,7 @@
-package Domain;
+package domain.status;
 
-import Interfaces.World;
+import domain.character.Character;
+import domain.world.World;
 
 /**
  * Removes its owner from the world after a fixed duration.

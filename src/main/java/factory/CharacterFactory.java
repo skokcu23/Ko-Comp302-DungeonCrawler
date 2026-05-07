@@ -1,10 +1,16 @@
-package Domain;
+package factory;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import Technical.GameConfig;
+import config.GameConfig;
+import domain.character.Character;
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.character.Knight;
+import domain.character.Sorcerer;
+import domain.character.Stats;
 
 public class CharacterFactory {
 

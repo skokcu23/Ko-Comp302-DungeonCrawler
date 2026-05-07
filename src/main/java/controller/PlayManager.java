@@ -1,20 +1,21 @@
-package Controller;
+package controller;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import Domain.Character;
-import Domain.CharacterFactory;
-import Domain.ClickResult;
-import Domain.Enemy;
-import Domain.GameObject;
-import Domain.Hero;
-import Domain.Item;
-import Domain.Map;
-import Domain.ShadowClone;
-import Interfaces.World;
-import Technical.GameConfig;
-import Technical.PersistenceManager;
+
+import config.GameConfig;
+import domain.action.ClickResult;
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.character.ShadowClone;
+import domain.gameobjects.GameObject;
+import domain.gameobjects.Item;
+import domain.world.Map;
+import domain.world.World;
+import domain.character.Character;
+import factory.CharacterFactory;
+import persistance.PersistenceManager;
 
 public class PlayManager implements World {
 
@@ -28,8 +29,6 @@ public class PlayManager implements World {
     private List<Enemy> enemies = new ArrayList<>();
     private InputHandler inputHandler;
     private List<ShadowClone> clones = new ArrayList<>(); // NEW
-    private static final double ENERGY_DRAIN_PER_SECOND = 2.0;
-    private double energyAccumulator = 0.0;
 
     // ========================
     // CONSTRUCTOR
@@ -143,7 +142,8 @@ public class PlayManager implements World {
     // ENEMY SPAWN
     // ========================
     public void spawnEnemy() {
-        enemySpawner.update();
+        enemySpawner.spawnEnemy();
+        ;
     }
 
     // ========================

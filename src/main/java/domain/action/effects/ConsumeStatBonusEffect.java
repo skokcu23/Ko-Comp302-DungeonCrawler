@@ -1,10 +1,10 @@
-package Domain.Effects;
+package domain.action.effects;
 
-import Domain.ActionContext;
-import Domain.Item;
-import Domain.StatType;
-import Domain.Stats;
-import Interfaces.Effect;
+import domain.action.ActionContext;
+import domain.character.StatType;
+import domain.character.Stats;
+import domain.character.Character;
+import domain.gameobjects.Item;
 
 /**
  * Reads stat bonuses from the target Item's stats and applies them to the
@@ -60,6 +60,5 @@ public class ConsumeStatBonusEffect implements Effect {
         if (bonus.getEnergy() != 0)
             target.modifyBy(StatType.ENERGY, bonus.getEnergy());
 
-        
     }
 }

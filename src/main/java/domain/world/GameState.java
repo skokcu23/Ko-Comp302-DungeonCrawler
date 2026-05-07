@@ -1,11 +1,10 @@
-package Interfaces;
+package domain.world;
 
 import java.util.List;
 
-import Domain.Enemy;
-import Domain.Hero;
-import Domain.Map;
-import Domain.ShadowClone;
+import domain.character.Enemy;
+import domain.character.Hero;
+import domain.character.ShadowClone;
 
 public class GameState {
 

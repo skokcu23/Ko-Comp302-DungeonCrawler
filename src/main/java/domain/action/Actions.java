@@ -1,13 +1,13 @@
-package Domain;
+package domain.action;
 
 import java.util.List;
 
-import Domain.Effects.AddToInventoryEffect;
-import Domain.Effects.ConsumeStatBonusEffect;
-import Domain.Effects.EquipWeaponEffect;
-import Domain.Effects.RemoveFromInventoryEffect;
-import Domain.Effects.RemoveFromMapEffect;
-import Domain.Effects.SpawnCloneEffect;
+import domain.action.effects.AddToInventoryEffect;
+import domain.action.effects.ConsumeStatBonusEffect;
+import domain.action.effects.EquipWeaponEffect;
+import domain.action.effects.RemoveFromInventoryEffect;
+import domain.action.effects.RemoveFromMapEffect;
+import domain.action.effects.SpawnCloneEffect;
 
 /**
  * Centralized constants for the standard action types. Each constant is
@@ -20,37 +20,37 @@ import Domain.Effects.SpawnCloneEffect;
  */
 public final class Actions {
 
-    public static final Action TAKE = new CompositeAction(
-            "take",
-            List.of(new AddToInventoryEffect(),
-                    new RemoveFromMapEffect()));
+        public static final Action TAKE = new CompositeAction(
+                        "take",
+                        List.of(new AddToInventoryEffect(),
+                                        new RemoveFromMapEffect()));
 
-    public static final Action EAT = new CompositeAction(
-            "eat",
-            List.of(new ConsumeStatBonusEffect(),
-                    new RemoveFromInventoryEffect()));
+        public static final Action EAT = new CompositeAction(
+                        "eat",
+                        List.of(new ConsumeStatBonusEffect(),
+                                        new RemoveFromInventoryEffect()));
 
-    public static final Action EQUIP = new CompositeAction(
-            "equip",
-            List.of(new EquipWeaponEffect()));
-    /**
-     * READ action for shadow clone scrolls specifically. Other scroll
-     * types (fireball, freeze, etc.) would have their own READ_*
-     * constants with different effect chains.
-     *
-     * Precondition (via RemoveFromInventoryEffect) requires the scroll
-     * be in the hero's inventory — per spec, scrolls cannot be read
-     * directly from the ground.
-     */
-    public static final Action READ_SHADOW_SCROLL = new CompositeAction(
-            "read",
-            List.of(new SpawnCloneEffect(),
-                    new RemoveFromInventoryEffect()));
+        public static final Action EQUIP = new CompositeAction(
+                        "equip",
+                        List.of(new EquipWeaponEffect()));
+        /**
+         * READ action for shadow clone scrolls specifically. Other scroll
+         * types (fireball, freeze, etc.) would have their own READ_*
+         * constants with different effect chains.
+         *
+         * Precondition (via RemoveFromInventoryEffect) requires the scroll
+         * be in the hero's inventory — per spec, scrolls cannot be read
+         * directly from the ground.
+         */
+        public static final Action READ_SHADOW_SCROLL = new CompositeAction(
+                        "read",
+                        List.of(new SpawnCloneEffect(),
+                                        new RemoveFromInventoryEffect()));
 
-    // Other actions to be added as their effects become available:
-    // DRINK, EQUIP, READ, OPEN, BREAK, SEARCH, DISCARD, USE-with-key.
+        // Other actions to be added as their effects become available:
+        // DRINK, EQUIP, READ, OPEN, BREAK, SEARCH, DISCARD, USE-with-key.
 
-    private Actions() {
-        // Utility class — never instantiated.
-    }
+        private Actions() {
+                // Utility class — never instantiated.
+        }
 }

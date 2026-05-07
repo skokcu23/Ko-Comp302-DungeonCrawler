@@ -1,9 +1,10 @@
-package Domain;
+package domain.gameobjects;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import Interfaces.Targetable;   
+import domain.action.Action;
+import domain.world.Targetable;
 
 public class GameObject implements Targetable {
 

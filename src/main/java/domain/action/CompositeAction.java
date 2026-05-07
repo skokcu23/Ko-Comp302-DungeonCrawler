@@ -1,8 +1,8 @@
-package Domain;
+package domain.action;
 
 import java.util.List;
 
-import Interfaces.Effect;
+import domain.action.effects.Effect;
 
 /**
  * An Action implemented as an ordered list of Effects.

@@ -1,4 +1,4 @@
-package Domain;
+package domain.action;
 
 /**
  * An invocable interaction associated with a GameObject or Item.

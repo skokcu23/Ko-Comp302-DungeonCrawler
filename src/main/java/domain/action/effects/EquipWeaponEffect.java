@@ -1,9 +1,8 @@
-package Domain.Effects;
+package domain.action.effects;
 
-import Domain.ActionContext;
-import Domain.Hero;
-import Domain.Item;
-import Interfaces.Effect;
+import domain.action.ActionContext;
+import domain.character.Hero;
+import domain.gameobjects.Item;
 
 /**
  * Marks the target Item as the hero's currently equipped weapon.

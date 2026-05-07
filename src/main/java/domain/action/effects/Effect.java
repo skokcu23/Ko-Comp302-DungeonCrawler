@@ -1,6 +1,6 @@
-package Interfaces;
+package domain.action.effects;
 
-import Domain.ActionContext;
+import domain.action.ActionContext;
 
 /**
  * An atomic, named state change applied as part of an Action.

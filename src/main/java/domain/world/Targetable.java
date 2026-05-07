@@ -1,4 +1,4 @@
-package Interfaces;
+package domain.world;
 
 /**
  * Marker interface for anything that can be the target of an Action.

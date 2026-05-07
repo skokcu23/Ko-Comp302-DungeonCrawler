@@ -1,11 +1,12 @@
-package Domain;
+package domain.status;
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 
-import Interfaces.World;
+import domain.character.Character;
+import domain.world.World;
 
 /**
  * Holds the active statuses on a single Character. The container ticks all

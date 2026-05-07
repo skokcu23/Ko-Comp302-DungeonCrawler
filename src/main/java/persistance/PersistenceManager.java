@@ -1,9 +1,16 @@
-package Technical;
+package persistance;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import Domain.*;
-import Technical.SaveDTOs.*;
+
+import domain.character.Hero;
+import domain.character.Stats;
+import domain.gameobjects.GameObject;
+import domain.gameobjects.Inventory;
+import domain.gameobjects.Item;
+import domain.world.Map;
+import factory.GameObjectFactory;
+import persistance.SaveDTOs.*;
 
 import java.io.*;
 import java.nio.file.*;
