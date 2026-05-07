@@ -1,5 +1,6 @@
 package domain.action.effects;
 
+import config.GameConfig;
 import domain.action.ActionContext;
 import domain.character.Hero;
 import domain.character.ShadowClone;
@@ -21,12 +22,13 @@ import domain.world.Map;
  */
 public class SpawnCloneEffect implements Effect {
 
-    private static final double LIFETIME_SECONDS = 7.0;
-
     @Override
     public boolean canApply(ActionContext ctx) {
         Hero hero = ctx.getWorld().getHero();
         if (hero == null) {
+            return false;
+        }
+        if (hero.getStats().getEnergy() <= GameConfig.SHADOW_SCROLL_USE_COST) {
             return false;
         }
         return findSpawnTile(ctx) != null;
@@ -41,7 +43,7 @@ public class SpawnCloneEffect implements Effect {
 
         ShadowClone clone = new ShadowClone(hero, ctx.getWorld());
         clone.placeAtTile(spawn[0], spawn[1]);
-        clone.getStatusContainer().add(new LifetimeStatus(LIFETIME_SECONDS));
+        clone.getStatusContainer().add(new LifetimeStatus(GameConfig.LIFETIME_SECONDS));
 
         ctx.getWorld().spawnEntity(clone);
     }

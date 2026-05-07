@@ -359,6 +359,7 @@ import domain.gameobjects.GameObject;
 import domain.gameobjects.Inventory;
 import domain.gameobjects.Item;
 import domain.gameobjects.Obstacle;
+import domain.character.Character;
 import UI.GameListener;
 import domain.world.GameState;
 import domain.world.Map;
@@ -806,6 +807,7 @@ import domain.gameobjects.GameObject;
 import domain.gameobjects.Item;
 import domain.world.Map;
 import domain.world.World;
+import domain.character.Character;
 import factory.CharacterFactory;
 import persistance.PersistenceManager;
 
@@ -821,8 +823,6 @@ public class PlayManager implements World {
     private List<Enemy> enemies = new ArrayList<>();
     private InputHandler inputHandler;
     private List<ShadowClone> clones = new ArrayList<>(); // NEW
-    private static final double ENERGY_DRAIN_PER_SECOND = 2.0;
-    private double energyAccumulator = 0.0;
 
     // ========================
     // CONSTRUCTOR
@@ -936,7 +936,8 @@ public class PlayManager implements World {
     // ENEMY SPAWN
     // ========================
     public void spawnEnemy() {
-        enemySpawner.update();
+        enemySpawner.spawnEnemy();
+        ;
     }
 
     // ========================
@@ -1120,6 +1121,7 @@ public class LevelEditor {
 package controller;
 
 import config.GameConfig;
+import domain.character.Character;
 import domain.world.Map;
 
 public class MovementManager {
@@ -1383,7 +1385,7 @@ public class EnemySpawner {
         this.rand = new Random();
     }
 
-    public void update() {
+    public void spawnEnemy() {
         if (currentMap == null || hero == null)
             return;
         if (enemies.size() >= GameConfig.MAX_ENEMIES_ON_FLOOR)
@@ -2438,7 +2440,6 @@ public class Hero extends Character {
         int drain = (int) energyAccumulator;
         if (drain >= 1) {
             energyAccumulator -= drain;
-            System.out.println("Modified hero energy");
             getStats().modifyBy(StatType.ENERGY, -drain);
         }
     }
@@ -2603,6 +2604,7 @@ public class EquipWeaponEffect implements Effect {
 import domain.action.ActionContext;
 import domain.character.StatType;
 import domain.character.Stats;
+import domain.character.Character;
 import domain.gameobjects.Item;
 
 /**
@@ -2783,6 +2785,7 @@ public class AddToInventoryEffect implements Effect {
     }
 }package domain.action.effects;
 
+import config.GameConfig;
 import domain.action.ActionContext;
 import domain.character.Hero;
 import domain.character.ShadowClone;
@@ -2804,12 +2807,13 @@ import domain.world.Map;
  */
 public class SpawnCloneEffect implements Effect {
 
-    private static final double LIFETIME_SECONDS = 7.0;
-
     @Override
     public boolean canApply(ActionContext ctx) {
         Hero hero = ctx.getWorld().getHero();
         if (hero == null) {
+            return false;
+        }
+        if (hero.getStats().getEnergy() <= GameConfig.SHADOW_SCROLL_USE_COST) {
             return false;
         }
         return findSpawnTile(ctx) != null;
@@ -2824,7 +2828,7 @@ public class SpawnCloneEffect implements Effect {
 
         ShadowClone clone = new ShadowClone(hero, ctx.getWorld());
         clone.placeAtTile(spawn[0], spawn[1]);
-        clone.getStatusContainer().add(new LifetimeStatus(LIFETIME_SECONDS));
+        clone.getStatusContainer().add(new LifetimeStatus(GameConfig.LIFETIME_SECONDS));
 
         ctx.getWorld().spawnEntity(clone);
     }
@@ -2897,6 +2901,7 @@ public interface Action {
 
 import domain.world.Targetable;
 import domain.world.World;
+import domain.character.Character;
 
 /**
  * The bundle of information passed to every Effect when an Action executes.
@@ -3798,7 +3803,7 @@ public final class GameConfig {
     public static final int MAP_DEFAULT_HEIGHT = 32;
 
     // ========================
-    // Hero Starting Stats
+    // Hero Stats
     // ========================
     public static final int HERO_STARTING_HP = 17;
     public static final int HERO_STARTING_MANA = 80;
@@ -3806,6 +3811,7 @@ public final class GameConfig {
     public static final int HERO_STARTING_ENERGY = 100;
     public static final int HERO_MIN_STR = 8;
     public static final int HERO_MAX_STR = 15;
+    public static final double ENERGY_DRAIN_PER_SECOND = 0.5;
 
     // ========================
     // Inventory
@@ -3888,9 +3894,10 @@ public final class GameConfig {
     public static final int FOOD_ENERGY_AMOUNT = 5;
 
     // =======================
-    // Hero Stats
+    // Shadow scroll
     // ========================
-    public static double ENERGY_DRAIN_PER_SECOND = 0.5;
+    public static final double LIFETIME_SECONDS = 7;
+    public static final int SHADOW_SCROLL_USE_COST = 15;
 
 }
 package domain.character;
@@ -3974,6 +3981,7 @@ import domain.gameobjects.GameObject;
 import domain.gameobjects.Inventory;
 import domain.gameobjects.Item;
 import domain.world.FakeWorld;
+import factory.GameObjectFactory;
 
 /**
  * Integration tests for Actions.EAT.
@@ -4061,7 +4069,7 @@ class EatActionIntegrationTest {
 
     @Test
     void eat_isAttachedToFoodItems() {
-        domain.GameObjectFactory factory = new domain.GameObjectFactory();
+        GameObjectFactory factory = new GameObjectFactory();
         GameObject food = factory.createObject("food");
 
         boolean hasEat = false;
@@ -4335,6 +4343,7 @@ import controller.MovementManager;
 import domain.character.Enemy;
 import domain.character.Hero;
 import domain.character.ShadowClone;
+import domain.character.Character;
 
 /**
  * Test double for World. Provides deterministic, observable behavior for
@@ -4359,7 +4368,7 @@ public class FakeWorld implements World {
     Character lastRemovedEntity = null;
 
     int spawnEntityCalls = 0;
-    Character lastSpawnedEntity = null;
+    public Character lastSpawnedEntity = null;
 
     @Override
     public Map getMap() {
@@ -4396,7 +4405,7 @@ public class FakeWorld implements World {
         this.hero = hero;
     }
 
-    void setMovementManager(MovementManager mm) {
+    public void setMovementManager(MovementManager mm) {
         this.movementManager = mm;
     }
 

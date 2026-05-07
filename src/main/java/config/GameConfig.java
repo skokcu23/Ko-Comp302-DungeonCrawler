@@ -18,7 +18,7 @@ public final class GameConfig {
     public static final int MAP_DEFAULT_HEIGHT = 32;
 
     // ========================
-    // Hero Starting Stats
+    // Hero Stats
     // ========================
     public static final int HERO_STARTING_HP = 17;
     public static final int HERO_STARTING_MANA = 80;
@@ -26,6 +26,7 @@ public final class GameConfig {
     public static final int HERO_STARTING_ENERGY = 100;
     public static final int HERO_MIN_STR = 8;
     public static final int HERO_MAX_STR = 15;
+    public static final double ENERGY_DRAIN_PER_SECOND = 0.5;
 
     // ========================
     // Inventory
@@ -108,8 +109,9 @@ public final class GameConfig {
     public static final int FOOD_ENERGY_AMOUNT = 5;
 
     // =======================
-    // Hero Stats
+    // Shadow scroll
     // ========================
-    public static double ENERGY_DRAIN_PER_SECOND = 0.5;
+    public static final double LIFETIME_SECONDS = 7;
+    public static final int SHADOW_SCROLL_USE_COST = 15;
 
 }
