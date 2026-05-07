@@ -3,9 +3,9 @@ package domain.world;
 import java.util.List;
 
 import domain.character.Character;
-import domain.character.Enemy;
 import domain.character.Hero;
 import domain.character.ShadowClone;
+import domain.character.enemy.Enemy;
 
 /**
  * The mutable game world that statuses and effects act upon.

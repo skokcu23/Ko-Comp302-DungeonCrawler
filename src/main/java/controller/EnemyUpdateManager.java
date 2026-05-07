@@ -2,7 +2,7 @@ package controller;
 
 import java.util.List;
 
-import domain.character.Enemy;
+import domain.character.enemy.Enemy;
 import domain.world.World;
 
 public class EnemyUpdateManager {

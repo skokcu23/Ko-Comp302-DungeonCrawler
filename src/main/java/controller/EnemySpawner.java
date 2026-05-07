@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Random;
 
 import config.GameConfig;
-import domain.character.Enemy;
 import domain.character.Hero;
+import domain.character.enemy.Enemy;
 import domain.world.Map;
 import factory.CharacterFactory;
 

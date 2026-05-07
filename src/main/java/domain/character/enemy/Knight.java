@@ -1,5 +1,4 @@
-package domain.character;
-
+package domain.character.enemy;
 
 public class Knight extends Enemy {
 

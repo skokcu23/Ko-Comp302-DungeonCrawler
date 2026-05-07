@@ -1,4 +1,4 @@
-package domain.character;
+package domain.character.enemy;
 
 public class Sorcerer extends Enemy {
 

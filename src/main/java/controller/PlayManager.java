@@ -6,9 +6,9 @@ import java.util.Set;
 
 import config.GameConfig;
 import domain.action.ClickResult;
-import domain.character.Enemy;
 import domain.character.Hero;
 import domain.character.ShadowClone;
+import domain.character.enemy.Enemy;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.Item;
 import domain.world.Map;
