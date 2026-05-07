@@ -3,6 +3,7 @@ package domain.action.effects;
 import domain.action.ActionContext;
 import domain.character.Hero;
 import domain.gameobjects.Item;
+import domain.gameobjects.Weapon;
 
 /**
  * Marks the target Item as the hero's currently equipped weapon.
@@ -34,18 +35,21 @@ public class EquipWeaponEffect implements Effect {
 
     @Override
     public boolean canApply(ActionContext ctx) {
-        if (!(ctx.getTarget() instanceof Item)) {
+        // Was: target instanceof Item.
+        // Now: target must be a Weapon — type system guarantees you can't
+        // equip a potion or scroll. This is the type-safety win from item
+        // polymorphism.
+        if (!(ctx.getTarget() instanceof Weapon)) {
             return false;
         }
         Hero hero = ctx.getWorld().getHero();
         if (hero == null) {
             return false;
         }
-        Item target = (Item) ctx.getTarget();
+        Weapon target = (Weapon) ctx.getTarget();
         if (!hero.getInventory().getItems().contains(target)) {
             return false;
         }
-        // Already equipped — no work to do, no menu clutter.
         if (target == hero.getEquippedWeapon()) {
             return false;
         }
@@ -54,7 +58,7 @@ public class EquipWeaponEffect implements Effect {
 
     @Override
     public void apply(ActionContext ctx) {
-        Item weapon = (Item) ctx.getTarget();
+        Weapon weapon = (Weapon) ctx.getTarget();
         ctx.getWorld().getHero().setEquippedWeapon(weapon);
     }
 }

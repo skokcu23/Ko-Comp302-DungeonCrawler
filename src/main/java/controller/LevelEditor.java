@@ -28,8 +28,6 @@ public class LevelEditor {
     // REPLACE the existing placeObject method:
     public void placeObject(String type, int mouseX, int mouseY) {
         // Convert pixel click to tile coordinates
-        int tileX = Map.pixelToTile(mouseX);
-        int tileY = Map.pixelToTile(mouseY);
 
         GameObject createdObject = gameObjectFactory.createObject(type);
         currentMap.addObject(createdObject);

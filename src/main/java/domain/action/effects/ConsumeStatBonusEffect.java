@@ -3,7 +3,7 @@ package domain.action.effects;
 import domain.action.ActionContext;
 import domain.character.StatType;
 import domain.character.Stats;
-import domain.character.Character;
+import domain.gameobjects.Consumable;
 import domain.gameobjects.Item;
 
 /**
@@ -30,11 +30,13 @@ public class ConsumeStatBonusEffect implements Effect {
 
     @Override
     public boolean canApply(ActionContext ctx) {
-        if (!(ctx.getTarget() instanceof Item)) {
+        // Old: target instanceof Item && item.getStats() != null
+        // New: target must be a Consumable with restore stats set.
+        if (!(ctx.getTarget() instanceof Consumable)) {
             return false;
         }
-        Item item = (Item) ctx.getTarget();
-        if (item.getStats() == null) {
+        Consumable item = (Consumable) ctx.getTarget();
+        if (item.getRestoreStats() == null) {
             return false;
         }
         return ctx.getSource() != null;
@@ -42,13 +44,10 @@ public class ConsumeStatBonusEffect implements Effect {
 
     @Override
     public void apply(ActionContext ctx) {
-        Item item = (Item) ctx.getTarget();
-        Stats bonus = item.getStats();
+        Consumable item = (Consumable) ctx.getTarget();
+        Stats bonus = item.getRestoreStats();
         Stats target = ctx.getSource().getStats();
 
-        // Apply each non-zero stat. Zero values mean "don't change this stat."
-        // We use modifyBy so values clamp to >= 0 (for negative bonuses,
-        // which a hypothetical poisoned food might have).
         if (bonus.getHp() != 0)
             target.modifyBy(StatType.HP, bonus.getHp());
         if (bonus.getMana() != 0)
@@ -59,6 +58,5 @@ public class ConsumeStatBonusEffect implements Effect {
             target.modifyBy(StatType.DEF, bonus.getDef());
         if (bonus.getEnergy() != 0)
             target.modifyBy(StatType.ENERGY, bonus.getEnergy());
-
     }
 }

@@ -114,4 +114,7 @@ public final class GameConfig {
     public static final double LIFETIME_SECONDS = 7;
     public static final int SHADOW_SCROLL_USE_COST = 15;
 
+    public static final double SWORD_COOLDOWN_SECONDS = 0.6;
+    public static final double BOW_COOLDOWN_SECONDS = 1.0;
+
 }

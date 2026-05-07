@@ -12,7 +12,6 @@ import domain.gameobjects.GameObject;
 import domain.gameobjects.Inventory;
 import domain.gameobjects.Item;
 import domain.gameobjects.Obstacle;
-import domain.character.Character;
 import UI.GameListener;
 import domain.world.GameState;
 import domain.world.Map;

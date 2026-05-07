@@ -7,9 +7,13 @@ import config.GameConfig;
 import domain.action.Actions;
 import domain.character.Stats;
 import domain.gameobjects.Chest;
+import domain.gameobjects.Consumable;
 import domain.gameobjects.GameObject;
-import domain.gameobjects.Item;
+import domain.gameobjects.GenericItem;
+import domain.gameobjects.Key;
+import domain.gameobjects.MeleeWeapon;
 import domain.gameobjects.Obstacle;
+import domain.gameobjects.Scroll;
 import domain.gameobjects.Storage;
 import domain.world.Map;
 
@@ -34,6 +38,7 @@ public class GameObjectFactory {
             case "wall":
                 object = new Obstacle(type);
                 break;
+
             case "column":
                 object = new Obstacle(type);
                 break;
@@ -46,67 +51,83 @@ public class GameObjectFactory {
                 object = new Storage(type);
                 break;
 
-            case "potion":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.EAT); // NEW
-                // Set heal amount via stats.hp
-                Stats potionStats = new Stats();
-                potionStats.setHp(GameConfig.POTION_HEAL_AMOUNT); // add this constant, e.g. 5
-                ((Item) object).setStats(potionStats);
+            case "potion": {
+                Consumable potion = new Consumable(type);
+                potion.addAction(Actions.TAKE);
+                potion.addAction(Actions.EAT);
+                Stats heal = new Stats();
+                heal.setHp(GameConfig.POTION_HEAL_AMOUNT);
+                potion.setRestoreStats(heal);
+                object = potion;
                 break;
-            case "food":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.EAT);
-                Stats foodStats = new Stats();
-                foodStats.setEnergy(GameConfig.FOOD_ENERGY_AMOUNT); // e.g. 10
-                ((Item) object).setStats(foodStats);
+            }
+
+            case "food": {
+                Consumable food = new Consumable(type);
+                food.addAction(Actions.TAKE);
+                food.addAction(Actions.EAT);
+                Stats nourish = new Stats();
+                nourish.setEnergy(GameConfig.FOOD_ENERGY_AMOUNT);
+                food.setRestoreStats(nourish);
+                object = food;
                 break;
+            }
 
             case "key":
-                object = new Item(type);
+                object = new Key(type);
                 object.addAction(Actions.TAKE);
                 break;
 
             case "gem":
-                object = new Item(type);
+                object = new GenericItem(type);
                 object.addAction(Actions.TAKE);
                 break;
 
-            case "sword":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.EQUIP);
-                Stats swordStats = new Stats();
-                swordStats.setStr(GameConfig.SWORD_ATK);
-                ((Item) object).setStats(swordStats);
+            case "sword": {
+                MeleeWeapon sword = new MeleeWeapon(
+                        type,
+                        GameConfig.SWORD_ATK,
+                        GameConfig.SWORD_COOLDOWN_SECONDS);
+                sword.addAction(Actions.TAKE);
+                sword.addAction(Actions.EQUIP);
+                object = sword;
                 break;
+            }
 
-            case "bow":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.EQUIP);
-                Stats bowStats = new Stats();
-                bowStats.setStr(GameConfig.BOW_ATK);
-                ((Item) object).setStats(bowStats);
+            case "bow": {
+                // Bow is technically a ranged weapon, but until we have
+                // the ranged combat machinery it's modeled as a melee
+                // weapon. When RangedWeapon is added, change this line.
+                MeleeWeapon bow = new MeleeWeapon(
+                        type,
+                        GameConfig.BOW_ATK,
+                        GameConfig.BOW_COOLDOWN_SECONDS);
+                bow.addAction(Actions.TAKE);
+                bow.addAction(Actions.EQUIP);
+                object = bow;
                 break;
+            }
 
             case "armor":
-                object = new Item(type);
+                // Until WEAR is implemented, armor is a generic pickup.
+                // When implemented, this becomes Equipment with a DEF bonus.
+                object = new GenericItem(type);
                 object.addAction(Actions.TAKE);
                 break;
 
             case "ring":
-                object = new Item(type);
+                // Same as armor: GenericItem until WEAR exists.
+                object = new GenericItem(type);
                 object.addAction(Actions.TAKE);
                 break;
 
-            case "scroll":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.READ_SHADOW_SCROLL); // NEW
+            case "scroll": {
+                Scroll scroll = new Scroll(type);
+                scroll.addAction(Actions.TAKE);
+                scroll.addAction(Actions.READ_SHADOW_SCROLL);
+                object = scroll;
                 break;
+            }
 
             default:
                 object = new GameObject();

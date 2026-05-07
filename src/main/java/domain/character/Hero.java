@@ -6,12 +6,13 @@ import java.util.List;
 import config.GameConfig;
 import domain.gameobjects.Inventory;
 import domain.gameobjects.Item;
+import domain.gameobjects.Weapon;
 import domain.motion.MotionObserver;
 
 public class Hero extends Character {
 
     private Inventory inventory;
-    private Item equippedWeapon; // NEW
+    private Weapon equippedWeapon; // was: Item equippedWeapon
     private final List<MotionObserver> motionObservers = new ArrayList<>();
     private double energyAccumulator = 0.0;
     private double energy_drain_per_sec;
@@ -105,12 +106,12 @@ public class Hero extends Character {
         this.inventory = inventory;
     }
 
-    public Item getEquippedWeapon() {
+    public Weapon getEquippedWeapon() { // was: Item
         return equippedWeapon;
     }
 
-    public void setEquippedWeapon(Item equippedWeapon) {
-        this.equippedWeapon = equippedWeapon;
+    public void setEquippedWeapon(Weapon weapon) { // was: Item weapon
+        this.equippedWeapon = weapon;
     }
 
 }
