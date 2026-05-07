@@ -1,0 +1,30 @@
+Operation Contract: spawnShadowClone()
+Operation: spawnShadowClone(): SpawnResult
+Use Case: UC#16 — Spawn Shadow Clone
+Responsibility: Validate prerequisites, instantiate a ShadowClone next to the hero, attach a 7-second lifetime, and register the clone as a MotionObserver of the hero so it mirrors the hero's motion inverted.
+
+Preconditions
+    The game is in Play Mode (not in a loading or transitioning state).
+    The hero exists and is currently on the map.
+    The hero has a Shadow Clone scroll in inventory and the action is being invoked through it.
+    The hero's energy is strictly greater than SHADOW_SCROLL_USE_COST (i.e. canApply() returns true on the energy check).
+    There is at least one walkable, empty tile in the 8 cells adjacent to the hero (findSpawnTile() returns a non-null coordinate).
+    No other instance of this effect is currently mid-placement.
+
+Postconditions
+    A new ShadowClone instance is created with references to the hero and the world.
+    The clone is placed on the chosen empty walkable tile adjacent to the hero (placeAtTile(tx, ty)).
+    A LifetimeStatus(LIFETIME_SECONDS = 7) is attached to the clone's status container.
+    The clone is added to the world's clone list and registered as a MotionObserver of the hero (World.spawnEntity → ShadowClone.attach → Hero.addMotionObserver).
+    Up to 7 seconds later, when LifetimeStatus expires, World.removeEntity is invoked on the clone, the clone unsubscribes from the hero (detach → Hero.removeMotionObserver), and is removed from the world's clone list.
+    The hero's stats and inventory state are not mutated by this operation itself; the energy deduction and scroll removal are performed by sibling effects (RemoveFromInventoryEffect) of the composite READ_SHADOW_SCROLL action.
+    The in-memory game state reflects the updated entity list and observer registrations.
+
+Exceptions / Alternative Postconditions
+
+Scenario            Trigger                                         Outcome
+--------------------------------------------------------------------------------------------------------
+No adjacent tile    findSpawnTile() returns null (hero surrounded)  canApply() returns false; no clone created; player notified action cannot be performed
+Insufficient energy hero.getStats().getEnergy() ≤ SHADOW_SCROLL_USE_COST    canApply() returns false; no clone created; player notified
+Clone removed early Clone HP reaches 0 or is otherwise removed before timer expires    World.removeEntity invoked early; clone detaches from hero; clone removed from world's clone list
+Hero already removed    Hero is null on apply()                     Implementation contract violated by caller; effect not applied; world state unchanged

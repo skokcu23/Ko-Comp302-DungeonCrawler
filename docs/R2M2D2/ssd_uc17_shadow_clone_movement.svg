@@ -1,0 +1,83 @@
+<svg width="100%" viewBox="0 0 990 580" role="img" xmlns="http://www.w3.org/2000/svg">
+  <title>System Sequence Diagram — Use Case #17: Shadow Clone Movement</title>
+  <desc>SSD showing Player and :System interactions for shadow clone movement, where the system broadcasts hero motion to observers and the clone mirrors it inverted, with alt scenarios for stationary hero and clone blocked by walls.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="990" height="580" fill="rgb(48, 48, 46)"/>
+
+  <!-- ── Heading ── -->
+  <text x="340" y="22" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="15px" font-weight="500" fill="rgb(250, 249, 245)">Use Case #17: Shadow Clone Movement</text>
+
+  <!-- ── Actor boxes (top) ── -->
+  <rect x="60" y="36" width="80" height="36" rx="6" fill="rgb(38, 38, 36)" stroke="rgba(222, 220, 209, 0.4)" stroke-width="1"/>
+  <text x="100" y="54" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="14px" font-weight="500" fill="rgb(250, 249, 245)">Player</text>
+
+  <rect x="510" y="36" width="90" height="36" rx="6" fill="rgb(38, 38, 36)" stroke="rgba(222, 220, 209, 0.4)" stroke-width="1"/>
+  <text x="555" y="54" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="14px" font-weight="500" fill="rgb(250, 249, 245)">:System</text>
+
+  <!-- ── Lifelines ── -->
+  <line x1="100" y1="72" x2="100" y2="532" stroke="rgba(222, 220, 209, 0.3)" stroke-width="1" stroke-dasharray="5 4"/>
+  <line x1="555" y1="72" x2="555" y2="532" stroke="rgba(222, 220, 209, 0.3)" stroke-width="1" stroke-dasharray="5 4"/>
+
+  <!-- ── Main flow messages ── -->
+  <!-- moveHero(direction) fwd -->
+  <line x1="100" y1="100" x2="549" y2="100" stroke="rgb(250, 249, 245)" stroke-width="1.2" marker-end="url(#arr)" opacity="0.8"/>
+  <text x="325" y="95" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">moveHero(direction)</text>
+
+  <!-- hero.notifyMotion — self -->
+  <path d="M555 116 Q590 116 590 130 Q590 144 555 144" fill="none" stroke="rgb(250, 249, 245)" stroke-width="1.2" marker-end="url(#arr)" opacity="0.8"/>
+  <text x="598" y="134" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">hero.notifyMotion(vx, vy, dt)</text>
+
+  <!-- onHeroMotion: invert — self -->
+  <path d="M555 162 Q590 162 590 176 Q590 190 555 190" fill="none" stroke="rgb(250, 249, 245)" stroke-width="1.2" marker-end="url(#arr)" opacity="0.8"/>
+  <text x="598" y="180" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">clone.onHeroMotion(vx, vy, dt) : setVx(-vx), setVy(-vy)</text>
+
+  <!-- moveCharacter(clone) — self -->
+  <path d="M555 208 Q590 208 590 222 Q590 236 555 236" fill="none" stroke="rgb(250, 249, 245)" stroke-width="1.2" marker-end="url(#arr)" opacity="0.8"/>
+  <text x="598" y="226" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">world.moveCharacter(clone, dt) : resolve clone collisions</text>
+
+  <!-- visual update return -->
+  <line x1="555" y1="254" x2="106" y2="254" stroke="rgb(194, 192, 182)" stroke-width="1" stroke-dasharray="6 3" marker-end="url(#arr)" opacity="0.75"/>
+  <text x="325" y="249" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">render : clone moved in inverted direction</text>
+
+  <!-- ── ALT frame ── -->
+  <rect x="36" y="280" width="608" height="220" rx="0" fill="none" stroke="rgb(250, 249, 245)" stroke-width="1.2"/>
+  <rect x="36" y="280" width="34" height="18" fill="rgb(250, 249, 245)"/>
+  <text x="53" y="289" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="11px" font-weight="500" fill="rgb(48, 48, 46)">alt</text>
+
+  <!-- ── ALT branch 1: Hero stationary ── -->
+  <text x="82" y="304" font-family="Arial, sans-serif" font-size="12px" font-style="italic" fill="rgb(194, 192, 182)">[hero stationary : vx == 0 and vy == 0]</text>
+
+  <path d="M555 320 Q590 320 590 334 Q590 348 555 348" fill="none" stroke="rgb(250, 249, 245)" stroke-width="1.2" marker-end="url(#arr)" opacity="0.8"/>
+  <text x="598" y="338" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">clone.onHeroMotion(0, 0, dt)</text>
+
+  <line x1="555" y1="366" x2="106" y2="366" stroke="rgb(194, 192, 182)" stroke-width="1" stroke-dasharray="6 3" marker-end="url(#arr)" opacity="0.75"/>
+  <text x="325" y="361" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">render : clone position unchanged</text>
+
+  <!-- divider -->
+  <line x1="36" y1="386" x2="644" y2="386" stroke="rgb(250, 249, 245)" stroke-width="1" stroke-dasharray="5 3"/>
+
+  <!-- ── ALT branch 2: Clone blocked ── -->
+  <text x="82" y="402" font-family="Arial, sans-serif" font-size="12px" font-style="italic" fill="rgb(194, 192, 182)">[clone blocked by wall or static object]</text>
+
+  <path d="M555 418 Q590 418 590 432 Q590 446 555 446" fill="none" stroke="rgb(250, 249, 245)" stroke-width="1.2" marker-end="url(#arr)" opacity="0.8"/>
+  <text x="598" y="436" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">world.moveCharacter(clone, dt) : collision blocks step</text>
+
+  <line x1="555" y1="464" x2="106" y2="464" stroke="rgb(194, 192, 182)" stroke-width="1" stroke-dasharray="6 3" marker-end="url(#arr)" opacity="0.75"/>
+  <text x="325" y="459" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">render : clone held at last valid tile</text>
+
+  <line x1="555" y1="486" x2="106" y2="486" stroke="rgb(194, 192, 182)" stroke-width="1" stroke-dasharray="6 3" marker-end="url(#arr)" opacity="0.75"/>
+  <text x="325" y="481" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">hero motion unaffected</text>
+
+  <!-- ── Actor boxes (bottom) ── -->
+  <rect x="60" y="520" width="80" height="36" rx="6" fill="rgb(38, 38, 36)" stroke="rgba(222, 220, 209, 0.4)" stroke-width="1"/>
+  <text x="100" y="538" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="14px" font-weight="500" fill="rgb(250, 249, 245)">Player</text>
+
+  <rect x="510" y="520" width="90" height="36" rx="6" fill="rgb(38, 38, 36)" stroke="rgba(222, 220, 209, 0.4)" stroke-width="1"/>
+  <text x="555" y="538" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="14px" font-weight="500" fill="rgb(250, 249, 245)">:System</text>
+</svg>

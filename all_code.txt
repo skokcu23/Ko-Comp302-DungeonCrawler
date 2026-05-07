@@ -2,8 +2,6 @@ package UI;
 
 import javax.swing.*;
 
-import UI.Screen;
-
 import java.awt.*;
 import java.util.HashMap;
 import java.util.Map;
@@ -350,16 +348,15 @@ public class MainMenuScreen extends JPanel implements Screen {
 import domain.action.Action;
 import domain.action.ActionContext;
 import domain.action.ClickResult;
-import domain.character.Enemy;
 import domain.character.Hero;
 import domain.character.ShadowClone;
 import domain.character.Stats;
+import domain.character.enemy.Enemy;
 import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.Inventory;
 import domain.gameobjects.Item;
 import domain.gameobjects.Obstacle;
-import domain.character.Character;
 import UI.GameListener;
 import domain.world.GameState;
 import domain.world.Map;
@@ -800,9 +797,9 @@ import java.util.Set;
 
 import config.GameConfig;
 import domain.action.ClickResult;
-import domain.character.Enemy;
 import domain.character.Hero;
 import domain.character.ShadowClone;
+import domain.character.enemy.Enemy;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.Item;
 import domain.world.Map;
@@ -1027,7 +1024,7 @@ package controller;
 
 import java.util.List;
 
-import domain.character.Enemy;
+import domain.character.enemy.Enemy;
 import domain.world.World;
 
 public class EnemyUpdateManager {
@@ -1080,8 +1077,6 @@ public class LevelEditor {
     // REPLACE the existing placeObject method:
     public void placeObject(String type, int mouseX, int mouseY) {
         // Convert pixel click to tile coordinates
-        int tileX = Map.pixelToTile(mouseX);
-        int tileY = Map.pixelToTile(mouseY);
 
         GameObject createdObject = gameObjectFactory.createObject(type);
         currentMap.addObject(createdObject);
@@ -1184,8 +1179,8 @@ public class MovementManager {
 
 import java.util.List;
 
-import domain.character.Enemy;
 import domain.character.ShadowClone;
+import domain.character.enemy.Enemy;
 import domain.world.World;
 
 /**
@@ -1364,8 +1359,8 @@ import java.util.List;
 import java.util.Random;
 
 import config.GameConfig;
-import domain.character.Enemy;
 import domain.character.Hero;
+import domain.character.enemy.Enemy;
 import domain.world.Map;
 import factory.CharacterFactory;
 
@@ -1413,11 +1408,12 @@ import java.util.Random;
 
 import config.GameConfig;
 import domain.character.Character;
-import domain.character.Enemy;
 import domain.character.Hero;
-import domain.character.Knight;
-import domain.character.Sorcerer;
 import domain.character.Stats;
+import domain.character.enemy.Enemy;
+import domain.character.enemy.Knight;
+import domain.character.enemy.Sorcerer;
+import domain.character.enemy.ai.KnightMeleeStrategy;
 
 public class CharacterFactory {
 
@@ -1433,16 +1429,26 @@ public class CharacterFactory {
         if (roll < GameConfig.KNIGHT_SPAWN_CHANCE) {
             enemy = new Knight();
             enemy.setType("Knight");
+            enemy.setAIStrategy(new KnightMeleeStrategy()); // NEW
+
             Stats stats = new Stats();
             stats.setHp(GameConfig.KNIGHT_STARTING_HP);
             stats.setDef(GameConfig.KNIGHT_DEF);
             enemy.setStats(stats);
+
         } else if (roll < GameConfig.KNIGHT_SPAWN_CHANCE + GameConfig.SORCERER_SPAWN_CHANCE) {
             enemy = new Sorcerer();
             enemy.setType("Sorcerer");
+            // NOTE: Sorcerer has no strategy yet — its behavior (teleport
+            // and ranged projectile) is added when combat is implemented.
+            // Until then, sorcerers spawn but don't act. This is acceptable
+            // because sorcerers are non-functional today anyway (no combat
+            // means they can't damage anything).
+
             Stats stats = new Stats();
             stats.setHp(GameConfig.SORCERER_STARTING_HP);
             enemy.setStats(stats);
+
         } else {
             return null;
         }
@@ -1484,9 +1490,13 @@ import config.GameConfig;
 import domain.action.Actions;
 import domain.character.Stats;
 import domain.gameobjects.Chest;
+import domain.gameobjects.Consumable;
 import domain.gameobjects.GameObject;
-import domain.gameobjects.Item;
+import domain.gameobjects.GenericItem;
+import domain.gameobjects.Key;
+import domain.gameobjects.MeleeWeapon;
 import domain.gameobjects.Obstacle;
+import domain.gameobjects.Scroll;
 import domain.gameobjects.Storage;
 import domain.world.Map;
 
@@ -1511,6 +1521,7 @@ public class GameObjectFactory {
             case "wall":
                 object = new Obstacle(type);
                 break;
+
             case "column":
                 object = new Obstacle(type);
                 break;
@@ -1523,67 +1534,83 @@ public class GameObjectFactory {
                 object = new Storage(type);
                 break;
 
-            case "potion":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.EAT); // NEW
-                // Set heal amount via stats.hp
-                Stats potionStats = new Stats();
-                potionStats.setHp(GameConfig.POTION_HEAL_AMOUNT); // add this constant, e.g. 5
-                ((Item) object).setStats(potionStats);
+            case "potion": {
+                Consumable potion = new Consumable(type);
+                potion.addAction(Actions.TAKE);
+                potion.addAction(Actions.EAT);
+                Stats heal = new Stats();
+                heal.setHp(GameConfig.POTION_HEAL_AMOUNT);
+                potion.setRestoreStats(heal);
+                object = potion;
                 break;
-            case "food":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.EAT);
-                Stats foodStats = new Stats();
-                foodStats.setEnergy(GameConfig.FOOD_ENERGY_AMOUNT); // e.g. 10
-                ((Item) object).setStats(foodStats);
+            }
+
+            case "food": {
+                Consumable food = new Consumable(type);
+                food.addAction(Actions.TAKE);
+                food.addAction(Actions.EAT);
+                Stats nourish = new Stats();
+                nourish.setEnergy(GameConfig.FOOD_ENERGY_AMOUNT);
+                food.setRestoreStats(nourish);
+                object = food;
                 break;
+            }
 
             case "key":
-                object = new Item(type);
+                object = new Key(type);
                 object.addAction(Actions.TAKE);
                 break;
 
             case "gem":
-                object = new Item(type);
+                object = new GenericItem(type);
                 object.addAction(Actions.TAKE);
                 break;
 
-            case "sword":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.EQUIP);
-                Stats swordStats = new Stats();
-                swordStats.setStr(GameConfig.SWORD_ATK);
-                ((Item) object).setStats(swordStats);
+            case "sword": {
+                MeleeWeapon sword = new MeleeWeapon(
+                        type,
+                        GameConfig.SWORD_ATK,
+                        GameConfig.SWORD_COOLDOWN_SECONDS);
+                sword.addAction(Actions.TAKE);
+                sword.addAction(Actions.EQUIP);
+                object = sword;
                 break;
+            }
 
-            case "bow":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.EQUIP);
-                Stats bowStats = new Stats();
-                bowStats.setStr(GameConfig.BOW_ATK);
-                ((Item) object).setStats(bowStats);
+            case "bow": {
+                // Bow is technically a ranged weapon, but until we have
+                // the ranged combat machinery it's modeled as a melee
+                // weapon. When RangedWeapon is added, change this line.
+                MeleeWeapon bow = new MeleeWeapon(
+                        type,
+                        GameConfig.BOW_ATK,
+                        GameConfig.BOW_COOLDOWN_SECONDS);
+                bow.addAction(Actions.TAKE);
+                bow.addAction(Actions.EQUIP);
+                object = bow;
                 break;
+            }
 
             case "armor":
-                object = new Item(type);
+                // Until WEAR is implemented, armor is a generic pickup.
+                // When implemented, this becomes Equipment with a DEF bonus.
+                object = new GenericItem(type);
                 object.addAction(Actions.TAKE);
                 break;
 
             case "ring":
-                object = new Item(type);
+                // Same as armor: GenericItem until WEAR exists.
+                object = new GenericItem(type);
                 object.addAction(Actions.TAKE);
                 break;
 
-            case "scroll":
-                object = new Item(type);
-                object.addAction(Actions.TAKE);
-                object.addAction(Actions.READ_SHADOW_SCROLL); // NEW
+            case "scroll": {
+                Scroll scroll = new Scroll(type);
+                scroll.addAction(Actions.TAKE);
+                scroll.addAction(Actions.READ_SHADOW_SCROLL);
+                object = scroll;
                 break;
+            }
 
             default:
                 object = new GameObject();
@@ -2141,99 +2168,6 @@ public class ShadowClone extends Character implements MotionObserver {
     }
 }package domain.character;
 
-import config.GameConfig;
-import domain.world.World;
-
-public class Enemy extends Character {
-
-    private String type;
-
-    public Enemy() {
-        this.setSpeed(GameConfig.ENEMY_SPEED); // ADD THIS LINE
-    }
-
-    public String getType() {
-        return type; // was: return null;
-    }
-
-    public void setType(String type) {
-        this.type = type; // was: empty body
-    }
-
-    public void updateAI(World world) {
-        Character target = pickTarget(world);
-
-        if (target != null) {
-            double moveX = target.getX() - this.getX();
-            double moveY = target.getY() - this.getY();
-            double length = Math.sqrt(moveX * moveX + moveY * moveY);
-            if (length > 0) {
-                this.setVx((moveX / length) * this.getSpeed());
-                this.setVy((moveY / length) * this.getSpeed());
-            }
-        } else {
-            if (this.getVx() == 0 && this.getVy() == 0) {
-                pickRandomDirection();
-            }
-        }
-    }
-
-    protected Character pickTarget(World world) {
-        Character best = null;
-        double bestDist = Double.MAX_VALUE;
-
-        for (Character c : world.getPursueTargets()) {
-            int dx = Math.abs(this.getTileX() - c.getTileX());
-            int dy = Math.abs(this.getTileY() - c.getTileY());
-            int distance = Math.max(dx, dy);
-
-            if (distance <= GameConfig.KNIGHT_VISION_RANGE && distance < bestDist) {
-                best = c;
-                bestDist = distance;
-            }
-        }
-        return best;
-    }
-
-    private void pickRandomDirection() {
-        int dir = new java.util.Random().nextInt(4);
-        switch (dir) {
-            case 0 -> {
-                setVx(0);
-                setVy(-getSpeed());
-            } // up
-            case 1 -> {
-                setVx(0);
-                setVy(getSpeed());
-            } // down
-            case 2 -> {
-                setVx(-getSpeed());
-                setVy(0);
-            } // left
-            case 3 -> {
-                setVx(getSpeed());
-                setVy(0);
-            } // right
-        }
-    }
-}
-package domain.character;
-
-public class Sorcerer extends Enemy {
-
-    public Sorcerer() {
-    }
-}
-package domain.character;
-
-
-public class Knight extends Enemy {
-
-    public Knight() {
-    }
-}
-package domain.character;
-
 public class Stats {
 
     private int hp;
@@ -2353,12 +2287,13 @@ import java.util.List;
 import config.GameConfig;
 import domain.gameobjects.Inventory;
 import domain.gameobjects.Item;
+import domain.gameobjects.Weapon;
 import domain.motion.MotionObserver;
 
 public class Hero extends Character {
 
     private Inventory inventory;
-    private Item equippedWeapon; // NEW
+    private Weapon equippedWeapon; // was: Item equippedWeapon
     private final List<MotionObserver> motionObservers = new ArrayList<>();
     private double energyAccumulator = 0.0;
     private double energy_drain_per_sec;
@@ -2452,12 +2387,12 @@ public class Hero extends Character {
         this.inventory = inventory;
     }
 
-    public Item getEquippedWeapon() {
+    public Weapon getEquippedWeapon() { // was: Item
         return equippedWeapon;
     }
 
-    public void setEquippedWeapon(Item equippedWeapon) {
-        this.equippedWeapon = equippedWeapon;
+    public void setEquippedWeapon(Weapon weapon) { // was: Item weapon
+        this.equippedWeapon = weapon;
     }
 
 }
@@ -2474,7 +2409,272 @@ public enum StatType {
     STR,
     DEF,
     ENERGY
-}package domain.motion;
+}package domain.character.enemy.ai;
+
+import domain.character.enemy.Enemy;
+import domain.world.World;
+
+/**
+ * Encapsulates an enemy's per-tick behavior. Strategies are stateless
+ * (or hold only short-lived per-frame state) and shared across enemies
+ * of the same type — a single KnightMeleeStrategy instance can drive
+ * every knight on the floor.
+ *
+ * Different strategies represent different AI "modes":
+ * - KnightMeleeStrategy: pursue and melee in standard mode
+ * - WeaponSeekingStrategy: walk to nearest weapon, then switch to
+ * KnightMeleeStrategy (Team Match)
+ * - SorcererStrategy: teleport and fire projectiles (when combat arrives)
+ *
+ * Switching strategies on the fly (e.g., a knight that picks up a weapon
+ * and changes from seeking to melee) is supported via Enemy.setAIStrategy.
+ */
+public interface AIStrategy {
+
+    /**
+     * Called every game tick. The strategy reads the enemy's state and
+     * the world, and updates the enemy's velocity, status, or any other
+     * per-tick decisions.
+     */
+    void updateAI(Enemy self, World world);
+}package domain.character.enemy.ai;
+
+import domain.character.enemy.Enemy;
+import domain.world.World;
+import domain.character.Character;
+
+/**
+ * Sorcerer behavior per spec (page 7-8):
+ * - Has magical abilities, no physical movement (only teleports)
+ * - Every 5 seconds, fires a ranged magical projectile toward the
+ * hero (or nearest pursue target). The projectile travels in a
+ * straight line and is blocked by walls/columns.
+ * - Every 7 seconds, with 50% probability, teleports to a random
+ * empty tile on the map.
+ * - Can see the hero even without line of sight (no vision range
+ * limit, unlike Knight).
+ *
+ * Currently a skeleton: the timers, projectile spawn, and teleport
+ * logic are not implemented. The structure below documents the
+ * intended flow.
+ *
+ * Implementation depends on:
+ * - A Projectile entity type and World.spawnProjectile (combat work)
+ * - A teleport mechanism (Map helper to find a random empty tile)
+ */
+public class SorcererStrategy implements AIStrategy {
+
+    // Timers tick down each frame. When zero or below, the corresponding
+    // action fires and the timer resets.
+    private double projectileCooldown = 5.0;
+    private double teleportCooldown = 7.0;
+
+    @Override
+    public void updateAI(Enemy self, World world) {
+        // Sorcerer doesn't walk, so we always zero linear velocity.
+        // (Teleport is handled separately as a position warp.)
+        self.setVx(0);
+        self.setVy(0);
+
+        // TODO(combat): tick projectileCooldown using deltaTime once it's
+        // threaded through. Currently strategies don't receive deltaTime
+        // because the existing KnightMeleeStrategy doesn't need it.
+        // When combat lands, the AIStrategy interface will likely gain a
+        // deltaTime parameter — at which point sorcerer's timers tick
+        // and tryFireProjectile / tryTeleport are invoked when ready.
+
+        // tryFireProjectile(self, world);
+        // tryTeleport(self, world);
+    }
+
+    /**
+     * Fires a magical projectile toward the nearest pursue target if the
+     * sorcerer's projectile cooldown has elapsed.
+     *
+     * TODO(combat): implement once Projectile entity and World.spawnProjectile
+     * exist. Sorcerer can see all pursue targets regardless of distance
+     * (no vision range filter), unlike Knight.
+     */
+    @SuppressWarnings("unused")
+    private void tryFireProjectile(Enemy self, World world) {
+        // Implementation outline:
+        // 1. If projectileCooldown > 0, return.
+        // 2. Pick the nearest pursue target (no vision range limit).
+        // 3. Compute direction from self to target.
+        // 4. world.spawnProjectile(new MagicProjectile(self, dir, damage));
+        // 5. projectileCooldown = 5.0;
+        Character target = pickNearestTarget(self, world);
+        if (target == null)
+            return;
+        // TODO: spawn projectile.
+    }
+
+    /**
+     * Teleports the sorcerer to a random empty tile if the teleport
+     * cooldown has elapsed and a 50% roll succeeds.
+     */
+    @SuppressWarnings("unused")
+    private void tryTeleport(Enemy self, World world) {
+        // Implementation outline:
+        // 1. If teleportCooldown > 0, return.
+        // 2. teleportCooldown = 7.0 regardless of roll outcome.
+        // 3. If random < 0.5, pick a random empty tile from the map
+        // and self.placeAtTile(x, y).
+    }
+
+    /**
+     * Sorcerer's target selection: nearest pursue target, no vision
+     * range limit (sees through walls per spec).
+     *
+     * Differs from KnightMeleeStrategy.pickTarget by skipping the
+     * KNIGHT_VISION_RANGE filter.
+     */
+    private Character pickNearestTarget(Enemy self, World world) {
+        Character best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (Character c : world.getPursueTargets()) {
+            int dx = Math.abs(self.getTileX() - c.getTileX());
+            int dy = Math.abs(self.getTileY() - c.getTileY());
+            int distance = Math.max(dx, dy);
+            if (distance < bestDist) {
+                best = c;
+                bestDist = distance;
+            }
+        }
+        return best;
+    }
+}package domain.character.enemy.ai;
+
+import config.GameConfig;
+import domain.character.Character;
+import domain.character.enemy.Enemy;
+import domain.world.World;
+
+/**
+ * Standard knight behavior: locate the nearest pursue target within
+ * vision range, walk toward it. If no target is visible, wander
+ * randomly.
+ *
+ * Combat (auto-attack when adjacent) will be added in a later step;
+ * for now this strategy only handles movement.
+ */
+public class KnightMeleeStrategy implements AIStrategy {
+
+    @Override
+    public void updateAI(Enemy self, World world) {
+        Character target = pickTarget(self, world);
+
+        if (target != null) {
+            double moveX = target.getX() - self.getX();
+            double moveY = target.getY() - self.getY();
+            double length = Math.sqrt(moveX * moveX + moveY * moveY);
+            if (length > 0) {
+                self.setVx((moveX / length) * self.getSpeed());
+                self.setVy((moveY / length) * self.getSpeed());
+            }
+        } else {
+            if (self.getVx() == 0 && self.getVy() == 0) {
+                pickRandomDirection(self);
+            }
+        }
+    }
+
+    private Character pickTarget(Enemy self, World world) {
+        Character best = null;
+        double bestDist = Double.MAX_VALUE;
+
+        for (Character c : world.getPursueTargets()) {
+            int dx = Math.abs(self.getTileX() - c.getTileX());
+            int dy = Math.abs(self.getTileY() - c.getTileY());
+            int distance = Math.max(dx, dy);
+
+            if (distance <= GameConfig.KNIGHT_VISION_RANGE && distance < bestDist) {
+                best = c;
+                bestDist = distance;
+            }
+        }
+        return best;
+    }
+
+    private void pickRandomDirection(Enemy self) {
+        int dir = new java.util.Random().nextInt(4);
+        switch (dir) {
+            case 0 -> {
+                self.setVx(0);
+                self.setVy(-self.getSpeed());
+            }
+            case 1 -> {
+                self.setVx(0);
+                self.setVy(self.getSpeed());
+            }
+            case 2 -> {
+                self.setVx(-self.getSpeed());
+                self.setVy(0);
+            }
+            case 3 -> {
+                self.setVx(self.getSpeed());
+                self.setVy(0);
+            }
+        }
+    }
+}package domain.character.enemy;
+
+import config.GameConfig;
+import domain.character.enemy.ai.AIStrategy;
+import domain.world.World;
+import domain.character.Character;
+
+public class Enemy extends Character {
+
+    private String type;
+    private AIStrategy aiStrategy;
+
+    public Enemy() {
+        this.setSpeed(GameConfig.ENEMY_SPEED);
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public AIStrategy getAIStrategy() {
+        return aiStrategy;
+    }
+
+    public void setAIStrategy(AIStrategy strategy) {
+        this.aiStrategy = strategy;
+    }
+
+    /**
+     * Called every tick by EnemyUpdateManager. Delegates to the assigned
+     * AI strategy. If no strategy is set, the enemy is inert (no AI) —
+     * this happens to a freshly-constructed enemy until the factory wires
+     * its strategy.
+     */
+    public void updateAI(World world) {
+        if (aiStrategy != null) {
+            aiStrategy.updateAI(this, world);
+        }
+    }
+}package domain.character.enemy;
+
+public class Sorcerer extends Enemy {
+
+    public Sorcerer() {
+    }
+}
+package domain.character.enemy;
+
+public class Knight extends Enemy {
+
+    public Knight() {
+    }
+}
+package domain.motion;
 
 /**
  * Subscribers to a Hero's motion updates. Notified each frame with the
@@ -2545,6 +2745,7 @@ public class RemoveFromMapEffect implements Effect {
 import domain.action.ActionContext;
 import domain.character.Hero;
 import domain.gameobjects.Item;
+import domain.gameobjects.Weapon;
 
 /**
  * Marks the target Item as the hero's currently equipped weapon.
@@ -2576,18 +2777,21 @@ public class EquipWeaponEffect implements Effect {
 
     @Override
     public boolean canApply(ActionContext ctx) {
-        if (!(ctx.getTarget() instanceof Item)) {
+        // Was: target instanceof Item.
+        // Now: target must be a Weapon — type system guarantees you can't
+        // equip a potion or scroll. This is the type-safety win from item
+        // polymorphism.
+        if (!(ctx.getTarget() instanceof Weapon)) {
             return false;
         }
         Hero hero = ctx.getWorld().getHero();
         if (hero == null) {
             return false;
         }
-        Item target = (Item) ctx.getTarget();
+        Weapon target = (Weapon) ctx.getTarget();
         if (!hero.getInventory().getItems().contains(target)) {
             return false;
         }
-        // Already equipped — no work to do, no menu clutter.
         if (target == hero.getEquippedWeapon()) {
             return false;
         }
@@ -2596,7 +2800,7 @@ public class EquipWeaponEffect implements Effect {
 
     @Override
     public void apply(ActionContext ctx) {
-        Item weapon = (Item) ctx.getTarget();
+        Weapon weapon = (Weapon) ctx.getTarget();
         ctx.getWorld().getHero().setEquippedWeapon(weapon);
     }
 }package domain.action.effects;
@@ -2604,7 +2808,7 @@ public class EquipWeaponEffect implements Effect {
 import domain.action.ActionContext;
 import domain.character.StatType;
 import domain.character.Stats;
-import domain.character.Character;
+import domain.gameobjects.Consumable;
 import domain.gameobjects.Item;
 
 /**
@@ -2631,11 +2835,13 @@ public class ConsumeStatBonusEffect implements Effect {
 
     @Override
     public boolean canApply(ActionContext ctx) {
-        if (!(ctx.getTarget() instanceof Item)) {
+        // Old: target instanceof Item && item.getStats() != null
+        // New: target must be a Consumable with restore stats set.
+        if (!(ctx.getTarget() instanceof Consumable)) {
             return false;
         }
-        Item item = (Item) ctx.getTarget();
-        if (item.getStats() == null) {
+        Consumable item = (Consumable) ctx.getTarget();
+        if (item.getRestoreStats() == null) {
             return false;
         }
         return ctx.getSource() != null;
@@ -2643,13 +2849,10 @@ public class ConsumeStatBonusEffect implements Effect {
 
     @Override
     public void apply(ActionContext ctx) {
-        Item item = (Item) ctx.getTarget();
-        Stats bonus = item.getStats();
+        Consumable item = (Consumable) ctx.getTarget();
+        Stats bonus = item.getRestoreStats();
         Stats target = ctx.getSource().getStats();
 
-        // Apply each non-zero stat. Zero values mean "don't change this stat."
-        // We use modifyBy so values clamp to >= 0 (for negative bonuses,
-        // which a hypothetical poisoned food might have).
         if (bonus.getHp() != 0)
             target.modifyBy(StatType.HP, bonus.getHp());
         if (bonus.getMana() != 0)
@@ -2660,7 +2863,6 @@ public class ConsumeStatBonusEffect implements Effect {
             target.modifyBy(StatType.DEF, bonus.getDef());
         if (bonus.getEnergy() != 0)
             target.modifyBy(StatType.ENERGY, bonus.getEnergy());
-
     }
 }package domain.action.effects;
 
@@ -3109,11 +3311,35 @@ public final class Actions {
         }
 }package domain.gameobjects;
 
-import domain.character.Stats;
+/**
+ * An item with no special behavior — gems, valuables, decorative
+ * pickups. Has only TAKE among standard actions. If a quest target
+ * is a generic valuable (the spec's "find the diamond" objective),
+ * it lives here.
+ *
+ * GenericItem exists because Item is abstract: not every item fits
+ * Weapon/Consumable/Scroll/Key, and forcing them into one of those
+ * categories would bring back the overloading problem.
+ */
+public class GenericItem extends Item {
 
-public class Item extends GameObject {
+    public GenericItem(String type) {
+        super(type);
+    }
+}package domain.gameobjects;
 
-    private Stats stats;
+/**
+ * Base class for all pickup-able items. Items are GameObjects that can
+ * be carried in the hero's inventory. Concrete subclasses include
+ * Weapon, Consumable, Scroll, Key, and GenericItem.
+ *
+ * Item is abstract because every item must commit to a kind. There is
+ * no such thing as "just an Item" — gems are GenericItems, swords are
+ * MeleeWeapons, potions are Consumables, etc. This forces honest
+ * categorization and prevents the old Item.stats overloading where one
+ * field meant different things for different types.
+ */
+public abstract class Item extends GameObject {
 
     public Item() {
     }
@@ -3121,19 +3347,37 @@ public class Item extends GameObject {
     public Item(String type) {
         this.setType(type);
         this.setName(type);
+    }
+}package domain.gameobjects;
 
+import domain.character.Stats;
+
+/**
+ * Items that grant stat changes when consumed (eaten/drunk). The
+ * restoreStats field describes what the item does on consumption: a
+ * health potion has restoreStats.hp = 5; a food item has
+ * restoreStats.energy = 10; an elixir might set both.
+ *
+ * This replaces the old Item.stats overloading where the same field
+ * meant "heal amount" for potions and "ATK value" for swords. Now
+ * each item type carries semantically appropriate data.
+ */
+public class Consumable extends Item {
+
+    private Stats restoreStats;
+
+    public Consumable(String type) {
+        super(type);
     }
 
-    // From Diagram 10 (Eat Item): returns the stats of the item
-    public Stats getStats() {
-        return stats;
-    } // was: return null
+    public Stats getRestoreStats() {
+        return restoreStats;
+    }
 
-    public void setStats(Stats stats) {
-        this.stats = stats;
-    } // was: empty body
-}
-package domain.gameobjects;
+    public void setRestoreStats(Stats restoreStats) {
+        this.restoreStats = restoreStats;
+    }
+}package domain.gameobjects;
 
 public class SearchableLocation extends GameObject {
 
@@ -3158,6 +3402,17 @@ public class SearchableLocation extends GameObject {
 }
 package domain.gameobjects;
 
+/**
+ * Weapons used in melee combat: sword, dagger, club, etc. Damage is
+ * applied immediately to a target in the 3x3 grid around the attacker.
+ */
+public class MeleeWeapon extends Weapon {
+
+    public MeleeWeapon(String type, int atk, double cooldownSeconds) {
+        super(type, atk, cooldownSeconds);
+    }
+}package domain.gameobjects;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -3176,6 +3431,18 @@ public class Chest extends GameObject {
     }
 }
 package domain.gameobjects;
+
+/**
+ * Keys unlock specific containers. Currently a marker class; when
+ * USE-with-key is implemented, this will hold an unlocks() reference
+ * matching against a chest's lock identifier.
+ */
+public class Key extends Item {
+
+    public Key(String type) {
+        super(type);
+    }
+}package domain.gameobjects;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -3271,6 +3538,23 @@ public class Storage extends GameObject {
 }
 package domain.gameobjects;
 
+/**
+ * Magical scrolls that cast spells when read. The actual spell behavior
+ * lives in the action attached to the scroll (e.g., READ_SHADOW_SCROLL
+ * spawns a shadow clone). This class is currently a marker — it
+ * distinguishes scrolls from other items but doesn't hold spell data
+ * itself.
+ *
+ * Future expansion: scrolls might hold a per-instance mana cost,
+ * remaining uses, or a reference to which spell action they cast.
+ */
+public class Scroll extends Item {
+
+    public Scroll(String type) {
+        super(type);
+    }
+}package domain.gameobjects;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -3341,14 +3625,42 @@ public class Obstacle extends GameObject {
         this.setName(type); // Set the name of the obstacle to its type for easier identification
     }
 }
-package domain.world;
+package domain.gameobjects;
+
+/**
+ * Abstract base for all weapons. Holds attack power and cooldown,
+ * which all weapons share. Concrete subclasses (MeleeWeapon, future
+ * RangedWeapon) commit to a weapon style and may add their own data.
+ *
+ * The hero equips a Weapon (not an Item) — this is the type-safety win
+ * over the old design: you cannot equip a potion as a weapon.
+ */
+public abstract class Weapon extends Item {
+
+    private final int atk;
+    private final double cooldownSeconds;
+
+    public Weapon(String type, int atk, double cooldownSeconds) {
+        super(type);
+        this.atk = atk;
+        this.cooldownSeconds = cooldownSeconds;
+    }
+
+    public int getAtk() {
+        return atk;
+    }
+
+    public double getCooldownSeconds() {
+        return cooldownSeconds;
+    }
+}package domain.world;
 
 import java.util.List;
 
 import domain.character.Character;
-import domain.character.Enemy;
 import domain.character.Hero;
 import domain.character.ShadowClone;
+import domain.character.enemy.Enemy;
 
 /**
  * The mutable game world that statuses and effects act upon.
@@ -3590,9 +3902,9 @@ public interface Targetable {
 
 import java.util.List;
 
-import domain.character.Enemy;
 import domain.character.Hero;
 import domain.character.ShadowClone;
+import domain.character.enemy.Enemy;
 
 public class GameState {
 
@@ -3899,559 +4211,7 @@ public final class GameConfig {
     public static final double LIFETIME_SECONDS = 7;
     public static final int SHADOW_SCROLL_USE_COST = 15;
 
-}
-package domain.character;
-
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import domain.gameobjects.Inventory;
-import domain.gameobjects.Item;
-
-/**
- * Verifies the invariant: hero.equippedWeapon never points at an item
- * that isn't in the hero's inventory. When an item is removed from
- * inventory and that item was equipped, the equipment pointer clears.
- */
-class HeroEquipmentCoherenceTest {
-
-    private Hero hero;
-
-    @BeforeEach
-    void setUp() {
-        hero = new Hero();
-        hero.setInventory(new Inventory());
-    }
-
-    @Test
-    void removeFromInventory_clearsEquippedPointer_whenRemovingEquippedItem() {
-        Item sword = new Item();
-        hero.getInventory().addItem(sword);
-        hero.setEquippedWeapon(sword);
-
-        hero.removeFromInventory(sword);
-
-        assertNull(hero.getEquippedWeapon(),
-                "Equipment pointer should clear when equipped item is removed");
-        assertFalse(hero.getInventory().getItems().contains(sword));
-    }
-
-    @Test
-    void removeFromInventory_keepsEquippedPointer_whenRemovingDifferentItem() {
-        Item sword = new Item();
-        Item potion = new Item();
-        hero.getInventory().addItem(sword);
-        hero.getInventory().addItem(potion);
-        hero.setEquippedWeapon(sword);
-
-        hero.removeFromInventory(potion);
-
-        assertSame(sword, hero.getEquippedWeapon(),
-                "Removing an unrelated item should not affect equipment");
-    }
-
-    @Test
-    void removeFromInventory_returnsFalse_whenItemNotPresent() {
-        // Items not in inventory can't be removed; equipment pointer
-        // unaffected either way.
-        Item ghost = new Item();
-
-        boolean removed = hero.removeFromInventory(ghost);
-
-        assertFalse(removed);
-    }
-}package domain.action;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import domain.action.effects.ConsumeStatBonusEffect;
-import domain.action.effects.RemoveFromInventoryEffect;
-import domain.character.Hero;
-import domain.character.Stats;
-import domain.gameobjects.GameObject;
-import domain.gameobjects.Inventory;
-import domain.gameobjects.Item;
-import domain.world.FakeWorld;
-import factory.GameObjectFactory;
-
-/**
- * Integration tests for Actions.EAT.
- */
-class EatActionIntegrationTest {
-
-    private FakeWorld world;
-    private Hero hero;
-    private Item potion;
-
-    @BeforeEach
-    void setUp() {
-        world = new FakeWorld();
-        hero = new Hero();
-        hero.setInventory(new Inventory());
-        world.setHero(hero);
-
-        // Hero starts at known HP so we can assert exact deltas.
-        hero.getStats().setHp(10);
-
-        // Create potion and GIVE IT STATS so ConsumeStatBonusEffect.canApply() passes
-        potion = new Item("potion");
-        potion.setName("health potion");
-        Stats potionStats = new Stats();
-        potionStats.setHp(5); // Potion heals for 5
-        potion.setStats(potionStats);
-
-        // Potion sits in the hero's inventory
-        hero.getInventory().addItem(potion);
-    }
-
-    // === Layer-by-layer tests: which step is broken if EAT misbehaves ===
-
-    @Test
-    void layerTest_modifyStatEffect_changesHp() {
-        ConsumeStatBonusEffect heal = new ConsumeStatBonusEffect();
-        ActionContext ctx = new ActionContext(potion, hero, world);
-
-        assertTrue(heal.canApply(ctx), "ConsumeStatBonusEffect precondition failed (does potion have stats?)");
-        heal.apply(ctx);
-
-        assertEquals(15, hero.getStats().getHp(), "ConsumeStatBonusEffect did not increase HP by 5");
-    }
-
-    @Test
-    void layerTest_removeFromInventoryEffect_removesItem() {
-        RemoveFromInventoryEffect remove = new RemoveFromInventoryEffect();
-        ActionContext ctx = new ActionContext(potion, hero, world);
-
-        assertTrue(remove.canApply(ctx), "RemoveFromInventoryEffect precondition failed");
-        remove.apply(ctx);
-
-        assertFalse(hero.getInventory().getItems().contains(potion),
-                "RemoveFromInventoryEffect did not remove the potion");
-    }
-
-    // === End-to-end tests on Actions.EAT ===
-
-    @Test
-    void eat_increasesHpAndRemovesItem() {
-        ActionContext ctx = new ActionContext(potion, hero, world);
-
-        assertTrue(Actions.EAT.canExecute(ctx), "EAT precondition unexpectedly false on a fresh potion");
-
-        Actions.EAT.execute(ctx);
-
-        assertEquals(15, hero.getStats().getHp(), "HP did not increase after EAT");
-        assertFalse(hero.getInventory().getItems().contains(potion), "Potion still in inventory after EAT");
-    }
-
-    @Test
-    void eat_failsCleanly_whenItemNotInInventory() {
-        Item ghostItem = new Item("potion");
-        Stats ghostStats = new Stats();
-        ghostStats.setHp(5);
-        ghostItem.setStats(ghostStats);
-
-        ActionContext ctx = new ActionContext(ghostItem, hero, world);
-
-        assertFalse(Actions.EAT.canExecute(ctx), "EAT should refuse to execute if item is not in inventory");
-        Actions.EAT.execute(ctx); // no-op
-
-        assertEquals(10, hero.getStats().getHp(), "HP changed even though EAT precondition was false");
-    }
-
-    @Test
-    void eat_isAttachedToFoodItems() {
-        GameObjectFactory factory = new GameObjectFactory();
-        GameObject food = factory.createObject("food");
-
-        boolean hasEat = false;
-        for (Action a : food.getInteractions()) {
-            if ("eat".equals(a.getActionName())) {
-                hasEat = true;
-                break;
-            }
-        }
-        assertTrue(hasEat, "food item created by factory does not have EAT action attached");
-    }
-}package domain.action.Effects;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import domain.action.ActionContext;
-import domain.action.effects.EquipWeaponEffect;
-import domain.character.Hero;
-import domain.gameobjects.Inventory;
-import domain.gameobjects.Item;
-import domain.world.FakeWorld;
-
-class EquipWeaponEffectTest {
-
-    private FakeWorld world;
-    private Hero hero;
-    private EquipWeaponEffect effect;
-
-    @BeforeEach
-    void setUp() {
-        world = new FakeWorld();
-        hero = new Hero();
-        hero.setInventory(new Inventory());
-        world.setHero(hero);
-        effect = new EquipWeaponEffect();
-    }
-
-    @Test
-    void canApply_returnsTrue_whenWeaponIsInInventory() {
-        Item sword = new Item(null);
-        hero.getInventory().addItem(sword);
-        ActionContext ctx = new ActionContext(sword, hero, world);
-
-        assertTrue(effect.canApply(ctx));
-    }
-
-    @Test
-    void canApply_returnsFalse_whenWeaponIsNotInInventory() {
-        // Per spec: must pick up before equipping. A weapon on the ground
-        // (not in inventory) can't be equipped directly.
-        Item sword = new Item(null);
-        ActionContext ctx = new ActionContext(sword, hero, world);
-
-        assertFalse(effect.canApply(ctx));
-    }
-
-    @Test
-    void canApply_returnsFalse_whenAlreadyEquipped() {
-        // Quality of life: re-equipping the active weapon is a no-op
-        // and shouldn't appear in the action menu.
-        Item sword = new Item(null);
-        hero.getInventory().addItem(sword);
-        hero.setEquippedWeapon(sword);
-        ActionContext ctx = new ActionContext(sword, hero, world);
-
-        assertFalse(effect.canApply(ctx));
-    }
-
-    @Test
-    void apply_setsEquippedWeapon() {
-        Item sword = new Item(null);
-        hero.getInventory().addItem(sword);
-        ActionContext ctx = new ActionContext(sword, hero, world);
-
-        effect.apply(ctx);
-
-        assertSame(sword, hero.getEquippedWeapon());
-    }
-
-    @Test
-    void apply_leavesItemInInventory() {
-        // Critical spec requirement: "Equipped weapon keeps occupying
-        // space on the inventory."
-        Item sword = new Item(null);
-        hero.getInventory().addItem(sword);
-        ActionContext ctx = new ActionContext(sword, hero, world);
-
-        effect.apply(ctx);
-
-        assertTrue(hero.getInventory().getItems().contains(sword),
-                "Equipped weapon must remain in inventory");
-        assertEquals(1, hero.getInventory().getItems().size());
-    }
-
-    @Test
-    void apply_replacesPreviouslyEquippedWeapon() {
-        // Per spec: "Equipping another weapon automatically unequips
-        // the current one."
-        Item oldWeapon = new Item(null);
-        Item newWeapon = new Item(null);
-        hero.getInventory().addItem(oldWeapon);
-        hero.getInventory().addItem(newWeapon);
-        hero.setEquippedWeapon(oldWeapon);
-
-        ActionContext ctx = new ActionContext(newWeapon, hero, world);
-        effect.apply(ctx);
-
-        assertSame(newWeapon, hero.getEquippedWeapon());
-        // Old weapon stays in inventory, just no longer equipped.
-        assertTrue(hero.getInventory().getItems().contains(oldWeapon));
-        assertTrue(hero.getInventory().getItems().contains(newWeapon));
-    }
-}package domain.action.Effects;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import controller.MovementManager;
-import domain.action.ActionContext;
-import domain.action.effects.SpawnCloneEffect;
-import domain.character.Hero;
-import domain.character.ShadowClone;
-import domain.status.LifetimeStatus;
-import domain.world.FakeWorld;
-import domain.world.Map;
-
-class SpawnCloneEffectTest {
-
-    private FakeWorld world;
-    private Hero hero;
-    private SpawnCloneEffect effect;
-
-    @BeforeEach
-    void setUp() {
-        Map map = new Map(20, 20);
-        MovementManager movementManager = new MovementManager();
-        movementManager.setMap(map);
-
-        world = new FakeWorld();
-        world.setMap(map);
-        world.setMovementManager(movementManager);
-
-        hero = new Hero();
-        hero.placeAtTile(10, 10);
-        world.setHero(hero);
-
-        effect = new SpawnCloneEffect();
-    }
-
-    @Test
-    void canApply_returnsTrue_whenHeroHasAdjacentSpace() {
-        ActionContext ctx = new ActionContext(null, hero, world);
-        assertTrue(effect.canApply(ctx));
-    }
-
-    @Test
-    void apply_addsCloneToWorld() {
-        ActionContext ctx = new ActionContext(null, hero, world);
-        effect.apply(ctx);
-
-        assertEquals(1, world.getClones().size());
-        assertTrue(world.lastSpawnedEntity instanceof ShadowClone);
-    }
-
-    @Test
-    void apply_attachesLifetimeStatus() {
-        ActionContext ctx = new ActionContext(null, hero, world);
-        effect.apply(ctx);
-
-        ShadowClone clone = (ShadowClone) world.lastSpawnedEntity;
-        assertTrue(clone.getStatusContainer().hasStatus(LifetimeStatus.class));
-    }
-}
-package domain.action.Effects;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import config.GameConfig;
-import domain.action.ActionContext;
-import domain.action.effects.AddToInventoryEffect;
-import domain.character.Hero;
-import domain.gameobjects.Inventory;
-import domain.gameobjects.Item;
-import domain.gameobjects.Obstacle;
-import domain.world.FakeWorld;
-
-class AddToInventoryEffectTest {
-
-    private FakeWorld world;
-    private Hero hero;
-    private AddToInventoryEffect effect;
-
-    @BeforeEach
-    void setUp() {
-        world = new FakeWorld();
-        hero = new Hero();
-        hero.setInventory(new Inventory());
-        world.setHero(hero);
-        effect = new AddToInventoryEffect();
-    }
-
-    @Test
-    void canApply_returnsTrue_whenInventoryHasSpace() {
-        Item item = new Item(null);
-        ActionContext ctx = new ActionContext(item, hero, world);
-
-        assertTrue(effect.canApply(ctx));
-    }
-
-    @Test
-    void canApply_returnsFalse_whenTargetIsNotItem() {
-        // Obstacles aren't Items — they shouldn't be addable to inventory.
-        Obstacle wall = new Obstacle(null);
-        ActionContext ctx = new ActionContext(wall, hero, world);
-
-        assertFalse(effect.canApply(ctx));
-    }
-
-    @Test
-    void canApply_returnsFalse_whenInventoryIsFull() {
-        // Fill inventory to max capacity.
-        for (int i = 0; i < GameConfig.INVENTORY_MAX_SIZE; i++) {
-            hero.getInventory().addItem(new Item(null));
-        }
-        Item overflow = new Item(null);
-        ActionContext ctx = new ActionContext(overflow, hero, world);
-
-        assertFalse(effect.canApply(ctx));
-    }
-
-    @Test
-    void canApply_returnsFalse_whenHeroIsNull() {
-        FakeWorld worldWithNoHero = new FakeWorld();
-        Item item = new Item(null);
-        ActionContext ctx = new ActionContext(item, hero, worldWithNoHero);
-
-        assertFalse(effect.canApply(ctx));
-    }
-
-    @Test
-    void apply_addsItemToInventory() {
-        Item item = new Item(null);
-        item.setName("test_potion");
-        ActionContext ctx = new ActionContext(item, hero, world);
-
-        effect.apply(ctx);
-
-        assertEquals(1, hero.getInventory().getItems().size());
-        assertEquals(item, hero.getInventory().getItems().get(0));
-    }
-}package domain.world;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import controller.MovementManager;
-import domain.character.Enemy;
-import domain.character.Hero;
-import domain.character.ShadowClone;
-import domain.character.Character;
-
-/**
- * Test double for World. Provides deterministic, observable behavior for
- * effect tests without needing a full PlayManager.
- *
- * Used only in tests — the production World is PlayManager.
- */
-public class FakeWorld implements World {
-
-    private Map map;
-    private Hero hero;
-    private final List<Enemy> enemies = new ArrayList<>();
-    private final List<ShadowClone> clones = new ArrayList<>();
-    private MovementManager movementManager;
-
-    // Counters / spies for verifying mutations were called.
-    int removeMapObjectCalls = 0;
-    int lastRemoveX = -1;
-    int lastRemoveY = -1;
-
-    int removeEntityCalls = 0;
-    Character lastRemovedEntity = null;
-
-    int spawnEntityCalls = 0;
-    public Character lastSpawnedEntity = null;
-
-    @Override
-    public Map getMap() {
-        return map;
-    }
-
-    @Override
-    public Hero getHero() {
-        return hero;
-    }
-
-    @Override
-    public List<Enemy> getEnemies() {
-        return enemies;
-    }
-
-    @Override
-    public void removeMapObject(int tileX, int tileY) {
-        removeMapObjectCalls++;
-        lastRemoveX = tileX;
-        lastRemoveY = tileY;
-        if (map != null) {
-            map.removeObject(tileX, tileY);
-        }
-    }
-
-    // === Test helpers ===
-
-    public void setMap(Map map) {
-        this.map = map;
-    }
-
-    public void setHero(Hero hero) {
-        this.hero = hero;
-    }
-
-    public void setMovementManager(MovementManager mm) {
-        this.movementManager = mm;
-    }
-
-    @Override
-    public List<ShadowClone> getClones() {
-        return clones;
-    }
-
-    @Override
-    public void moveCharacter(Character character, double deltaTime) {
-        if (movementManager != null) {
-            movementManager.moveChar(character, deltaTime);
-        }
-    }
-
-    // Update spawnEntity to handle ShadowClone:
-    @Override
-    public void spawnEntity(Character entity) {
-        spawnEntityCalls++;
-        lastSpawnedEntity = entity;
-        if (entity instanceof Enemy) {
-            enemies.add((Enemy) entity);
-        } else if (entity instanceof ShadowClone) {
-            ShadowClone clone = (ShadowClone) entity;
-            clone.attach();
-            clones.add(clone);
-        }
-    }
-
-    @Override
-    public void removeEntity(Character entity) {
-        removeEntityCalls++;
-        lastRemovedEntity = entity;
-        if (entity instanceof Enemy) {
-            enemies.remove(entity);
-        } else if (entity instanceof ShadowClone) {
-            ShadowClone clone = (ShadowClone) entity;
-            clone.detach();
-            clones.remove(clone);
-        }
-    }
-
-    @Override
-    public List<Character> getPursueTargets() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getPursueTargets'");
-    }
+    public static final double SWORD_COOLDOWN_SECONDS = 0.6;
+    public static final double BOW_COOLDOWN_SECONDS = 1.0;
 
 }

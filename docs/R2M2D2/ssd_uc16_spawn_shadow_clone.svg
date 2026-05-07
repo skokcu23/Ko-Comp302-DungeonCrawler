@@ -1,0 +1,102 @@
+<svg width="100%" viewBox="0 0 990 720" role="img" xmlns="http://www.w3.org/2000/svg">
+  <title>System Sequence Diagram — Use Case #16: Spawn Shadow Clone</title>
+  <desc>SSD showing Player and :System interactions for spawning a shadow clone, including main flow with 7-second lifetime expiration and alt scenarios for no adjacent tile, insufficient energy, and early clone removal.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="990" height="720" fill="rgb(48, 48, 46)"/>
+
+  <!-- ── Heading ── -->
+  <text x="340" y="22" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="15px" font-weight="500" fill="rgb(250, 249, 245)">Use Case #16: Spawn Shadow Clone</text>
+
+  <!-- ── Actor boxes (top) ── -->
+  <rect x="60" y="36" width="80" height="36" rx="6" fill="rgb(38, 38, 36)" stroke="rgba(222, 220, 209, 0.4)" stroke-width="1"/>
+  <text x="100" y="54" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="14px" font-weight="500" fill="rgb(250, 249, 245)">Player</text>
+
+  <rect x="510" y="36" width="90" height="36" rx="6" fill="rgb(38, 38, 36)" stroke="rgba(222, 220, 209, 0.4)" stroke-width="1"/>
+  <text x="555" y="54" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="14px" font-weight="500" fill="rgb(250, 249, 245)">:System</text>
+
+  <!-- ── Lifelines ── -->
+  <line x1="100" y1="72" x2="100" y2="672" stroke="rgba(222, 220, 209, 0.3)" stroke-width="1" stroke-dasharray="5 4"/>
+  <line x1="555" y1="72" x2="555" y2="672" stroke="rgba(222, 220, 209, 0.3)" stroke-width="1" stroke-dasharray="5 4"/>
+
+  <!-- ── Main flow messages ── -->
+  <!-- spawnShadowClone() fwd -->
+  <line x1="100" y1="100" x2="549" y2="100" stroke="rgb(250, 249, 245)" stroke-width="1.2" marker-end="url(#arr)" opacity="0.8"/>
+  <text x="325" y="95" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">spawnShadowClone()</text>
+
+  <!-- validateConditions() — self -->
+  <path d="M555 116 Q590 116 590 130 Q590 144 555 144" fill="none" stroke="rgb(250, 249, 245)" stroke-width="1.2" marker-end="url(#arr)" opacity="0.8"/>
+  <text x="598" y="134" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">validateConditions()</text>
+
+  <!-- createClone + LifetimeStatus — self -->
+  <path d="M555 162 Q590 162 590 176 Q590 190 555 190" fill="none" stroke="rgb(250, 249, 245)" stroke-width="1.2" marker-end="url(#arr)" opacity="0.8"/>
+  <text x="598" y="180" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">createClone(hero, tile) + LifetimeStatus(7s)</text>
+
+  <!-- spawnEntity(clone) — self -->
+  <path d="M555 208 Q590 208 590 222 Q590 236 555 236" fill="none" stroke="rgb(250, 249, 245)" stroke-width="1.2" marker-end="url(#arr)" opacity="0.8"/>
+  <text x="598" y="226" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">spawnEntity(clone) : addMotionObserver</text>
+
+  <!-- cloneSpawned return -->
+  <line x1="555" y1="254" x2="106" y2="254" stroke="rgb(194, 192, 182)" stroke-width="1" stroke-dasharray="6 3" marker-end="url(#arr)" opacity="0.75"/>
+  <text x="325" y="249" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">cloneSpawned</text>
+
+  <!-- elapsed time note -->
+  <text x="325" y="282" text-anchor="middle" font-family="Arial, sans-serif" font-size="11px" font-style="italic" fill="rgb(194, 192, 182)">… 7 seconds elapse …</text>
+
+  <!-- tickAll(dt) — self -->
+  <path d="M555 298 Q590 298 590 312 Q590 326 555 326" fill="none" stroke="rgb(250, 249, 245)" stroke-width="1.2" marker-end="url(#arr)" opacity="0.8"/>
+  <text x="598" y="316" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">tickAll(dt) : LifetimeStatus expires</text>
+
+  <!-- removeEntity(clone) — self -->
+  <path d="M555 344 Q590 344 590 358 Q590 372 555 372" fill="none" stroke="rgb(250, 249, 245)" stroke-width="1.2" marker-end="url(#arr)" opacity="0.8"/>
+  <text x="598" y="362" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">removeEntity(clone) : removeMotionObserver</text>
+
+  <!-- cloneRemoved return -->
+  <line x1="555" y1="390" x2="106" y2="390" stroke="rgb(194, 192, 182)" stroke-width="1" stroke-dasharray="6 3" marker-end="url(#arr)" opacity="0.75"/>
+  <text x="325" y="385" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">cloneRemoved</text>
+
+  <!-- ── ALT frame ── -->
+  <rect x="36" y="410" width="608" height="240" rx="0" fill="none" stroke="rgb(250, 249, 245)" stroke-width="1.2"/>
+  <rect x="36" y="410" width="34" height="18" fill="rgb(250, 249, 245)"/>
+  <text x="53" y="419" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="11px" font-weight="500" fill="rgb(48, 48, 46)">alt</text>
+
+  <!-- ── ALT branch 1: No adjacent tile ── -->
+  <text x="82" y="434" font-family="Arial, sans-serif" font-size="12px" font-style="italic" fill="rgb(194, 192, 182)">[no walkable adjacent tile]</text>
+  <line x1="555" y1="450" x2="106" y2="450" stroke="rgb(194, 192, 182)" stroke-width="1" stroke-dasharray="6 3" marker-end="url(#arr)" opacity="0.75"/>
+  <text x="325" y="445" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">actionDenied("No empty tile available")</text>
+
+  <!-- divider -->
+  <line x1="36" y1="470" x2="644" y2="470" stroke="rgb(250, 249, 245)" stroke-width="1" stroke-dasharray="5 3"/>
+
+  <!-- ── ALT branch 2: Insufficient energy ── -->
+  <text x="82" y="486" font-family="Arial, sans-serif" font-size="12px" font-style="italic" fill="rgb(194, 192, 182)">[hero energy ≤ SHADOW_SCROLL_USE_COST]</text>
+  <line x1="555" y1="502" x2="106" y2="502" stroke="rgb(194, 192, 182)" stroke-width="1" stroke-dasharray="6 3" marker-end="url(#arr)" opacity="0.75"/>
+  <text x="325" y="497" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">actionDenied("Not enough energy")</text>
+
+  <!-- divider -->
+  <line x1="36" y1="522" x2="644" y2="522" stroke="rgb(250, 249, 245)" stroke-width="1" stroke-dasharray="5 3"/>
+
+  <!-- ── ALT branch 3: Clone destroyed early ── -->
+  <text x="82" y="538" font-family="Arial, sans-serif" font-size="12px" font-style="italic" fill="rgb(194, 192, 182)">[clone destroyed before 7s lifetime expires]</text>
+
+  <path d="M555 554 Q590 554 590 568 Q590 582 555 582" fill="none" stroke="rgb(250, 249, 245)" stroke-width="1.2" marker-end="url(#arr)" opacity="0.8"/>
+  <text x="598" y="572" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">removeEntity(clone) : early</text>
+
+  <line x1="555" y1="600" x2="106" y2="600" stroke="rgb(194, 192, 182)" stroke-width="1" stroke-dasharray="6 3" marker-end="url(#arr)" opacity="0.75"/>
+  <text x="325" y="595" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">cloneRemoved</text>
+
+  <line x1="555" y1="624" x2="106" y2="624" stroke="rgb(194, 192, 182)" stroke-width="1" stroke-dasharray="6 3" marker-end="url(#arr)" opacity="0.75"/>
+  <text x="325" y="619" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" fill="rgb(194, 192, 182)">observers cleaned up</text>
+
+  <!-- ── Actor boxes (bottom) ── -->
+  <rect x="60" y="660" width="80" height="36" rx="6" fill="rgb(38, 38, 36)" stroke="rgba(222, 220, 209, 0.4)" stroke-width="1"/>
+  <text x="100" y="678" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="14px" font-weight="500" fill="rgb(250, 249, 245)">Player</text>
+
+  <rect x="510" y="660" width="90" height="36" rx="6" fill="rgb(38, 38, 36)" stroke="rgba(222, 220, 209, 0.4)" stroke-width="1"/>
+  <text x="555" y="678" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="14px" font-weight="500" fill="rgb(250, 249, 245)">:System</text>
+</svg>

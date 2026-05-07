@@ -1,0 +1,30 @@
+Operation Contract: mirrorHeroMotion(heroVx: double, heroVy: double, deltaTime: double)
+Operation: mirrorHeroMotion(heroVx: double, heroVy: double, deltaTime: double): void
+Use Case: UC#17 — Shadow Clone Movement
+Responsibility: Receive a hero motion broadcast and apply the inverted motion to the clone for the current frame, integrating it through the world's movement subsystem so the clone's own collisions are resolved independently of the hero's.
+
+Preconditions
+    The game is in Play Mode and the simulation is ticking.
+    An active ShadowClone exists in the world (present in the world's clone list).
+    The clone is currently registered as a MotionObserver of the hero (Hero.motionObservers contains it).
+    The world's collision/movement subsystem (movementManager) is initialized.
+    deltaTime > 0.
+    The hero is the source of the motion event for this frame and has just had notifyMotion(vx, vy, deltaTime) invoked on it.
+
+Postconditions
+    The clone's velocity is set to (-heroVx, -heroVy) for this frame (setVx, setVy).
+    The clone is integrated through World.moveCharacter(clone, deltaTime) at its own current position.
+    On a clear path, the clone's position changes by an amount consistent with (-heroVx, -heroVy) over deltaTime.
+    On collision with a wall or static object at the clone's intended next position, the clone's position is clamped to the last valid tile boundary.
+    The hero's position, velocity, and state are not modified by this operation.
+    Other registered observers receive the same broadcast independently; their reactions do not affect this clone's outcome.
+    The clone's MotionObserver registration with the hero is unchanged at the end of this operation.
+
+Exceptions / Alternative Postconditions
+
+Scenario            Trigger                                         Outcome
+--------------------------------------------------------------------------------------------------------
+Hero stationary     heroVx == 0 && heroVy == 0                      Clone velocity set to (0, 0); World.moveCharacter is a no-op for zero velocity; clone position unchanged
+Clone blocked       Wall or static object at clone's intended next position     Movement resolution stops the clone; clone position remains at its last valid tile; hero motion unaffected
+Clone unsubscribed mid-iteration    Clone is removed during another observer's reaction (e.g. lifetime expiration on the same frame)    Hero.notifyMotion's defensive snapshot prevents ConcurrentModificationException; clone's onHeroMotion may still execute on a clone already detached, then is cleanly removed
+World or map unavailable    world is null on call                   Implementation contract violated by caller; operation aborts; no state mutated
