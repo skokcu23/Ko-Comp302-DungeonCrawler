@@ -1,4 +1,4 @@
-package Domain;
+package Domain.Action;
 
 import Interfaces.Targetable;
 import Interfaces.World;
