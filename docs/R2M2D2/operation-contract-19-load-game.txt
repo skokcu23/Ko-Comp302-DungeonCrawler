@@ -1,0 +1,28 @@
+Operation Contract: loadGame(fileName: String)
+Operation: loadGame(fileName: String): LoadResult
+Use Case: UC#19 — Load Gameplay Session
+Responsibility: Read, parse, and reconstruct a previously saved game state, then transition the game into Play Mode.
+
+Preconditions
+    The player is at the Main Menu (not mid-session or in a transitioning state).
+    fileName is a non-empty, non-null string corresponding to a file selected from the displayed save list.
+    The saves/ directory exists and is readable on the device.
+    The target save file exists and is accessible at the time of the call.
+    No load or save operation is currently in progress.
+
+Postconditions
+    The map is fully reconstructed with all objects at their saved tile positions.
+    The hero is restored to the saved tile coordinates with saved HP, Mana, Strength, Defense, and Energy values.
+    The hero's inventory contains exactly the items present at save time, in the same states.
+    All gameplay controllers and subsystems (collision, AI, input, UI) are initialized against the loaded state.
+    The game transitions to Play Mode; the player resumes at the exact state from the save file.
+    The in-memory state of the main menu is cleared and replaced by the restored game world.
+
+Exceptions / Alternative Postconditions
+
+Scenario            Trigger                                 Outcome
+--------------------------------------------------------------------------------------------------------
+No saves            listSaveFiles() returns empty                   No saves available message displayed; no load initiated
+Cancel              Player closes save list without selecting       No file read; main menu restored as-is
+Corrupted file      JSON is malformed or missing required fields    Parse error surfaced; game world not touched; player returned to save list
+Permission error    OS denies read on the save file                 I/O error displayed; game world not touched; player remains on save list

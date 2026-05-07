@@ -1,0 +1,28 @@
+Operation Contract: initiateSave(saveName: String)
+Operation: initiateSave(saveName: String): SaveResult
+Use Case: UC#18 — Save Gameplay Session
+Responsibility: Gather current game state, serialize it, and persist it to disk.
+
+Preconditions
+    The game is in Play Mode (not in a loading or transitioning state).
+    The player has made at least one meaningful change since the session began (hero moved, items collected, or stats modified).
+    saveName is a non-empty, non-null string.
+    The saves/ directory exists and is accessible on the device.
+    No other save operation is currently in progress.
+
+Postconditions
+    A new JSON file named saveName is created in the saves/ directory (main success scenario).
+    The file contains a serialized snapshot of: map layout and all placed objects, hero tile coordinates, hero stats (HP, Mana, Strength, Defense, Energy), inventory contents and item states, and a UTC timestamp of when the save was created.
+    If saveName already existed and the player confirmed overwrite, the previous file is replaced atomically.
+    If the player did not confirm overwrite, no file is created or modified and the game state is unchanged.
+    If a file I/O error occurs, no partial file is left on disk and an error is surfaced to the UI.
+    The in-memory game state is not mutated by this operation.
+
+Exceptions / Alternative Postconditions
+
+Scenario            Trigger                                 Outcome
+--------------------------------------------------------------------------------------------------------
+Cancel              Player dismisses name prompt            No file written; game resumes normally
+Overwrite refused   Name exists; player declines confirm    No file written; prompt dismissed
+Overwrite accepted  Name exists; player confirms            Existing file replaced with new snapshot
+Permission error    OS denies write to saves                I/O error displayed; no partial file on disk
