@@ -42,12 +42,6 @@ public class PlayManager implements World {
         this.movementManager = movementManager;
     }
 
-    public void requestLoad(String mapName) {
-        Map loadedMap = persistenceManager.loadMap(mapName);
-        this.currentMap = loadedMap;
-        this.movementManager.setMap(currentMap);
-    }
-
     private void initializeSubsystems() {
         this.movementManager.setMap(currentMap);
         this.inputHandler = new InputHandler(hero);
@@ -81,28 +75,15 @@ public class PlayManager implements World {
 
     }
 
+    // ========================
+    // HERO MOVE
+    // ========================
     public void moveHero(double deltaTime) {
         if (hero == null || currentMap == null)
             return;
-
-        // Capture intended velocity BEFORE collision processing.
-        // This is what the clone (and any other motion observer) reacts to:
-        // the hero's intent for this frame, not the realized motion.
-        // See MotionObserver doc for why this distinction matters.
         hero.notifyMotion(hero.getVx(), hero.getVy(), deltaTime);
-
         movementManager.moveChar(hero, deltaTime);
-
-        boolean moving = hero.getVx() != 0 || hero.getVy() != 0;
-        if (moving) {
-            energyAccumulator += ENERGY_DRAIN_PER_SECOND * deltaTime;
-            int drain = (int) energyAccumulator;
-            if (drain >= 1) {
-                energyAccumulator -= drain;
-                int current = hero.getStats().getEnergy();
-                hero.getStats().setEnergy(Math.max(0, current - drain));
-            }
-        }
+        hero.onTick(deltaTime);
 
     }
 

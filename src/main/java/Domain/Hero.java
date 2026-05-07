@@ -11,10 +11,13 @@ public class Hero extends Character {
     private Inventory inventory;
     private Item equippedWeapon; // NEW
     private final List<MotionObserver> motionObservers = new ArrayList<>();
+    private double energyAccumulator = 0.0;
+    private double energy_drain_per_sec;
 
     public Hero() {
         this.inventory = new Inventory();
         this.setSpeed(GameConfig.HERO_SPEED); // ADD THIS LINE
+        this.energy_drain_per_sec = GameConfig.ENERGY_DRAIN_PER_SECOND;
     }
 
     // From Diagram 8 (Pick an Item): attempts to place an item into the hero's
@@ -77,6 +80,18 @@ public class Hero extends Character {
         List<MotionObserver> snapshot = new ArrayList<>(motionObservers);
         for (MotionObserver o : snapshot) {
             o.onHeroMotion(Vx, Vy, deltaTime);
+        }
+    }
+
+    public void onTick(double deltaTime) {
+        if (getVx() == 0 && getVy() == 0) {
+            return;
+        }
+        energyAccumulator += energy_drain_per_sec * deltaTime;
+        int drain = (int) energyAccumulator;
+        if (drain >= 1) {
+            energyAccumulator -= drain;
+            getStats().modifyBy(StatType.ENERGY, -drain);
         }
     }
 
