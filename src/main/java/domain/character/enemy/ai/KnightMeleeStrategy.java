@@ -1,5 +1,7 @@
 package domain.character.enemy.ai;
 
+import java.util.Random;
+
 import config.GameConfig;
 import domain.character.Character;
 import domain.character.enemy.Enemy;
@@ -14,6 +16,7 @@ import domain.world.World;
  * for now this strategy only handles movement.
  */
 public class KnightMeleeStrategy implements AIStrategy {
+    private int counter = 0;
 
     @Override
     public void updateAI(Enemy self, World world) {
@@ -28,9 +31,12 @@ public class KnightMeleeStrategy implements AIStrategy {
                 self.setVy((moveY / length) * self.getSpeed());
             }
         } else {
-            if (self.getVx() == 0 && self.getVy() == 0) {
+            if (Math.random() < 0.01 || self.getVx() == 0 && self.getVy() == 0) {
+                pickRandomDirection(self);
+            } else if (counter == 2) {
                 pickRandomDirection(self);
             }
+
         }
     }
 
@@ -52,8 +58,9 @@ public class KnightMeleeStrategy implements AIStrategy {
     }
 
     private void pickRandomDirection(Enemy self) {
-        int dir = new java.util.Random().nextInt(4);
-        switch (dir) {
+        int random = new Random().nextInt(4);
+
+        switch (random) {
             case 0 -> {
                 self.setVx(0);
                 self.setVy(-self.getSpeed());
