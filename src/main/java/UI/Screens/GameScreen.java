@@ -16,6 +16,7 @@ import UI.GameListener;
 import domain.world.GameState;
 import domain.world.Map;
 import UI.Screen;
+import UI.ScreenManager;
 import domain.world.Targetable;
 import domain.world.World;
 import config.GameConfig;
@@ -26,17 +27,21 @@ import java.util.List;
 import java.awt.*;
 import java.awt.event.*;
 
-public class GameScreen extends JPanel implements GameListener, KeyListener, MouseListener, Screen {
+public class GameScreen extends JPanel implements GameListener, KeyListener, MouseListener, MouseMotionListener, Screen {
 
     private Rectangle saveBtnBounds;
     private boolean saveBtnHovered = false;
+    private Rectangle mainMenuBtnBounds;
+    private boolean mainMenuBtnHovered = false;
 
     private static final int HUD_WIDTH = 200;
 
     private GameManager gameManager;
+    private ScreenManager screenManager;
     private GameState currentState;
 
-    public GameScreen(GameManager gameManager) {
+    public GameScreen(ScreenManager screenManager, GameManager gameManager) {
+        this.screenManager = screenManager;
         this.gameManager = gameManager;
 
         setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
@@ -44,6 +49,7 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
         setFocusable(true);
         addKeyListener(this);
         addMouseListener(this);
+        addMouseMotionListener(this);
         buildHUDPanel(); // ← add this
     }
 
@@ -53,6 +59,28 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
         hudPanel.setPreferredSize(new Dimension(HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
         hudPanel.setOpaque(false); // let paintComponent draw the dark HUD behind it
         hudPanel.setLayout(new BorderLayout());
+
+        // Main Menu button
+        JButton mainMenuBtn = new JButton("MAIN MENU");
+        mainMenuBtn.setFont(new Font("Monospaced", Font.BOLD, 12));
+        mainMenuBtn.setBackground(new Color(60, 60, 75));
+        mainMenuBtn.setForeground(new Color(220, 215, 200));
+        mainMenuBtn.setFocusPainted(false);
+        mainMenuBtn.setBorder(BorderFactory.createLineBorder(new Color(100, 100, 120), 1));
+        mainMenuBtn.setOpaque(true);
+        mainMenuBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        mainMenuBtn.setPreferredSize(new Dimension(HUD_WIDTH - 20, 36));
+
+        mainMenuBtn.addMouseListener(new MouseAdapter() {
+            public void mouseEntered(MouseEvent e) {
+                mainMenuBtn.setBackground(new Color(80, 80, 100));
+            }
+
+            public void mouseExited(MouseEvent e) {
+                mainMenuBtn.setBackground(new Color(60, 60, 75));
+            }
+        });
+        mainMenuBtn.addActionListener(e -> goToMainMenu());
 
         // Save button pinned to bottom of HUD
         JButton saveBtn = new JButton("SAVE GAME");
@@ -76,16 +104,28 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
         });
         saveBtn.addActionListener(e -> showSaveDialog());
 
-        // Wrap in a panel with padding so it sits neatly at the bottom
-        JPanel btnWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        // Wrap both buttons in a panel pinned to the bottom
+        JPanel btnWrapper = new JPanel();
         btnWrapper.setOpaque(false);
-        btnWrapper.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
+        btnWrapper.setLayout(new BoxLayout(btnWrapper, BoxLayout.Y_AXIS));
+        btnWrapper.setBorder(BorderFactory.createEmptyBorder(0, 10, 12, 10));
+
+        mainMenuBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        saveBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        btnWrapper.add(mainMenuBtn);
+        btnWrapper.add(Box.createVerticalStrut(8));
         btnWrapper.add(saveBtn);
 
         hudPanel.add(btnWrapper, BorderLayout.SOUTH);
 
         // Pin the whole HUD panel to the right side of GameScreen
         add(hudPanel, BorderLayout.EAST);
+    }
+
+    private void goToMainMenu() {
+        gameManager.pauseGame();
+        screenManager.showScreen(ScreenManager.ScreenType.MAIN_MENU);
     }
 
     private void showSaveDialog() {
@@ -287,6 +327,23 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
         int textX = btnX + (btnW - fm.stringWidth(label)) / 2;
         int textY = btnY + (btnH + fm.getAscent() - fm.getDescent()) / 2;
         g2.drawString(label, textX, textY);
+
+        // Main Menu button (above Save)
+        int mmBtnY = btnY - btnH - 8;
+        mainMenuBtnBounds = new Rectangle(btnX, mmBtnY, btnW, btnH);
+
+        g2.setColor(mainMenuBtnHovered ? new Color(80, 80, 100) : new Color(60, 60, 75));
+        g2.fillRect(btnX, mmBtnY, btnW, btnH);
+        g2.setColor(new Color(100, 100, 120));
+        g2.drawRect(btnX, mmBtnY, btnW, btnH);
+
+        g2.setColor(new Color(220, 215, 200));
+        g2.setFont(new Font("Monospaced", Font.BOLD, 13));
+        FontMetrics mmFm = g2.getFontMetrics();
+        String mmLabel = "MAIN MENU";
+        int mmTextX = btnX + (btnW - mmFm.stringWidth(mmLabel)) / 2;
+        int mmTextY = mmBtnY + (btnH + mmFm.getAscent() - mmFm.getDescent()) / 2;
+        g2.drawString(mmLabel, mmTextX, mmTextY);
     }
 
     @Override
@@ -306,6 +363,11 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
 
         if (saveBtnBounds != null && saveBtnBounds.contains(x, y)) {
             showSaveDialog();
+            return;
+        }
+
+        if (mainMenuBtnBounds != null && mainMenuBtnBounds.contains(x, y)) {
+            goToMainMenu();
             return;
         }
 
@@ -388,5 +450,20 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
 
     @Override
     public void mouseExited(MouseEvent e) {
+    }
+
+    @Override
+    public void mouseMoved(MouseEvent e) {
+        boolean wasSaveHovered = saveBtnHovered;
+        boolean wasMenuHovered = mainMenuBtnHovered;
+        saveBtnHovered = saveBtnBounds != null && saveBtnBounds.contains(e.getX(), e.getY());
+        mainMenuBtnHovered = mainMenuBtnBounds != null && mainMenuBtnBounds.contains(e.getX(), e.getY());
+        if (saveBtnHovered != wasSaveHovered || mainMenuBtnHovered != wasMenuHovered) {
+            repaint();
+        }
+    }
+
+    @Override
+    public void mouseDragged(MouseEvent e) {
     }
 }

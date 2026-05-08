@@ -21,7 +21,7 @@ public class Main {
         GameManager gameManager = new GameManager(playManager, statusTickSystem); // CHANGED
 
         SwingUtilities.invokeLater(() -> {
-            GameScreen gameScreen = new GameScreen(gameManager);
+            GameScreen gameScreen = new GameScreen(screenManager, gameManager);
             MainMenuScreen mainMenuScreen = new MainMenuScreen(screenManager, gameManager);
             LoadGameScreen loadGameScreen = new LoadGameScreen(screenManager, gameManager);
 
