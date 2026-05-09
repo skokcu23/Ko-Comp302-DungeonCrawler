@@ -139,13 +139,24 @@ public class PlayManager implements World {
     }
 
     private Character findCharacterAt(int tileX, int tileY) {
+        // Find any character whose pixel center falls inside the clicked tile.
+        int tilePixelX = tileX * GameConfig.TILE_SIZE;
+        int tilePixelY = tileY * GameConfig.TILE_SIZE;
+        int tilePixelEndX = tilePixelX + GameConfig.TILE_SIZE;
+        int tilePixelEndY = tilePixelY + GameConfig.TILE_SIZE;
+
         for (Enemy e : enemies) {
-            if (e.getTileX() == tileX && e.getTileY() == tileY)
+            if (e.getX() >= tilePixelX && e.getX() < tilePixelEndX
+                    && e.getY() >= tilePixelY && e.getY() < tilePixelEndY) {
                 return e;
+            }
+
         }
         for (ShadowClone c : clones) {
-            if (c.getTileX() == tileX && c.getTileY() == tileY)
+            if (c.getX() >= tilePixelX && c.getX() < tilePixelEndX
+                    && c.getY() >= tilePixelY && c.getY() < tilePixelEndY) {
                 return c;
+            }
         }
         return null;
     }

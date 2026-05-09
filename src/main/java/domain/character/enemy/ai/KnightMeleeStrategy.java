@@ -9,6 +9,7 @@ import domain.action.ActionContext;
 import domain.action.CompositeAction;
 import domain.action.effects.MeleeAttackEffect;
 import domain.character.Character;
+import domain.character.ShadowClone;
 import domain.character.enemy.Enemy;
 import domain.world.World;
 
@@ -69,7 +70,7 @@ public class KnightMeleeStrategy implements AIStrategy {
             int dy = Math.abs(self.getTileY() - c.getTileY());
             int distance = Math.max(dx, dy);
 
-            if (distance <= GameConfig.KNIGHT_VISION_RANGE && distance < bestDist) {
+            if (distance <= GameConfig.KNIGHT_VISION_RANGE && distance < bestDist && !(c instanceof ShadowClone)) {
                 best = c;
                 bestDist = distance;
             }

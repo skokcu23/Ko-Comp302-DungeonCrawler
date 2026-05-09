@@ -21,13 +21,14 @@ import domain.world.Targetable;
 import domain.world.World;
 import config.GameConfig;
 import controller.GameManager;
-
+import domain.character.Character;
 import javax.swing.*;
 import java.util.List;
 import java.awt.*;
 import java.awt.event.*;
 
-public class GameScreen extends JPanel implements GameListener, KeyListener, MouseListener, MouseMotionListener, Screen {
+public class GameScreen extends JPanel
+        implements GameListener, KeyListener, MouseListener, MouseMotionListener, Screen {
 
     private Rectangle saveBtnBounds;
     private boolean saveBtnHovered = false;
@@ -373,10 +374,8 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
 
         ClickResult result;
         if (x < GameConfig.MAP_PIXEL_WIDTH) {
-            // Map click
             result = gameManager.mouseClicked(x, y);
         } else {
-            // Inventory click — translate pixel position to slot index.
             int hudX = x - GameConfig.MAP_PIXEL_WIDTH;
             int slotSize = 40;
             int startX = 10;
@@ -391,9 +390,44 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
             result = gameManager.inventoryItemClicked(index);
         }
 
-        if (result.isValid()) {
+        if (!result.isValid()) {
+            return;
+        }
+
+        // Characters get clicked-to-act-on (single action invoked directly).
+        // Objects get a menu so the player chooses among take/eat/break/etc.
+        // The asymmetry matches the mental model: characters are actors,
+        // objects are things you do something to.
+        if (result.getTarget() instanceof Character) {
+            autoExecuteFirstAction(result.getTarget(), result.getActions());
+        } else {
             showActionMenu(x, y, result.getTarget(), result.getActions());
         }
+    }
+
+    /**
+     * For Character targets, skip the menu and run the first available
+     * action directly. Today every clickable character has exactly one
+     * action (HERO_ATTACK), so "first" is unambiguous. If characters
+     * later gain multiple actions, this branch is the place to either
+     * show a menu or pick a smarter default.
+     */
+    private void autoExecuteFirstAction(Targetable target, List<Action> actions) {
+        if (actions == null || actions.isEmpty()) {
+            return;
+        }
+        Action action = actions.get(0);
+        World world = gameManager.getPlayManager();
+        Hero hero = gameManager.getPlayManager().getHero();
+        ActionContext ctx = new ActionContext(target, hero, world);
+
+        if (action.canExecute(ctx)) {
+            action.execute(ctx);
+            repaint();
+        }
+        // If canExecute is false (cooldown, out of energy, etc.), the click
+        // silently does nothing. That's the right feel for combat: spam
+        // clicking during cooldown shouldn't show error popups.
     }
 
     private void showActionMenu(int x, int y, Targetable target, List<Action> actions) {
