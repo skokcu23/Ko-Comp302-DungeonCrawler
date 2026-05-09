@@ -117,4 +117,12 @@ public final class GameConfig {
     public static final double SWORD_COOLDOWN_SECONDS = 0.6;
     public static final double BOW_COOLDOWN_SECONDS = 1.0;
 
+    // === Combat ===
+    public static final int UNARMED_ATK = 1;
+    public static final int ATTACK_ENERGY_COST = 5;
+
+    public static final double KNIGHT_ATTACK_COOLDOWN_SECONDS = 3;
+    public static final int KNIGHT_BASE_ATK = 3;
+    public static final double UNARMED_COOLDOWN_SECONDS = 1.0;
+
 }

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Random;
 
 import config.GameConfig;
+import domain.action.Actions;
 import domain.character.Character;
 import domain.character.Hero;
 import domain.character.Stats;
@@ -33,6 +34,7 @@ public class CharacterFactory {
             stats.setHp(GameConfig.KNIGHT_STARTING_HP);
             stats.setDef(GameConfig.KNIGHT_DEF);
             enemy.setStats(stats);
+            enemy.addAction(Actions.HERO_ATTACK); // NEW
 
         } else if (roll < GameConfig.KNIGHT_SPAWN_CHANCE + GameConfig.SORCERER_SPAWN_CHANCE) {
             enemy = new Sorcerer();

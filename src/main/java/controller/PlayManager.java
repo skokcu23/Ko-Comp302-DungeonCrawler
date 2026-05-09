@@ -108,23 +108,46 @@ public class PlayManager implements World {
         int tileX = Map.pixelToTile(mouseX);
         int tileY = Map.pixelToTile(mouseY);
 
+        // Map hit first.
         GameObject object = currentMap.getObject(tileX, tileY);
-        if (object == null) {
-            return new ClickResult(null, null);
-        }
-
-        // Adjacency: hero must be within interaction range to invoke actions.
-        // The 3x3 grid in the spec is INTERACTION_TILE_RANGE = 1.
-        if (hero != null) {
-            int dist = Math.max(
-                    Math.abs(hero.getTileX() - tileX),
-                    Math.abs(hero.getTileY() - tileY));
-            if (dist > GameConfig.INTERACTION_TILE_RANGE) {
+        if (object != null) {
+            if (!isWithinInteractionRange(tileX, tileY)) {
                 return new ClickResult(null, null);
             }
+            return new ClickResult(object, object.getInteractions());
         }
 
-        return new ClickResult(object, object.getInteractions());
+        // No map hit — check for a character at this tile.
+        Character clickedCharacter = findCharacterAt(tileX, tileY);
+        if (clickedCharacter != null) {
+            if (!isWithinInteractionRange(tileX, tileY)) {
+                return new ClickResult(null, null);
+            }
+            return new ClickResult(clickedCharacter, clickedCharacter.getInteractions());
+        }
+
+        return new ClickResult(null, null);
+    }
+
+    private boolean isWithinInteractionRange(int tileX, int tileY) {
+        if (hero == null)
+            return true; // no hero → no constraint (edge case)
+        int dist = Math.max(
+                Math.abs(hero.getTileX() - tileX),
+                Math.abs(hero.getTileY() - tileY));
+        return dist <= GameConfig.INTERACTION_TILE_RANGE;
+    }
+
+    private Character findCharacterAt(int tileX, int tileY) {
+        for (Enemy e : enemies) {
+            if (e.getTileX() == tileX && e.getTileY() == tileY)
+                return e;
+        }
+        for (ShadowClone c : clones) {
+            if (c.getTileX() == tileX && c.getTileY() == tileY)
+                return c;
+        }
+        return null;
     }
 
     public ClickResult clickInventoryItem(int index) {

@@ -72,6 +72,15 @@ public class GameManager {
             spawnTimer = 0;
         }
 
+        // Check hero death — for now just print and stop the loop.
+        // When the game-over UI exists, this will trigger a screen change.
+        if (playManager.getHero() != null
+                && playManager.getHero().getStats().getHp() <= 0) {
+            System.out.println("HERO DIED — game over (UI not yet wired)");
+            gameLoop.stop();
+            return;
+        }
+
         if (listener != null) {
             GameState state = new GameState(
                     playManager.getCurrentMap(),

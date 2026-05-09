@@ -1,8 +1,12 @@
 package domain.character;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import config.GameConfig;
 import domain.status.StatusContainer;
 import domain.world.Targetable;
+import domain.action.Action;
 
 public class Character implements Targetable {
 
@@ -18,6 +22,8 @@ public class Character implements Targetable {
     private double speed;
 
     private final StatusContainer statusContainer; // NEW
+
+    private final List<Action> actions = new ArrayList<>();
 
     public enum Direction {
         UP, DOWN, LEFT, RIGHT
@@ -114,5 +120,13 @@ public class Character implements Targetable {
 
     public StatusContainer getStatusContainer() { // NEW
         return statusContainer;
+    }
+
+    public List<Action> getInteractions() {
+        return actions;
+    }
+
+    public void addAction(Action action) {
+        actions.add(action);
     }
 }

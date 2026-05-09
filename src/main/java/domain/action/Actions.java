@@ -2,9 +2,11 @@ package domain.action;
 
 import java.util.List;
 
+import config.GameConfig;
 import domain.action.effects.AddToInventoryEffect;
 import domain.action.effects.ConsumeStatBonusEffect;
 import domain.action.effects.EquipWeaponEffect;
+import domain.action.effects.MeleeAttackEffect;
 import domain.action.effects.RemoveFromInventoryEffect;
 import domain.action.effects.RemoveFromMapEffect;
 import domain.action.effects.SpawnCloneEffect;
@@ -47,6 +49,12 @@ public final class Actions {
                         List.of(new SpawnCloneEffect(),
                                         new RemoveFromInventoryEffect()));
 
+        public static final Action HERO_ATTACK = new CompositeAction(
+                        "attack",
+                        List.of(new MeleeAttackEffect(
+                                        GameConfig.UNARMED_ATK, // fallback if no weapon
+                                        GameConfig.UNARMED_COOLDOWN_SECONDS) // fallback cooldown
+                        ));
         // Other actions to be added as their effects become available:
         // DRINK, EQUIP, READ, OPEN, BREAK, SEARCH, DISCARD, USE-with-key.
 

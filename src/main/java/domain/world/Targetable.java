@@ -1,5 +1,10 @@
 package domain.world;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import domain.action.Action;
+
 /**
  * Marker interface for anything that can be the target of an Action.
  *
@@ -13,4 +18,9 @@ package domain.world;
  */
 public interface Targetable {
     // Intentionally empty. See class doc.
+    final List<Action> actions = new ArrayList<>();
+
+    public List<Action> getInteractions();
+
+    public void addAction(Action action);
 }

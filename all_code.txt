@@ -361,6 +361,7 @@ import UI.GameListener;
 import domain.world.GameState;
 import domain.world.Map;
 import UI.Screen;
+import UI.ScreenManager;
 import domain.world.Targetable;
 import domain.world.World;
 import config.GameConfig;
@@ -371,17 +372,21 @@ import java.util.List;
 import java.awt.*;
 import java.awt.event.*;
 
-public class GameScreen extends JPanel implements GameListener, KeyListener, MouseListener, Screen {
+public class GameScreen extends JPanel implements GameListener, KeyListener, MouseListener, MouseMotionListener, Screen {
 
     private Rectangle saveBtnBounds;
     private boolean saveBtnHovered = false;
+    private Rectangle mainMenuBtnBounds;
+    private boolean mainMenuBtnHovered = false;
 
     private static final int HUD_WIDTH = 200;
 
     private GameManager gameManager;
+    private ScreenManager screenManager;
     private GameState currentState;
 
-    public GameScreen(GameManager gameManager) {
+    public GameScreen(ScreenManager screenManager, GameManager gameManager) {
+        this.screenManager = screenManager;
         this.gameManager = gameManager;
 
         setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
@@ -389,6 +394,7 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
         setFocusable(true);
         addKeyListener(this);
         addMouseListener(this);
+        addMouseMotionListener(this);
         buildHUDPanel(); // ← add this
     }
 
@@ -398,6 +404,28 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
         hudPanel.setPreferredSize(new Dimension(HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
         hudPanel.setOpaque(false); // let paintComponent draw the dark HUD behind it
         hudPanel.setLayout(new BorderLayout());
+
+        // Main Menu button
+        JButton mainMenuBtn = new JButton("MAIN MENU");
+        mainMenuBtn.setFont(new Font("Monospaced", Font.BOLD, 12));
+        mainMenuBtn.setBackground(new Color(60, 60, 75));
+        mainMenuBtn.setForeground(new Color(220, 215, 200));
+        mainMenuBtn.setFocusPainted(false);
+        mainMenuBtn.setBorder(BorderFactory.createLineBorder(new Color(100, 100, 120), 1));
+        mainMenuBtn.setOpaque(true);
+        mainMenuBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        mainMenuBtn.setPreferredSize(new Dimension(HUD_WIDTH - 20, 36));
+
+        mainMenuBtn.addMouseListener(new MouseAdapter() {
+            public void mouseEntered(MouseEvent e) {
+                mainMenuBtn.setBackground(new Color(80, 80, 100));
+            }
+
+            public void mouseExited(MouseEvent e) {
+                mainMenuBtn.setBackground(new Color(60, 60, 75));
+            }
+        });
+        mainMenuBtn.addActionListener(e -> goToMainMenu());
 
         // Save button pinned to bottom of HUD
         JButton saveBtn = new JButton("SAVE GAME");
@@ -421,16 +449,28 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
         });
         saveBtn.addActionListener(e -> showSaveDialog());
 
-        // Wrap in a panel with padding so it sits neatly at the bottom
-        JPanel btnWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        // Wrap both buttons in a panel pinned to the bottom
+        JPanel btnWrapper = new JPanel();
         btnWrapper.setOpaque(false);
-        btnWrapper.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
+        btnWrapper.setLayout(new BoxLayout(btnWrapper, BoxLayout.Y_AXIS));
+        btnWrapper.setBorder(BorderFactory.createEmptyBorder(0, 10, 12, 10));
+
+        mainMenuBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        saveBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        btnWrapper.add(mainMenuBtn);
+        btnWrapper.add(Box.createVerticalStrut(8));
         btnWrapper.add(saveBtn);
 
         hudPanel.add(btnWrapper, BorderLayout.SOUTH);
 
         // Pin the whole HUD panel to the right side of GameScreen
         add(hudPanel, BorderLayout.EAST);
+    }
+
+    private void goToMainMenu() {
+        gameManager.pauseGame();
+        screenManager.showScreen(ScreenManager.ScreenType.MAIN_MENU);
     }
 
     private void showSaveDialog() {
@@ -632,6 +672,23 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
         int textX = btnX + (btnW - fm.stringWidth(label)) / 2;
         int textY = btnY + (btnH + fm.getAscent() - fm.getDescent()) / 2;
         g2.drawString(label, textX, textY);
+
+        // Main Menu button (above Save)
+        int mmBtnY = btnY - btnH - 8;
+        mainMenuBtnBounds = new Rectangle(btnX, mmBtnY, btnW, btnH);
+
+        g2.setColor(mainMenuBtnHovered ? new Color(80, 80, 100) : new Color(60, 60, 75));
+        g2.fillRect(btnX, mmBtnY, btnW, btnH);
+        g2.setColor(new Color(100, 100, 120));
+        g2.drawRect(btnX, mmBtnY, btnW, btnH);
+
+        g2.setColor(new Color(220, 215, 200));
+        g2.setFont(new Font("Monospaced", Font.BOLD, 13));
+        FontMetrics mmFm = g2.getFontMetrics();
+        String mmLabel = "MAIN MENU";
+        int mmTextX = btnX + (btnW - mmFm.stringWidth(mmLabel)) / 2;
+        int mmTextY = mmBtnY + (btnH + mmFm.getAscent() - mmFm.getDescent()) / 2;
+        g2.drawString(mmLabel, mmTextX, mmTextY);
     }
 
     @Override
@@ -651,6 +708,11 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
 
         if (saveBtnBounds != null && saveBtnBounds.contains(x, y)) {
             showSaveDialog();
+            return;
+        }
+
+        if (mainMenuBtnBounds != null && mainMenuBtnBounds.contains(x, y)) {
+            goToMainMenu();
             return;
         }
 
@@ -733,6 +795,21 @@ public class GameScreen extends JPanel implements GameListener, KeyListener, Mou
 
     @Override
     public void mouseExited(MouseEvent e) {
+    }
+
+    @Override
+    public void mouseMoved(MouseEvent e) {
+        boolean wasSaveHovered = saveBtnHovered;
+        boolean wasMenuHovered = mainMenuBtnHovered;
+        saveBtnHovered = saveBtnBounds != null && saveBtnBounds.contains(e.getX(), e.getY());
+        mainMenuBtnHovered = mainMenuBtnBounds != null && mainMenuBtnBounds.contains(e.getX(), e.getY());
+        if (saveBtnHovered != wasSaveHovered || mainMenuBtnHovered != wasMenuHovered) {
+            repaint();
+        }
+    }
+
+    @Override
+    public void mouseDragged(MouseEvent e) {
     }
 }package UI;
 
@@ -899,23 +976,46 @@ public class PlayManager implements World {
         int tileX = Map.pixelToTile(mouseX);
         int tileY = Map.pixelToTile(mouseY);
 
+        // Map hit first.
         GameObject object = currentMap.getObject(tileX, tileY);
-        if (object == null) {
-            return new ClickResult(null, null);
-        }
-
-        // Adjacency: hero must be within interaction range to invoke actions.
-        // The 3x3 grid in the spec is INTERACTION_TILE_RANGE = 1.
-        if (hero != null) {
-            int dist = Math.max(
-                    Math.abs(hero.getTileX() - tileX),
-                    Math.abs(hero.getTileY() - tileY));
-            if (dist > GameConfig.INTERACTION_TILE_RANGE) {
+        if (object != null) {
+            if (!isWithinInteractionRange(tileX, tileY)) {
                 return new ClickResult(null, null);
             }
+            return new ClickResult(object, object.getInteractions());
         }
 
-        return new ClickResult(object, object.getInteractions());
+        // No map hit — check for a character at this tile.
+        Character clickedCharacter = findCharacterAt(tileX, tileY);
+        if (clickedCharacter != null) {
+            if (!isWithinInteractionRange(tileX, tileY)) {
+                return new ClickResult(null, null);
+            }
+            return new ClickResult(clickedCharacter, clickedCharacter.getInteractions());
+        }
+
+        return new ClickResult(null, null);
+    }
+
+    private boolean isWithinInteractionRange(int tileX, int tileY) {
+        if (hero == null)
+            return true; // no hero → no constraint (edge case)
+        int dist = Math.max(
+                Math.abs(hero.getTileX() - tileX),
+                Math.abs(hero.getTileY() - tileY));
+        return dist <= GameConfig.INTERACTION_TILE_RANGE;
+    }
+
+    private Character findCharacterAt(int tileX, int tileY) {
+        for (Enemy e : enemies) {
+            if (e.getTileX() == tileX && e.getTileY() == tileY)
+                return e;
+        }
+        for (ShadowClone c : clones) {
+            if (c.getTileX() == tileX && c.getTileY() == tileY)
+                return c;
+        }
+        return null;
     }
 
     public ClickResult clickInventoryItem(int index) {
@@ -1284,6 +1384,15 @@ public class GameManager {
             spawnTimer = 0;
         }
 
+        // Check hero death — for now just print and stop the loop.
+        // When the game-over UI exists, this will trigger a screen change.
+        if (playManager.getHero() != null
+                && playManager.getHero().getStats().getHp() <= 0) {
+            System.out.println("HERO DIED — game over (UI not yet wired)");
+            gameLoop.stop();
+            return;
+        }
+
         if (listener != null) {
             GameState state = new GameState(
                     playManager.getCurrentMap(),
@@ -1407,6 +1516,7 @@ import java.util.List;
 import java.util.Random;
 
 import config.GameConfig;
+import domain.action.Actions;
 import domain.character.Character;
 import domain.character.Hero;
 import domain.character.Stats;
@@ -1435,6 +1545,7 @@ public class CharacterFactory {
             stats.setHp(GameConfig.KNIGHT_STARTING_HP);
             stats.setDef(GameConfig.KNIGHT_DEF);
             enemy.setStats(stats);
+            enemy.addAction(Actions.HERO_ATTACK); // NEW
 
         } else if (roll < GameConfig.KNIGHT_SPAWN_CHANCE + GameConfig.SORCERER_SPAWN_CHANCE) {
             enemy = new Sorcerer();
@@ -1993,9 +2104,13 @@ public class PersistenceManager {
     }
 }package domain.character;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import config.GameConfig;
 import domain.status.StatusContainer;
 import domain.world.Targetable;
+import domain.action.Action;
 
 public class Character implements Targetable {
 
@@ -2011,6 +2126,8 @@ public class Character implements Targetable {
     private double speed;
 
     private final StatusContainer statusContainer; // NEW
+
+    private final List<Action> actions = new ArrayList<>();
 
     public enum Direction {
         UP, DOWN, LEFT, RIGHT
@@ -2107,6 +2224,52 @@ public class Character implements Targetable {
 
     public StatusContainer getStatusContainer() { // NEW
         return statusContainer;
+    }
+
+    public List<Action> getInteractions() {
+        return actions;
+    }
+
+    public void addAction(Action action) {
+        actions.add(action);
+    }
+}package domain.character.combat;
+
+import config.GameConfig;
+import domain.character.Character;
+
+/**
+ * Computes melee damage from attacker stats and weapon ATK against
+ * target defense. Stateless utility — every call computes fresh from
+ * current values, no caching.
+ *
+ * Formula (placeholder — spec says "more sophisticated than summing"):
+ * raw = attacker.STR + atk
+ * final = max(1, raw - target.DEF)
+ *
+ * Floor at 1 so attacks always do *something*. A sufficiently armored
+ * target shouldn't be invincible against a weak attacker; chip damage
+ * is more fun than zero damage.
+ *
+ * The atk parameter is the attacker's effective ATK contribution:
+ * - Hero with sword: weapon.getAtk()
+ * - Hero unarmed: GameConfig.UNARMED_ATK
+ * - Knight (NPC): GameConfig.KNIGHT_BASE_ATK
+ * - Future Sorcerer: spell base power, etc.
+ *
+ * Callers determine the right atk value before calling; the calculator
+ * doesn't introspect the attacker's equipped weapon. This keeps the
+ * function pure and the responsibility for "what's my ATK" with the
+ * code that knows the answer.
+ */
+public class DamageCalculator {
+
+    public int calculateDamage(Character attacker, int atk, Character target) {
+        int str = attacker.getStats().getStr();
+        int def = target.getStats().getDef();
+        int raw = str + atk;
+        int reduced = raw - def;
+        return Math.max(1, reduced);
     }
 }package domain.character;
 
@@ -2545,7 +2708,14 @@ public class SorcererStrategy implements AIStrategy {
     }
 }package domain.character.enemy.ai;
 
+import java.util.List;
+import java.util.Random;
+
 import config.GameConfig;
+import domain.action.Action;
+import domain.action.ActionContext;
+import domain.action.CompositeAction;
+import domain.action.effects.MeleeAttackEffect;
 import domain.character.Character;
 import domain.character.enemy.Enemy;
 import domain.world.World;
@@ -2560,23 +2730,42 @@ import domain.world.World;
  */
 public class KnightMeleeStrategy implements AIStrategy {
 
+    private int counter = 0;
+
     @Override
     public void updateAI(Enemy self, World world) {
         Character target = pickTarget(self, world);
 
-        if (target != null) {
+        if (target == null) {
+            if (Math.random() < 0.01 || self.getVx() == 0 && self.getVy() == 0) {
+                pickRandomDirection(self);
+            } else if (counter == 2) {
+                pickRandomDirection(self);
+            } else {
+                return;
+            }
+        } else {
             double moveX = target.getX() - self.getX();
             double moveY = target.getY() - self.getY();
             double length = Math.sqrt(moveX * moveX + moveY * moveY);
+
+            // Adjacent to target → attack instead of moving.
+            int dx = Math.abs(self.getTileX() - target.getTileX());
+            int dy = Math.abs(self.getTileY() - target.getTileY());
+            if (Math.max(dx, dy) <= 1) {
+                self.setVx(0);
+                self.setVy(0);
+                attackTarget(self, target, world);
+                return;
+            }
+
+            // Otherwise, move toward target.
             if (length > 0) {
                 self.setVx((moveX / length) * self.getSpeed());
                 self.setVy((moveY / length) * self.getSpeed());
             }
-        } else {
-            if (self.getVx() == 0 && self.getVy() == 0) {
-                pickRandomDirection(self);
-            }
         }
+
     }
 
     private Character pickTarget(Enemy self, World world) {
@@ -2597,8 +2786,9 @@ public class KnightMeleeStrategy implements AIStrategy {
     }
 
     private void pickRandomDirection(Enemy self) {
-        int dir = new java.util.Random().nextInt(4);
-        switch (dir) {
+        int random = new Random().nextInt(4);
+
+        switch (random) {
             case 0 -> {
                 self.setVx(0);
                 self.setVy(-self.getSpeed());
@@ -2617,6 +2807,20 @@ public class KnightMeleeStrategy implements AIStrategy {
             }
         }
     }
+
+    private void attackTarget(Enemy self, Character target, World world) {
+        ActionContext ctx = new ActionContext(target, self, world);
+        if (KNIGHT_ATTACK_ACTION.canExecute(ctx)) {
+            KNIGHT_ATTACK_ACTION.execute(ctx);
+        }
+    }
+
+    // Action attached to all knights — shared instance.
+    private static final Action KNIGHT_ATTACK_ACTION = new CompositeAction(
+            "attack",
+            List.of(new MeleeAttackEffect(
+                    GameConfig.KNIGHT_BASE_ATK,
+                    GameConfig.KNIGHT_ATTACK_COOLDOWN_SECONDS)));
 }package domain.character.enemy;
 
 import config.GameConfig;
@@ -2739,6 +2943,122 @@ public class RemoveFromMapEffect implements Effect {
     public void apply(ActionContext ctx) {
         GameObject target = (GameObject) ctx.getTarget();
         ctx.getWorld().removeMapObject(target.getTileX(), target.getTileY());
+    }
+}package domain.action.effects;
+
+import config.GameConfig;
+import domain.action.ActionContext;
+import domain.character.Character;
+import domain.character.Hero;
+import domain.character.StatType;
+import domain.character.combat.DamageCalculator;
+import domain.gameobjects.Weapon;
+import domain.status.AttackCooldownStatus;
+
+/**
+ * Applies a melee attack from the source character to the target
+ * character. Reads the source's effective ATK (from equipped weapon
+ * for the hero, from a fixed fallback otherwise), runs damage
+ * calculation, reduces target HP, applies attack cooldown, removes
+ * target if dead.
+ *
+ * Preconditions (canApply):
+ * - Target is a Character (not an item or wall).
+ * - Source exists.
+ * - Source is not on attack cooldown.
+ * - Source has enough energy for the attack.
+ * - Target is adjacent (3x3 grid around source).
+ *
+ * State changes (apply):
+ * - Target HP reduced by computed damage.
+ * - If target HP reaches 0, target removed from world.
+ * - AttackCooldownStatus added to source (duration from config).
+ * - Source energy reduced by attack cost.
+ *
+ * Note: the cooldown duration is taken from the configured attack
+ * cooldown for the *attacker type*. For the hero, this should come
+ * from the equipped weapon's getCooldownSeconds(). For knights, from
+ * KNIGHT_ATTACK_COOLDOWN_SECONDS. Currently the effect is constructed
+ * with a fixed cooldown — the action wires choose the value at
+ * attach time.
+ */
+public class MeleeAttackEffect implements Effect {
+
+    private final DamageCalculator damageCalculator = new DamageCalculator();
+
+    private final int fallbackAtk;
+    private final double cooldownSeconds;
+
+    public MeleeAttackEffect(int fallbackAtk, double cooldownSeconds) {
+        this.fallbackAtk = fallbackAtk;
+        this.cooldownSeconds = cooldownSeconds;
+    }
+
+    @Override
+    public boolean canApply(ActionContext ctx) {
+        if (!(ctx.getTarget() instanceof Character))
+            return false;
+        Character source = ctx.getSource();
+        if (source == null)
+            return false;
+
+        if (source.getStatusContainer().hasStatus(AttackCooldownStatus.class)) {
+            return false;
+        }
+        if (source.getStats().getEnergy() < GameConfig.ATTACK_ENERGY_COST && source instanceof Hero) {
+            return false;
+        }
+
+        Character target = (Character) ctx.getTarget();
+        int dx = Math.abs(source.getTileX() - target.getTileX());
+        int dy = Math.abs(source.getTileY() - target.getTileY());
+        if (Math.max(dx, dy) > 1)
+            return false;
+
+        return true;
+    }
+
+    @Override
+    public void apply(ActionContext ctx) {
+        Character source = ctx.getSource();
+        Character target = (Character) ctx.getTarget();
+
+        int atk = resolveAtk(source);
+        int damage = damageCalculator.calculateDamage(source, atk, target);
+
+        target.getStats().modifyBy(StatType.HP, -damage);
+        source.getStats().modifyBy(StatType.ENERGY, -GameConfig.ATTACK_ENERGY_COST);
+        double effectiveCooldown = resolveCooldown(source);
+        source.getStatusContainer().add(new AttackCooldownStatus(effectiveCooldown));
+        if (target.getStats().getHp() <= 0) {
+            ctx.getWorld().removeEntity(target);
+        }
+    }
+
+    /**
+     * Determines the attacker's ATK contribution. Hero with weapon uses
+     * the weapon's ATK; otherwise the fallback configured at construction.
+     */
+    private int resolveAtk(Character source) {
+        if (source instanceof Hero hero) {
+            Weapon w = hero.getEquippedWeapon();
+            if (w != null) {
+                return w.getAtk();
+            }
+            return GameConfig.UNARMED_ATK;
+        }
+        return fallbackAtk;
+    }
+
+    private double resolveCooldown(Character source) {
+        if (source instanceof Hero hero) {
+            Weapon w = hero.getEquippedWeapon();
+            if (w != null) {
+                return w.getCooldownSeconds();
+            }
+            return GameConfig.UNARMED_COOLDOWN_SECONDS;
+        }
+        return cooldownSeconds;
     }
 }package domain.action.effects;
 
@@ -3258,9 +3578,11 @@ public final class ClickResult {
 
 import java.util.List;
 
+import config.GameConfig;
 import domain.action.effects.AddToInventoryEffect;
 import domain.action.effects.ConsumeStatBonusEffect;
 import domain.action.effects.EquipWeaponEffect;
+import domain.action.effects.MeleeAttackEffect;
 import domain.action.effects.RemoveFromInventoryEffect;
 import domain.action.effects.RemoveFromMapEffect;
 import domain.action.effects.SpawnCloneEffect;
@@ -3303,6 +3625,12 @@ public final class Actions {
                         List.of(new SpawnCloneEffect(),
                                         new RemoveFromInventoryEffect()));
 
+        public static final Action HERO_ATTACK = new CompositeAction(
+                        "attack",
+                        List.of(new MeleeAttackEffect(
+                                        GameConfig.UNARMED_ATK, // fallback if no weapon
+                                        GameConfig.UNARMED_COOLDOWN_SECONDS) // fallback cooldown
+                        ));
         // Other actions to be added as their effects become available:
         // DRINK, EQUIP, READ, OPEN, BREAK, SEARCH, DISCARD, USE-with-key.
 
@@ -3885,6 +4213,11 @@ public class Map {
 }
 package domain.world;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import domain.action.Action;
+
 /**
  * Marker interface for anything that can be the target of an Action.
  *
@@ -3898,6 +4231,11 @@ package domain.world;
  */
 public interface Targetable {
     // Intentionally empty. See class doc.
+    final List<Action> actions = new ArrayList<>();
+
+    public List<Action> getInteractions();
+
+    public void addAction(Action action);
 }package domain.world;
 
 import java.util.List;
@@ -4054,6 +4392,45 @@ public interface Status {
      * (natural expiry, dispel effect, owner death, etc.).
      */
     void onExpire(Character owner, World world);
+}package domain.status;
+
+import domain.character.Character;
+import domain.world.World;
+
+/**
+ * Marks a character as recovering from a recent attack. While this
+ * status is on the character's status container, attack effects'
+ * preconditions fail — the attacker can't strike again until the
+ * cooldown expires.
+ *
+ * Same shape as LifetimeStatus, but does NOT remove its owner on
+ * expiry. The owner stays alive; only the marker disappears.
+ */
+public class AttackCooldownStatus implements Status {
+
+    private double timeRemaining;
+
+    public AttackCooldownStatus(double durationSeconds) {
+        if (durationSeconds <= 0) {
+            throw new IllegalArgumentException("Cooldown must be positive");
+        }
+        this.timeRemaining = durationSeconds;
+    }
+
+    @Override
+    public void tick(double deltaTime, Character owner, World world) {
+        timeRemaining -= deltaTime;
+    }
+
+    @Override
+    public boolean isExpired() {
+        return timeRemaining <= 0;
+    }
+
+    @Override
+    public void onExpire(Character owner, World world) {
+        // No cleanup. Status disappears, character continues normally.
+    }
 }import UI.Screens.*;
 import UI.ScreenManager;
 import UI.ScreenManager.ScreenType;
@@ -4077,7 +4454,7 @@ public class Main {
         GameManager gameManager = new GameManager(playManager, statusTickSystem); // CHANGED
 
         SwingUtilities.invokeLater(() -> {
-            GameScreen gameScreen = new GameScreen(gameManager);
+            GameScreen gameScreen = new GameScreen(screenManager, gameManager);
             MainMenuScreen mainMenuScreen = new MainMenuScreen(screenManager, gameManager);
             LoadGameScreen loadGameScreen = new LoadGameScreen(screenManager, gameManager);
 
@@ -4213,5 +4590,13 @@ public final class GameConfig {
 
     public static final double SWORD_COOLDOWN_SECONDS = 0.6;
     public static final double BOW_COOLDOWN_SECONDS = 1.0;
+
+    // === Combat ===
+    public static final int UNARMED_ATK = 1;
+    public static final int ATTACK_ENERGY_COST = 5;
+
+    public static final double KNIGHT_ATTACK_COOLDOWN_SECONDS = 3;
+    public static final int KNIGHT_BASE_ATK = 3;
+    public static final double UNARMED_COOLDOWN_SECONDS = 1.0;
 
 }
