@@ -59,13 +59,31 @@ public class Stats {
     }
 
     /**
-     * Adjusts a stat by the given delta (positive or negative).
-     * Result is clamped to zero — stats never go negative.
+     * Adjusts the specified stat by the given delta (positive or negative)
+     * relative to its current value.
      *
-     * Note: this method does NOT clamp to a maximum. The spec talks about
-     * HP being capped (a health potion can't take you above max HP), but
-     * we don't track max values in Stats yet. When max-tracking is added,
-     * this is the place to enforce the upper bound.
+     * REQUIRES:
+     *   - type != null; passing null causes an IllegalArgumentException
+     *     (propagated from the underlying get/set calls).
+     *   - delta may be any integer (positive, negative, or zero).
+     *     There is no restriction on how large or small delta can be.
+     *
+     * MODIFIES:
+     *   - The stat field identified by type in this Stats object.
+     *   - No other stat fields are changed.
+     *   - No other object is modified.
+     *
+     * EFFECTS:
+     *   - Let old = get(type) before the call.
+     *   - The new value stored for type is max(0, old + delta).
+     *   - In other words, the result is clamped to a minimum of 0;
+     *     stats can never go below zero.
+     *   - There is NO upper-bound clamp: if old + delta exceeds any
+     *     logical maximum (e.g. max HP), the caller is responsible for
+     *     enforcing that constraint before calling modifyBy.
+     *   - If delta == 0 the stat is unchanged (value stays at old).
+     *   - If old + delta < 0 the stat is set to 0, not to a negative value.
+     *   - All other stat fields remain exactly as they were before the call.
      */
     public void modifyBy(StatType type, int delta) {
         set(type, get(type) + delta);
