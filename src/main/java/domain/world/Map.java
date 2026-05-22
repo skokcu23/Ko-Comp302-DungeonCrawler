@@ -138,7 +138,18 @@ public class Map {
         }
         return emptyTiles;
     }
-
+    /**
+ * REQUIRES: x and y are integer tilecoordinates (any value accepted;
+ *           out-of-bounds is handled).
+ *
+ * MODIFIES: nothing
+ *
+ * EFFECTS:  Returns false if (x, y) is outside [0, width) x [0, height).
+ *           Returns false if grid[x][y] is an Obstacle.
+ *           Returns false if grid[x][y] is a Chest.
+ *           Returns true  if the tile is in-bounds and contains anything
+ *                         else (another item, or null/empty).
+ */
     public boolean isWalkable(int x, int y) {
         if (!isWithinBounds(x, y))
             return false;
