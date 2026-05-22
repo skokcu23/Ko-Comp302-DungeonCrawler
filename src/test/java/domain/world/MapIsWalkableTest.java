@@ -8,14 +8,14 @@ import domain.gameobjects.GenericItem;
 import domain.gameobjects.Obstacle;
 import domain.gameobjects.Item;
 /** * 
- *   1. In-bounds, empty tile              → true
- *   2. x < 0 (out of bounds)             → false
- *   3. x >= width (out of bounds)        → false
- *   4. y < 0 (out of bounds)             → false
- *   5. y >= height (out of bounds)       → false
- *   6. Tile holds Obstacle               → false
- *   7. Tile holds Chest                  → false
- *   8. Tile holds a non-blocking item    → true
+ *   1. In-bounds, empty tile  true
+ *   2. x < 0   false
+ *   3. x >= width   false
+ *   4. y < 0    false
+ *   5. y >= height   false
+ *   6. Tile holds Obstacle  false
+ *   7. Tile holds Chest  false
+ *   8. Tile holds item    true
   */
 public class MapIsWalkableTest {
 private Map map;
@@ -29,22 +29,22 @@ private Map map;
     public void testIsWalkable() {
         assertTrue(map.isWalkable(2, 2), "In-bounds, empty tile should be walkable");
     }
-//Test case 2: x < 0 (out of bounds) should not be walkable
+//Test case 2: x < 0 
 @Test
     public void testIsWalkable_OutOfBoundsNegativeX() {
         assertFalse(map.isWalkable(-1, 2), "x < 0 should not be walkable");
     }
-//Test case 3: x >= width (out of bounds) should not be walkable
+//Test case 3: x >= width 
 @Test
     public void testIsWalkable_OutOfBoundsXTooLarge() {
         assertFalse(map.isWalkable(6, 2), "x >= width should not be walkable");
     }
-//Test case 4: y < 0 (out of bounds) should not be walkable
+//Test case 4: y < 0 
 @Test
     public void testIsWalkable_OutOfBoundsNegativeY() {
         assertFalse(map.isWalkable(2, -1), "y < 0 should not be walkable");
     }
-//Test case 5: y >= height (out of bounds) should not be walkable
+//Test case 5: y >= height 
 @Test
     public void testIsWalkable_OutOfBoundsYTooLarge() {
         assertFalse(map.isWalkable(2, 6), "y >= height should not be walkable");
