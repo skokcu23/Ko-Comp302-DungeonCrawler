@@ -6,7 +6,31 @@ import java.util.List;
 import config.GameConfig;
 
 public class Inventory {
-
+    /**
+ * OVERVIEW:
+ *   Inventory is a mutable, bounded collection of Items that a character
+ *   can carry. It holds between 0 and size items at any time.
+ *   Typical element: Inventory { [sword, potion, gem], size=8 }
+ *
+ * ABSTRACTION FUNCTION:
+ *   AF(this) = a sequence of items this.items[0..items.size()-1]
+ *              where items.size() <= this.size
+ *
+ * REPRESENTATION INVARIANT:
+ *   - items != null
+ *   - size == GameConfig.INVENTORY_MAX_SIZE  (fixed capacity, never changes)
+ *   - 0 <= items.size() <= size
+ *   - items contains no null entries
+ */
+    public boolean repOk() {
+    if (items == null) return false;
+    if (size != GameConfig.INVENTORY_MAX_SIZE) return false;
+    if (items.size() > size) return false;
+    for (Item item : items) {
+        if (item == null) return false;
+    }
+    return true;
+}
     private int size;
     private List<Item> items;
 
