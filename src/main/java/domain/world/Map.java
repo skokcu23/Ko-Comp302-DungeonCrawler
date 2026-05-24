@@ -126,7 +126,23 @@ public class Map {
         return grid;
     }
 
-    // In Map.java:
+    /**
+     * Returns a list of all empty tile coordinates in the map.
+     *
+     * REQUIRES:
+     *   - Map must be initialized (grid is non-null).
+     *   - width > 0 and height > 0.
+     *
+     * MODIFIES:
+     *   - Nothing. The map state is not modified.
+     *
+     * EFFECTS:
+     *   - Returns a List<int[]> containing all (x, y) coordinates where grid[x][y] == null.
+     *   - Coordinates are returned in order: x increases first (inner loop),
+     *     then y increases (outer loop), starting from (0, 0) to (width-1, height-1).
+     *   - If no empty tiles exist, returns an empty list (not null).
+     *   - Each element is a 2-element int array [x, y] representing a tile coordinate.
+     */
     public List<int[]> getEmptyTiles() {
         List<int[]> emptyTiles = new ArrayList<>();
         for (int x = 0; x < width; x++) {
