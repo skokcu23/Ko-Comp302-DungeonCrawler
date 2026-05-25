@@ -1,11 +1,12 @@
 package domain.character.enemy.ai;
 import java.util.Random;
+import config.GameConfig;
+import domain.character.Character;
+import domain.character.StatType;
 import domain.character.enemy.Enemy;
 import domain.world.World;
 
 import java.util.List;
-
-import domain.character.Character;
 
 /**
  * Sorcerer behavior per spec (page 7-8):
@@ -53,15 +54,18 @@ public class SorcererStrategy implements AIStrategy {
         double deltaTime = (now - lastUpdateTime) / 1_000_000_000.0;
         lastUpdateTime = now;
         projectileCooldown -= deltaTime;
-    
+        
         teleportCooldown -= deltaTime;
-        if (projectileCooldown<= 0){
+        if (projectileCooldown <= 0) {
             tryFireProjectile(self, world);
-            projectileCooldown = 5.0;
+            projectileCooldown = GameConfig.SORCERER_PROJECTILE_INTERVAL_SECONDS;
         }
-        if(teleportCooldown<= 0){
-        tryTeleport(self, world);
-        teleportCooldown = 5.0;}
+        if (teleportCooldown <= 0 && pickNearestTarget(self, world) == null) {
+            
+                tryTeleport(self, world);
+            
+            teleportCooldown = GameConfig.SORCERER_TELEPORT_INTERVAL_SECONDS;
+        }
     }
 
     /**
@@ -72,18 +76,11 @@ public class SorcererStrategy implements AIStrategy {
      * exist. Sorcerer can see all pursue targets regardless of distance
      * (no vision range filter), unlike Knight.
      */
-    @SuppressWarnings("unused")
     private void tryFireProjectile(Enemy self, World world) {
-        // Implementation outline:
-        // 1. If projectileCooldown > 0, return.
-        // 2. Pick the nearest pursue target (no vision range limit).
-        // 3. Compute direction from self to target.
-        // 4. world.spawnProjectile(new MagicProjectile(self, dir, damage));
-        // 5. projectileCooldown = 5.0;
         Character target = pickNearestTarget(self, world);
         if (target == null)
             return;
-        // TODO: spawn projectile.
+        target.getStats().modifyBy(StatType.HP, -GameConfig.SORCERER_PROJECTILE_DAMAGE);
     }
 
     /**
@@ -98,14 +95,11 @@ public class SorcererStrategy implements AIStrategy {
         // 3. If random < 0.5, pick a random empty tile from the map
         // and self.placeAtTile(x, y).
         List<int[]> emptyTiles = world.getMap().getEmptyTiles();
-        if (emptyTiles.isEmpty())
-            return;
-        if (Math.random() < 0.5) {
-            int[] tile = emptyTiles.get(getRandom(emptyTiles.size()));
-            self.placeAtTile(tile[0], tile[1]);
-        } else {
-            // No teleport this time, but cooldown still resets.
-        }
+        if (emptyTiles.isEmpty()) return;
+        
+        int[] tile = emptyTiles.get(getRandom(emptyTiles.size()));
+        self.placeAtTile(tile[0], tile[1]);
+       
 
     }
     private int getRandom(int l){

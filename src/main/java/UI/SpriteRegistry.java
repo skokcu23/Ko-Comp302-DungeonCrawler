@@ -8,9 +8,9 @@ import java.io.InputStream;
 public class SpriteRegistry {
 
     // Characters
-    public static BufferedImage HERO;
-    public static BufferedImage KNIGHT;
-    public static BufferedImage SORCERER;
+    public static BufferedImage[] HERO;
+    public static BufferedImage[] KNIGHT;
+    public static BufferedImage[] SORCERER;
 
     // Items
     public static BufferedImage KEY;
@@ -31,9 +31,15 @@ public class SpriteRegistry {
         BufferedImage containers = load("Graphics Asset Pack/containers x2.png");
 
         if (characters != null) {
-            KNIGHT   = cropPixel(characters, 0, 88, 32, 40);
-            SORCERER = cropPixel(characters, 0, 216, 32, 40);
-            HERO     = cropPixel(characters, 0, 152, 32, 40);
+            HERO = new BufferedImage[4];
+            KNIGHT = new BufferedImage[4];
+            SORCERER = new BufferedImage[4];
+            for (int i = 0; i < 4; i++) {
+                KNIGHT[i]   = cropPixel(characters, i * 32, 88,  32, 40);
+                HERO[i]     = cropPixel(characters, i * 32, 152, 32, 40);
+                SORCERER[i] = cropPixel(characters, i * 32, 216, 32, 40);
+                }
+            
         }
 
         if (items != null) {

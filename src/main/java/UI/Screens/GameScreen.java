@@ -24,6 +24,9 @@ import config.GameConfig;
 import controller.GameManager;
 import domain.character.Character;
 import javax.swing.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.awt.*;
 import java.awt.event.*;
@@ -41,6 +44,28 @@ public class GameScreen extends JPanel
     private GameManager gameManager;
     private ScreenManager screenManager;
     private GameState currentState;
+
+
+    // Animation
+    private int animationFrame = 0;
+    private long lastAnimationTime = System.currentTimeMillis();
+    private static final int ANIMATION_INTERVAL = 120;
+
+    // Hit flash: enemy -> time they were last hit
+    private final HashMap<Enemy, Long> hitFlashMap = new HashMap<>();
+    private static final long HIT_FLASH_DURATION_MS = 200;
+
+    // Damage numbers: [x, y, text, spawnTime]
+    private static class DamageNumber {
+        int x, y;
+        String text;
+        long spawnTime;
+        DamageNumber(int x, int y, String text) {
+            this.x = x; this.y = y; this.text = text;
+            this.spawnTime = System.currentTimeMillis();
+        }
+    }
+    private final ArrayList<DamageNumber> damageNumbers = new ArrayList<>();
 
     public GameScreen(ScreenManager screenManager, GameManager gameManager) {
         this.screenManager = screenManager;
@@ -237,12 +262,17 @@ public class GameScreen extends JPanel
                 }
             }
         }
-
+        long now = System.currentTimeMillis();
+        
+        if (now - lastAnimationTime >= ANIMATION_INTERVAL) {
+            animationFrame = (animationFrame + 1) % 4; 
+            lastAnimationTime = now;
+        }
         if (hero != null) {
             int drawX = (int) hero.getX() - GameConfig.TILE_SIZE / 2;
             int drawY = (int) hero.getY() - GameConfig.TILE_SIZE / 2;
             if (SpriteRegistry.HERO != null) {
-                g2.drawImage(SpriteRegistry.HERO, drawX, drawY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                g2.drawImage(SpriteRegistry.HERO[animationFrame], drawX, drawY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
             } else {
                 g2.setColor(new Color(50, 120, 220));
                 g2.fillOval(drawX, drawY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
@@ -254,15 +284,59 @@ public class GameScreen extends JPanel
             for (Enemy enemy : enemies) {
                 int ex = (int) enemy.getX() - GameConfig.TILE_SIZE / 2;
                 int ey = (int) enemy.getY() - GameConfig.TILE_SIZE / 2;
+
+                // Hit flash — tint red for HIT_FLASH_DURATION_MS after taking damage
+                boolean flashing = hitFlashMap.containsKey(enemy) &&
+                        System.currentTimeMillis() - hitFlashMap.get(enemy) < HIT_FLASH_DURATION_MS;
+
                 BufferedImage enemySprite = "sorcerer".equals(enemy.getType())
-                        ? SpriteRegistry.SORCERER : SpriteRegistry.KNIGHT;
+                        ? SpriteRegistry.SORCERER[animationFrame] : SpriteRegistry.KNIGHT[animationFrame];
                 if (enemySprite != null) {
-                    g2.drawImage(enemySprite, ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                    if (flashing) {
+                        // Draw sprite then overlay a semi-transparent red
+                        g2.drawImage(enemySprite, ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                        Composite original = g2.getComposite();
+                        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.5f));
+                        g2.setColor(new Color(255, 0, 0));
+                        g2.fillRect(ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+                        g2.setComposite(original);
+                    } else {
+                        g2.drawImage(enemySprite, ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                    }
                 } else {
-                    g2.setColor(new Color(200, 50, 50));
+                    g2.setColor(flashing ? new Color(255, 80, 80) : new Color(200, 50, 50));
                     g2.fillOval(ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
                 }
+
+                // HP bar above enemy
+                int maxHp = 20; // default; sorcerer has 10 but we don't store maxHp yet
+                int currentHp = Math.max(0, enemy.getStats().getHp());
+                int barWidth = GameConfig.TILE_SIZE;
+                int barHeight = 4;
+                int barX = ex;
+                int barY = ey - 6;
+                g2.setColor(new Color(80, 0, 0));
+                g2.fillRect(barX, barY, barWidth, barHeight);
+                g2.setColor(new Color(50, 200, 50));
+                g2.fillRect(barX, barY, (int)(barWidth * Math.min(1.0, (double) currentHp / maxHp)), barHeight);
             }
+        }
+
+        // Damage numbers — draw and expire
+        long nowMs = System.currentTimeMillis();
+        Iterator<DamageNumber> iter = damageNumbers.iterator();
+        while (iter.hasNext()) {
+            DamageNumber dn = iter.next();
+            long age = nowMs - dn.spawnTime;
+            if (age > 800) { iter.remove(); continue; }
+            float alpha = 1.0f - (age / 800.0f);
+            int floatY = dn.y - (int)(age / 20); // float upward
+            Composite original = g2.getComposite();
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+            g2.setColor(new Color(255, 80, 80));
+            g2.setFont(new Font("Monospaced", Font.BOLD, 14));
+            g2.drawString(dn.text, dn.x, floatY);
+            g2.setComposite(original);
         }
 
         List<ShadowClone> clones = currentState.getClones();
@@ -273,7 +347,7 @@ public class GameScreen extends JPanel
                 if (SpriteRegistry.HERO != null) {
                     Composite original = g2.getComposite();
                     g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.55f));
-                    g2.drawImage(SpriteRegistry.HERO, cx, cy, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                    g2.drawImage(SpriteRegistry.HERO[animationFrame], cx, cy, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
                     g2.setComposite(original);
                 } else {
                     g2.setColor(new Color(50, 120, 220, 140));
@@ -439,21 +513,26 @@ public class GameScreen extends JPanel
      * show a menu or pick a smarter default.
      */
     private void autoExecuteFirstAction(Targetable target, List<Action> actions) {
-        if (actions == null || actions.isEmpty()) {
-            return;
-        }
+        if (actions == null || actions.isEmpty()) return;
         Action action = actions.get(0);
         World world = gameManager.getPlayManager();
         Hero hero = gameManager.getPlayManager().getHero();
         ActionContext ctx = new ActionContext(target, hero, world);
 
         if (action.canExecute(ctx)) {
+            int hpBefore = (target instanceof Character c) ? c.getStats().getHp() : 0;
             action.execute(ctx);
+            if (target instanceof Enemy enemy) {
+                hitFlashMap.put(enemy, System.currentTimeMillis());
+                int damage = hpBefore - Math.max(0, enemy.getStats().getHp());
+                if (damage > 0) {
+                    int nx = (int) enemy.getX();
+                    int ny = (int) enemy.getY() - GameConfig.TILE_SIZE / 2;
+                    damageNumbers.add(new DamageNumber(nx, ny, "-" + damage));
+                }
+            }
             repaint();
         }
-        // If canExecute is false (cooldown, out of energy, etc.), the click
-        // silently does nothing. That's the right feel for combat: spam
-        // clicking during cooldown shouldn't show error popups.
     }
 
     private void showActionMenu(int x, int y, Targetable target, List<Action> actions) {

@@ -13,6 +13,7 @@ import domain.character.enemy.Enemy;
 import domain.character.enemy.Knight;
 import domain.character.enemy.Sorcerer;
 import domain.character.enemy.ai.KnightMeleeStrategy;
+import domain.character.enemy.ai.SorcererStrategy;
 
 public class CharacterFactory {
 
@@ -27,7 +28,7 @@ public class CharacterFactory {
         Enemy enemy;
         if (roll < GameConfig.KNIGHT_SPAWN_CHANCE) {
             enemy = new Knight();
-            enemy.setType("Knight");
+            enemy.setType("knight");
             enemy.setAIStrategy(new KnightMeleeStrategy()); // NEW
 
             Stats stats = new Stats();
@@ -38,12 +39,8 @@ public class CharacterFactory {
 
         } else if (roll < GameConfig.KNIGHT_SPAWN_CHANCE + GameConfig.SORCERER_SPAWN_CHANCE) {
             enemy = new Sorcerer();
-            enemy.setType("Sorcerer");
-            // NOTE: Sorcerer has no strategy yet — its behavior (teleport
-            // and ranged projectile) is added when combat is implemented.
-            // Until then, sorcerers spawn but don't act. This is acceptable
-            // because sorcerers are non-functional today anyway (no combat
-            // means they can't damage anything).
+            enemy.setType("sorcerer");
+            enemy.setAIStrategy(new SorcererStrategy());
 
             Stats stats = new Stats();
             stats.setHp(GameConfig.SORCERER_STARTING_HP);
