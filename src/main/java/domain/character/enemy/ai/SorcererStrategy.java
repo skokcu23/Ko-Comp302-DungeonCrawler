@@ -29,7 +29,7 @@ public class SorcererStrategy implements AIStrategy {
     // action fires and the timer resets.
     private double projectileCooldown = 5.0;
     private double teleportCooldown = 7.0;
-
+    private long lastUpdateTime = System.nanoTime();
     @Override
     public void updateAI(Enemy self, World world) {
         // Sorcerer doesn't walk, so we always zero linear velocity.
@@ -43,9 +43,22 @@ public class SorcererStrategy implements AIStrategy {
         // When combat lands, the AIStrategy interface will likely gain a
         // deltaTime parameter — at which point sorcerer's timers tick
         // and tryFireProjectile / tryTeleport are invoked when ready.
+        
 
-        // tryFireProjectile(self, world);
-        // tryTeleport(self, world);
+
+        long now = System.nanoTime();
+        double deltaTime = (now - lastUpdateTime) / 1_000_000_000.0;
+        lastUpdateTime = now;
+        projectileCooldown -= deltaTime;
+    
+        teleportCooldown -= deltaTime;
+        if (projectileCooldown<= 0){
+            tryFireProjectile(self, world);
+            projectileCooldown = 5.0;
+        }
+        if(teleportCooldown<= 0){
+        tryTeleport(self, world);
+        teleportCooldown = 5.0;}
     }
 
     /**
