@@ -30,6 +30,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.awt.*;
 import java.awt.event.*;
+import java.awt.geom.AffineTransform;
 
 public class GameScreen extends JPanel
         implements GameListener, KeyListener, MouseListener, MouseMotionListener, Screen {
@@ -66,6 +67,13 @@ public class GameScreen extends JPanel
         }
     }
     private final ArrayList<DamageNumber> damageNumbers = new ArrayList<>();
+
+    // Attack animation
+    private boolean isAttacking = false;
+    private long attackStartTime = 0;
+    private double attackAngle = 0;
+    private double attackOriginX, attackOriginY;
+    private static final long ATTACK_ANIM_DURATION_MS = 250;
 
     public GameScreen(ScreenManager screenManager, GameManager gameManager) {
         this.screenManager = screenManager;
@@ -276,6 +284,48 @@ public class GameScreen extends JPanel
             } else {
                 g2.setColor(new Color(50, 120, 220));
                 g2.fillOval(drawX, drawY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+            }
+
+            // Attack animation — slash from top to bottom at target
+            if (isAttacking && SpriteRegistry.SWORD != null) {
+                long age = System.currentTimeMillis() - attackStartTime;
+                if (age > ATTACK_ANIM_DURATION_MS) {
+                    isAttacking = false;
+                } else {
+                    double progress = (double) age / ATTACK_ANIM_DURATION_MS;
+                    // ease-in-out: slow start, fast middle, slow end
+                    double eased = progress < 0.5
+                            ? 2 * progress * progress
+                            : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+
+                    double reach = GameConfig.TILE_SIZE * 1.2;
+                    int wx = (int)(attackOriginX + Math.cos(attackAngle) * reach);
+                    int wy = (int)(attackOriginY + Math.sin(attackAngle) * reach);
+
+                    // Draw arc trail — 5 ghost positions behind the sword
+                    for (int t = 5; t >= 1; t--) {
+                        double pastProgress = Math.max(0, eased - t * 0.08);
+                        double pastAngle = attackAngle + (-Math.PI / 2 + pastProgress * Math.PI);
+                        float alpha = (5 - t) / 12.0f;
+                        Composite prevComp = g2.getComposite();
+                        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+                        AffineTransform trailTx = g2.getTransform();
+                        g2.translate(wx, wy);
+                        g2.rotate(pastAngle + Math.PI / 4);
+                        g2.drawImage(SpriteRegistry.SWORD, -12, -12, 24, 24, null);
+                        g2.setTransform(trailTx);
+                        g2.setComposite(prevComp);
+                    }
+
+                    // Draw main sword at current slash angle — bigger at peak
+                    double slashAngle = attackAngle + (-Math.PI / 2 + eased * Math.PI);
+                    int size = (int)(20 + 10 * Math.sin(eased * Math.PI)); // grows then shrinks
+                    AffineTransform old = g2.getTransform();
+                    g2.translate(wx, wy);
+                    g2.rotate(slashAngle + Math.PI / 4);
+                    g2.drawImage(SpriteRegistry.SWORD, -size / 2, -size / 2, size, size, null);
+                    g2.setTransform(old);
+                }
             }
         }
 
@@ -535,6 +585,12 @@ public class GameScreen extends JPanel
                     int ny = (int) enemy.getY() - GameConfig.TILE_SIZE / 2;
                     damageNumbers.add(new DamageNumber(nx, ny, "-" + damage));
                 }
+                // Start attack animation toward the enemy
+                isAttacking = true;
+                attackStartTime = System.currentTimeMillis();
+                attackOriginX = hero.getX();
+                attackOriginY = hero.getY();
+                attackAngle = Math.atan2(enemy.getY() - hero.getY(), enemy.getX() - hero.getX());
             }
             repaint();
         }
