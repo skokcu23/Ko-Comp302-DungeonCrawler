@@ -31,9 +31,9 @@ public class SpriteRegistry {
         BufferedImage containers = load("Graphics Asset Pack/containers x2.png");
 
         if (characters != null) {
-            KNIGHT   = crop(characters, 0, 1, 32, 32);
-            HERO     = crop(characters, 0, 3, 32, 32);
+            KNIGHT   = crop(characters, 0, 3, 32, 32);
             SORCERER = crop(characters, 0, 7, 32, 32);
+            HERO     = crop(characters, 0, 5, 32, 32);
         }
 
         if (items != null) {
