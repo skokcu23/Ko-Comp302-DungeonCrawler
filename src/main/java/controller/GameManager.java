@@ -37,6 +37,7 @@ public class GameManager {
     // === Game lifecycle ===
 
     public void startGame() {
+        
         isSessionInitialized = true; // ← Mark session as active
         playManager.startGame("maps/test_map.json");
         startLoop();

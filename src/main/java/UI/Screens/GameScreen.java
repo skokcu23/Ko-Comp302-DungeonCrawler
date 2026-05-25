@@ -1,5 +1,5 @@
 package UI.Screens;
-
+import java.awt.image.BufferedImage;
 import domain.action.Action;
 import domain.action.ActionContext;
 import domain.action.ClickResult;
@@ -17,6 +17,7 @@ import domain.world.GameState;
 import domain.world.Map;
 import UI.Screen;
 import UI.ScreenManager;
+import UI.SpriteRegistry;
 import domain.world.Targetable;
 import domain.world.World;
 import config.GameConfig;
@@ -44,6 +45,8 @@ public class GameScreen extends JPanel
     public GameScreen(ScreenManager screenManager, GameManager gameManager) {
         this.screenManager = screenManager;
         this.gameManager = gameManager;
+
+        SpriteRegistry.init();
 
         setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
         setLayout(null); // ← needed for absolute positioning
@@ -215,13 +218,21 @@ public class GameScreen extends JPanel
                         g2.setColor(new Color(60, 60, 60));
                         g2.fillRect(px + m, py + m, s, s);
                     } else if (obj instanceof Chest) {
-                        g2.setColor(new Color(180, 130, 50));
-                        g2.fillRect(px + m, py + m, s, s);
-
-                    } else if (obj instanceof Item) {
-                        g2.setColor(new Color(50, 200, 80));
-                        g2.fillOval(px + m, py + m, s, s);
-
+                        BufferedImage chestSprite = SpriteRegistry.CHEST;
+                        if (chestSprite != null) {
+                            g2.drawImage(chestSprite, px, py, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                        } else {
+                            g2.setColor(new Color(180, 130, 50));
+                            g2.fillRect(px + m, py + m, s, s);
+                        }
+                    } else if (obj instanceof Item item) {
+                        BufferedImage itemSprite = getItemSprite(item.getType());
+                        if (itemSprite != null) {
+                            g2.drawImage(itemSprite, px, py, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                        } else {
+                            g2.setColor(new Color(50, 200, 80));
+                            g2.fillOval(px + m, py + m, s, s);
+                        }
                     }
                 }
             }
@@ -230,8 +241,12 @@ public class GameScreen extends JPanel
         if (hero != null) {
             int drawX = (int) hero.getX() - GameConfig.TILE_SIZE / 2;
             int drawY = (int) hero.getY() - GameConfig.TILE_SIZE / 2;
-            g2.setColor(new Color(50, 120, 220));
-            g2.fillOval(drawX, drawY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+            if (SpriteRegistry.HERO != null) {
+                g2.drawImage(SpriteRegistry.HERO, drawX, drawY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+            } else {
+                g2.setColor(new Color(50, 120, 220));
+                g2.fillOval(drawX, drawY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+            }
         }
 
         List<Enemy> enemies = currentState.getEnemies();
@@ -239,8 +254,14 @@ public class GameScreen extends JPanel
             for (Enemy enemy : enemies) {
                 int ex = (int) enemy.getX() - GameConfig.TILE_SIZE / 2;
                 int ey = (int) enemy.getY() - GameConfig.TILE_SIZE / 2;
-                g2.setColor(new Color(200, 50, 50));
-                g2.fillOval(ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+                BufferedImage enemySprite = "sorcerer".equals(enemy.getType())
+                        ? SpriteRegistry.SORCERER : SpriteRegistry.KNIGHT;
+                if (enemySprite != null) {
+                    g2.drawImage(enemySprite, ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                } else {
+                    g2.setColor(new Color(200, 50, 50));
+                    g2.fillOval(ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+                }
             }
         }
 
@@ -249,10 +270,15 @@ public class GameScreen extends JPanel
             for (ShadowClone clone : clones) {
                 int cx = (int) clone.getX() - GameConfig.TILE_SIZE / 2;
                 int cy = (int) clone.getY() - GameConfig.TILE_SIZE / 2;
-                // Semi-transparent shade of the hero's blue so the clone
-                // reads visually as "a copy of the hero."
-                g2.setColor(new Color(50, 120, 220, 140));
-                g2.fillOval(cx, cy, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+                if (SpriteRegistry.HERO != null) {
+                    Composite original = g2.getComposite();
+                    g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.55f));
+                    g2.drawImage(SpriteRegistry.HERO, cx, cy, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                    g2.setComposite(original);
+                } else {
+                    g2.setColor(new Color(50, 120, 220, 140));
+                    g2.fillOval(cx, cy, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+                }
             }
         }
 
@@ -465,6 +491,16 @@ public class GameScreen extends JPanel
 
         menu.show(this, x, y);
     }
+    private BufferedImage getItemSprite(String type) {
+    return switch (type) {
+        case "key"    -> SpriteRegistry.KEY;
+        case "potion" -> SpriteRegistry.POTION;
+        case "scroll" -> SpriteRegistry.SCROLL;
+        case "sword"  -> SpriteRegistry.SWORD;
+        case "gem"    -> SpriteRegistry.GEM;
+        default       -> null;
+    };
+}
 
     @Override
     public void keyTyped(KeyEvent e) {
