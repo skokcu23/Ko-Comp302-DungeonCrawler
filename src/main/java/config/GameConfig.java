@@ -63,6 +63,7 @@ public final class GameConfig {
     public static final int SORCERER_PROJECTILE_INTERVAL_SECONDS = 5;
     public static final int SORCERER_TELEPORT_INTERVAL_SECONDS = 7;
     public static final double SORCERER_TELEPORT_CHANCE = 0.50;
+    public static final int SORCERER_ATTACK_RANGE = 8;
 
     // ========================
     // Container Random Fill
@@ -93,7 +94,7 @@ public final class GameConfig {
     // ========================
     // Interaction (NEW)
     // ========================
-    public static final int INTERACTION_TILE_RANGE = 1; // pixels, ~2 tiles
+    public static final int INTERACTION_TILE_RANGE = 2;
     // =======================
     // Game Loop (NEW)
     // ========================

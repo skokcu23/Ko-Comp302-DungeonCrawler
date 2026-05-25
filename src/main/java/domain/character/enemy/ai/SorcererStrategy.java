@@ -117,6 +117,8 @@ public class SorcererStrategy implements AIStrategy {
      * Differs from KnightMeleeStrategy.pickTarget by skipping the
      * KNIGHT_VISION_RANGE filter.
      */
+
+
     private Character pickNearestTarget(Enemy self, World world) {
         Character best = null;
         double bestDist = Double.MAX_VALUE;
@@ -124,7 +126,7 @@ public class SorcererStrategy implements AIStrategy {
             int dx = Math.abs(self.getTileX() - c.getTileX());
             int dy = Math.abs(self.getTileY() - c.getTileY());
             int distance = Math.max(dx, dy);
-            if (distance < bestDist) {
+            if (distance <= GameConfig.SORCERER_ATTACK_RANGE && distance < bestDist) {
                 best = c;
                 bestDist = distance;
             }

@@ -404,8 +404,13 @@ public class GameScreen extends JPanel
 
                 Item item = inv.getItem(idx);
                 if (item != null) {
-                    g2.setColor(new Color(80, 200, 100));
-                    g2.fillOval(sx + 8, sy + 8, slotSize - 18, slotSize - 18);
+                    BufferedImage itemSprite = getItemSprite(item.getType());
+                    if (itemSprite != null) {
+                        g2.drawImage(itemSprite, sx + 4, sy + 4, slotSize - 10, slotSize - 10, null);
+                    } else {
+                        g2.setColor(new Color(80, 200, 100));
+                        g2.fillOval(sx + 8, sy + 8, slotSize - 18, slotSize - 18);
+                    }
                 }
             }
         }

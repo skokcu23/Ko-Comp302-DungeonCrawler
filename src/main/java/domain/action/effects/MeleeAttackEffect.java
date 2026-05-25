@@ -66,7 +66,7 @@ public class MeleeAttackEffect implements Effect {
         Character target = (Character) ctx.getTarget();
         int dx = Math.abs(source.getTileX() - target.getTileX());
         int dy = Math.abs(source.getTileY() - target.getTileY());
-        if (Math.max(dx, dy) > 1)
+        if (Math.max(dx, dy) > 2)
             return false;
 
         return true;
