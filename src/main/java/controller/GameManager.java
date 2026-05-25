@@ -6,6 +6,7 @@ import java.util.Set;
 import javax.swing.Timer;
 
 import UI.GameListener;
+import UI.ScreenManager;
 import config.GameConfig;
 import domain.action.ClickResult;
 import domain.world.GameState;
@@ -20,11 +21,13 @@ public class GameManager {
     private double spawnTimer = 0;
     private PlayManager playManager;
     private boolean isSessionInitialized = false;
-    private StatusTickSystem statusTickSystem; // NEW
+    private StatusTickSystem statusTickSystem;
+    private ScreenManager screenManager;
 
-    public GameManager(PlayManager playManager, StatusTickSystem statusTickSystem) {
+    public GameManager(PlayManager playManager, StatusTickSystem statusTickSystem, ScreenManager screenManager) {
         this.playManager = playManager;
-        this.statusTickSystem = statusTickSystem; // NEW
+        this.statusTickSystem = statusTickSystem;
+        this.screenManager = screenManager;
         this.pressedKeys = new HashSet<>();
     }
 
@@ -77,8 +80,8 @@ public class GameManager {
         // When the game-over UI exists, this will trigger a screen change.
         if (playManager.getHero() != null
                 && playManager.getHero().getStats().getHp() <= 0) {
-            System.out.println("HERO DIED — game over (UI not yet wired)");
             gameLoop.stop();
+            screenManager.showScreen(ScreenManager.ScreenType.GAME_OVER);
             return;
         }
 

@@ -1,7 +1,10 @@
 package domain.character.enemy.ai;
-
+import java.util.Random;
 import domain.character.enemy.Enemy;
 import domain.world.World;
+
+import java.util.List;
+
 import domain.character.Character;
 
 /**
@@ -94,6 +97,23 @@ public class SorcererStrategy implements AIStrategy {
         // 2. teleportCooldown = 7.0 regardless of roll outcome.
         // 3. If random < 0.5, pick a random empty tile from the map
         // and self.placeAtTile(x, y).
+        List<int[]> emptyTiles = world.getMap().getEmptyTiles();
+        if (emptyTiles.isEmpty())
+            return;
+        if (Math.random() < 0.5) {
+            int[] tile = emptyTiles.get(getRandom(emptyTiles.size()));
+            self.placeAtTile(tile[0], tile[1]);
+        } else {
+            // No teleport this time, but cooldown still resets.
+        }
+
+    }
+    private int getRandom(int l){
+        Random rand = new Random();
+        return rand.nextInt(l);
+
+        
+
     }
 
     /**

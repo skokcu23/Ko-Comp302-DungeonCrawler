@@ -17,7 +17,8 @@ public class ScreenManager {
         GAME,
         LOAD_GAME,
         SETTINGS,
-        ACHIEVEMENTS
+        ACHIEVEMENTS,
+        GAME_OVER
     }
 
     public ScreenManager() {

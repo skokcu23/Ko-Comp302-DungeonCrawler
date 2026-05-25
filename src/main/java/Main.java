@@ -18,7 +18,7 @@ public class Main {
         PersistenceManager persistenceManager = new PersistenceManager(gameObjectFactory);
         PlayManager playManager = new PlayManager(characterFactory, persistenceManager, movementManager);
         StatusTickSystem statusTickSystem = new StatusTickSystem(); // NEW
-        GameManager gameManager = new GameManager(playManager, statusTickSystem); // CHANGED
+        GameManager gameManager = new GameManager(playManager, statusTickSystem, screenManager);
 
         SwingUtilities.invokeLater(() -> {
             GameScreen gameScreen = new GameScreen(screenManager, gameManager);
@@ -27,9 +27,12 @@ public class Main {
 
             gameManager.setGameListener(gameScreen);
 
+            GameOverScreen gameOverScreen = new GameOverScreen(screenManager);
+
             screenManager.addScreen(ScreenManager.ScreenType.MAIN_MENU, mainMenuScreen);
             screenManager.addScreen(ScreenManager.ScreenType.GAME, gameScreen);
             screenManager.addScreen(ScreenManager.ScreenType.LOAD_GAME, loadGameScreen);
+            screenManager.addScreen(ScreenManager.ScreenType.GAME_OVER, gameOverScreen);
             // sm.addScreen(ScreenManager.ScreenType.SETTINGS, new SettingsScreen());
             // sm.addScreen(ScreenManager.ScreenType.ACHIEVEMENTS, new
             // AchievementsScreen());
