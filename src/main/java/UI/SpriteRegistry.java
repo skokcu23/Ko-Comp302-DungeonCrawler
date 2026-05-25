@@ -31,9 +31,9 @@ public class SpriteRegistry {
         BufferedImage containers = load("Graphics Asset Pack/containers x2.png");
 
         if (characters != null) {
-            KNIGHT   = crop(characters, 0, 3, 32, 32);
-            SORCERER = crop(characters, 0, 7, 32, 32);
-            HERO     = crop(characters, 0, 5, 32, 32);
+            KNIGHT   = cropPixel(characters, 0, 88, 32, 40);
+            SORCERER = cropPixel(characters, 0, 216, 32, 40);
+            HERO     = cropPixel(characters, 0, 152, 32, 40);
         }
 
         if (items != null) {
@@ -70,5 +70,10 @@ public class SpriteRegistry {
     // Cuts a single sprite out of a sheet by grid position (col, row)
     private static BufferedImage crop(BufferedImage sheet, int col, int row, int w, int h) {
         return sheet.getSubimage(col * w, row * h, w, h);
+    }
+
+    // Cuts a sprite using raw pixel coordinates
+    private static BufferedImage cropPixel(BufferedImage sheet, int x, int y, int w, int h) {
+        return sheet.getSubimage(x, y, w, h);
     }
 }
