@@ -20,7 +20,7 @@ public final class GameConfig {
     // ========================
     // Hero Stats
     // ========================
-    public static final int HERO_STARTING_HP = 17;
+    public static final int HERO_STARTING_HP = 50;
     public static final int HERO_STARTING_MANA = 80;
     public static final int HERO_STARTING_DEF = 2;
     public static final int HERO_STARTING_ENERGY = 100;
