@@ -558,6 +558,8 @@ public class GameScreen extends JPanel
         } else {
             showActionMenu(x, y, result.getTarget(), result.getActions());
         }
+
+        requestFocusInWindow();
     }
 
     /**
@@ -594,6 +596,8 @@ public class GameScreen extends JPanel
             }
             repaint();
         }
+
+        requestFocusInWindow();
     }
 
     private void showActionMenu(int x, int y, Targetable target, List<Action> actions) {
