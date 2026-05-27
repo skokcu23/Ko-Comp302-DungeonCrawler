@@ -5,6 +5,8 @@ import java.util.List;
 
 import config.GameConfig;
 import domain.action.Actions;
+import domain.action.CompositeAction;
+import domain.action.effects.OpenContainerEffect;
 import domain.character.Stats;
 import domain.gameobjects.Armor;
 import domain.gameobjects.Chest;
@@ -45,9 +47,16 @@ public class GameObjectFactory {
                 object = new Obstacle(type);
                 break;
 
-            case "chest":
-                object = new Chest(type);
+            case "chest": {
+                Chest chest = new Chest(type);
+                // unlocked by default; for locked chests set lockId separately
+                chest.addAction(new CompositeAction(
+                    "open",
+                    List.of(new OpenContainerEffect())
+                ));
+                object = chest;
                 break;
+            }
 
             case "crate":
                 object = new Storage(type);
