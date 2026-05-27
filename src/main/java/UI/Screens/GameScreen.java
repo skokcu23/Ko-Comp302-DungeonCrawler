@@ -259,13 +259,22 @@ public class GameScreen extends JPanel
 
         int drawX = (int) hero.getX() - GameConfig.TILE_SIZE / 2;
         int drawY = (int) hero.getY() - GameConfig.TILE_SIZE / 2;
+        int  w    = GameConfig.TILE_SIZE;
+        int  h    = GameConfig.TILE_SIZE;
+
+        // Flip sprite horizontally when moving left
+        boolean facingLeft = hero.getVx() < 0;
 
         if (SpriteRegistry.HERO != null) {
-            g2.drawImage(SpriteRegistry.HERO[anim.getAnimationFrame()],
-                    drawX, drawY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+            BufferedImage frame = SpriteRegistry.HERO[anim.getAnimationFrame()];
+            if (facingLeft) {
+                g2.drawImage(frame, drawX + w, drawY, -w, h, null);
+            } else {
+                g2.drawImage(frame, drawX, drawY, w, h, null);
+            }
         } else {
             g2.setColor(new Color(50, 120, 220));
-            g2.fillOval(drawX, drawY, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
+            g2.fillOval(drawX, drawY, w, h);
         }
 
         // Sword slash drawn over the hero sprite
