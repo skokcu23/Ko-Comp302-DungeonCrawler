@@ -31,7 +31,7 @@ public final class GameConfig {
     // ========================
     // Inventory
     // ========================
-    public static final int INVENTORY_MAX_SIZE = 8; // 2 rows x 4 columns
+    public static final int INVENTORY_MAX_SIZE = 16; // 4 rows x 4 columns
 
     // ========================
     // Persistence / Save Files

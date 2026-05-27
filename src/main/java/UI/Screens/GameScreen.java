@@ -26,6 +26,7 @@ import UI.SpriteRegistry;
 import domain.world.Targetable;
 import domain.world.World;
 import config.GameConfig;
+import config.InventoryLayout;
 import controller.GameManager;
 import domain.character.Character;
 import javax.swing.*;
@@ -484,55 +485,50 @@ public class GameScreen extends JPanel
     }
 
     private void drawInventory(Graphics2D g2, Hero hero, int hudX) {
-        // ── Inventory is broken will fix later
-        // ───────────────────────────────────────────────────────────────
-        // ── Backpack drawn as background, items drawn on top ──────────────────
         g2.setColor(Color.WHITE);
         g2.setFont(new Font("Monospaced", Font.BOLD, 13));
         g2.drawString("INVENTORY", hudX + 10, 163);
 
-        // Bag image covers the full 4×4 grid area
-        int bagX = hudX + 5;
-        int bagY = 168;
-        int bagW = 180;
-        int bagH = 180;
+        // Bag sprite as background — all positions come from InventoryLayout.
+        int bagX = InventoryLayout.bagX(hudX);
+        int bagY = InventoryLayout.bagY();
+        int bagW = InventoryLayout.BAG_WIDTH;
+        int bagH = InventoryLayout.BAG_HEIGHT;
 
         if (SpriteRegistry.BAG != null) {
             g2.drawImage(SpriteRegistry.BAG, bagX, bagY, bagW, bagH, null);
         } else {
-            // fallback dark box
             g2.setColor(new Color(50, 40, 30));
             g2.fillRoundRect(bagX, bagY, bagW, bagH, 8, 8);
         }
 
-        int gridOffX = (int) (bagW * 0.17);
-        int gridOffY = (int) (bagH * 0.17);
-        int gridW = (int) (bagW * 0.7);
-        int gridH = (int) (bagH * 0.8);
-        int cellW = gridW / 4;
-        int cellH = gridH / 4;
+        int cellW = InventoryLayout.cellWidth();
+        int cellH = InventoryLayout.cellHeight();
 
         Inventory inv = hero.getInventory();
-        for (int row = 0; row < 4; row++) {
-            for (int col = 0; col < 4; col++) {
-                int idx = row * 4 + col;
-                int sx = bagX + gridOffX + col * cellW;
-                int sy = bagY + gridOffY + row * cellH;
+        for (int row = 0; row < InventoryLayout.ROWS; row++) {
+            for (int col = 0; col < InventoryLayout.COLS; col++) {
+                int idx = row * InventoryLayout.COLS + col;
+                int sx = InventoryLayout.slotPixelX(col, hudX);
+                int sy = InventoryLayout.slotPixelY(row);
 
-                // Draw item sprite inside the bag cell (no slot border — bag image provides it)
                 Item item = inv.getItem(idx);
                 if (item != null) {
                     int pad = 3;
                     BufferedImage sprite = getItemSprite(item.getType());
                     if (sprite != null) {
-                        g2.drawImage(sprite, sx + pad, sy + pad, cellW - pad * 2, cellH - pad * 2, null);
+                        g2.drawImage(sprite,
+                                sx + pad, sy + pad,
+                                cellW - pad * 2, cellH - pad * 2,
+                                null);
                     } else {
                         g2.setColor(itemColor(item.getType()));
-                        g2.fillOval(sx + pad + 2, sy + pad + 2, cellW - pad * 2 - 4, cellH - pad * 2 - 4);
+                        g2.fillOval(sx + pad + 2, sy + pad + 2,
+                                cellW - pad * 2 - 4, cellH - pad * 2 - 4);
                         g2.setColor(Color.WHITE);
                         g2.setFont(new Font("Monospaced", Font.BOLD, 9));
-                        g2.drawString(item.getType().substring(0, 1).toUpperCase(), sx + cellW / 2 - 3,
-                                sy + cellH / 2 + 4);
+                        g2.drawString(item.getType().substring(0, 1).toUpperCase(),
+                                sx + cellW / 2 - 3, sy + cellH / 2 + 4);
                     }
                 }
             }
@@ -815,13 +811,11 @@ public class GameScreen extends JPanel
         if (mx < GameConfig.MAP_PIXEL_WIDTH) {
             result = gameManager.mouseClicked(mx, my);
         } else {
-            int hudX = mx - GameConfig.MAP_PIXEL_WIDTH;
-            int slotSz = 40;
-            int col = (hudX - 10) / slotSz;
-            int row = (my - 175) / slotSz;
-            if (col < 0 || col >= 4 || row < 0 || row >= 2)
+            int slot = InventoryLayout.slotAt(mx, my, GameConfig.MAP_PIXEL_WIDTH);
+            if (slot < 0) {
                 return;
-            result = gameManager.inventoryItemClicked(row * 4 + col);
+            }
+            result = gameManager.inventoryItemClicked(slot);
         }
 
         if (!result.isValid())
