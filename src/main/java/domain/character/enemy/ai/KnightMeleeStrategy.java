@@ -48,7 +48,10 @@ public class KnightMeleeStrategy implements AIStrategy {
             if (Math.max(dx, dy) <= 1) {
                 self.setVx(0);
                 self.setVy(0);
-                attackTarget(self, target, world);
+                if (!(target instanceof ShadowClone)) {
+                    attackTarget(self, target, world);
+                }
+
                 return;
             }
 
@@ -70,7 +73,7 @@ public class KnightMeleeStrategy implements AIStrategy {
             int dy = Math.abs(self.getTileY() - c.getTileY());
             int distance = Math.max(dx, dy);
 
-            if (distance <= GameConfig.KNIGHT_VISION_RANGE && distance < bestDist && !(c instanceof ShadowClone)) {
+            if (distance <= GameConfig.KNIGHT_VISION_RANGE && distance < bestDist) {
                 best = c;
                 bestDist = distance;
             }
