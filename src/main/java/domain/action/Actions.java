@@ -32,6 +32,17 @@ public final class Actions {
                         List.of(new ConsumeStatBonusEffect(),
                                         new RemoveFromInventoryEffect()));
 
+        /**
+         * WEAR — equips armor or a ring. Uses the same ConsumeStatBonusEffect
+         * pipeline as EAT: reads restoreStats from the Consumable and applies
+         * them permanently to the hero, then removes the item from inventory.
+         * Armor: +DEF. Ring: +STR or +MANA depending on factory config.
+         */
+        public static final Action WEAR = new CompositeAction(
+                        "wear",
+                        List.of(new ConsumeStatBonusEffect(),
+                                        new RemoveFromInventoryEffect()));
+
         public static final Action EQUIP = new CompositeAction(
                         "equip",
                         List.of(new EquipWeaponEffect()));
