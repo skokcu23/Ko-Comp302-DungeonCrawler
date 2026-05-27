@@ -375,40 +375,71 @@ public class GameScreen extends JPanel
     }
 
     private void drawInventory(Graphics2D g2, Hero hero, int hudX) {
-        // ── Backpack (8 item slots, 2 rows × 4 cols) ─────────────────────────
+        // ── Backpack drawn as background, items drawn on top ──────────────────
         g2.setColor(Color.WHITE);
-        g2.setFont(new Font("Monospaced", Font.BOLD, 14));
-        g2.drawString("INVENTORY", hudX + 10, 165);
-        if(SpriteRegistry.bag != null) {
-            g2.drawImage(SpriteRegistry.bag, hudX + 10, 175, 160, 80, null);
-        }
-        Inventory inv      = hero.getInventory();
-        int       slotSize = 40;
-        int       startX   = hudX + 10;
-        int       startY   = 175;
+        g2.setFont(new Font("Monospaced", Font.BOLD, 13));
+        g2.drawString("INVENTORY", hudX + 10, 163);
 
+        // Bag image covers the full 4×4 grid area
+        int bagX = hudX + 5;
+        int bagY = 168;
+        int bagW = 180;   // fits inside HUD_WIDTH=200 with margins
+        int bagH = 198;   // roughly square to match 590×648 aspect
+
+        if (SpriteRegistry.BAG != null) {
+            g2.drawImage(SpriteRegistry.BAG, bagX, bagY, bagW, bagH, null);
+        } else {
+            // fallback dark box
+            g2.setColor(new Color(50, 40, 30));
+            g2.fillRoundRect(bagX, bagY, bagW, bagH, 8, 8);
+        }
+
+        // The 4×4 grid inside the bag image starts at ~9% from each edge
+        // (measured from the 590×648 source: grid starts ~55px in, ends ~535px)
+        // Scaled: offset = bagW * 0.09, cellSize = bagW * 0.82 / 4
+        int gridOffX = (int)(bagW * 0.095);
+        int gridOffY = (int)(bagH * 0.085);
+        int gridW    = (int)(bagW * 0.81);
+        int gridH    = (int)(bagH * 0.815);
+        int cellW    = gridW / 4;
+        int cellH    = gridH / 4;
+
+        Inventory inv = hero.getInventory();
         for (int row = 0; row < 4; row++) {
             for (int col = 0; col < 4; col++) {
                 int idx = row * 4 + col;
-                int sx  = startX + col * slotSize;
-                int sy  = startY + row * slotSize;
+                int sx  = bagX + gridOffX + col * cellW;
+                int sy  = bagY + gridOffY + row * cellH;
 
-                drawSlot(g2, sx, sy, slotSize, inv.getItem(idx),
-                        /* highlight */ false);
+                // Draw item sprite inside the bag cell (no slot border — bag image provides it)
+                Item item = inv.getItem(idx);
+                if (item != null) {
+                    int pad = 3;
+                    BufferedImage sprite = getItemSprite(item.getType());
+                    if (sprite != null) {
+                        g2.drawImage(sprite, sx + pad, sy + pad, cellW - pad*2, cellH - pad*2, null);
+                    } else {
+                        g2.setColor(itemColor(item.getType()));
+                        g2.fillOval(sx + pad + 2, sy + pad + 2, cellW - pad*2 - 4, cellH - pad*2 - 4);
+                        g2.setColor(Color.WHITE);
+                        g2.setFont(new Font("Monospaced", Font.BOLD, 9));
+                        g2.drawString(item.getType().substring(0, 1).toUpperCase(), sx + cellW/2 - 3, sy + cellH/2 + 4);
+                    }
+                }
             }
         }
 
         // ── Equipment slots (weapon / armor / ring) ───────────────────────────
-        int equipY = startY + 4 * slotSize + 16;
-
-        g2.setColor(Color.WHITE);
-        g2.setFont(new Font("Monospaced", Font.BOLD, 14));
-        g2.drawString("EQUIPPED", hudX + 10, equipY - 4);
-
-        int bigSlot = 48;   // slightly larger slots for equipment
+        int equipY  = bagY + bagH + 20;
+        int startX  = hudX + 5;
+        int bigSlot = 48;
         int eq1X    = startX;
         int eq2X    = startX + bigSlot + 6;
         int eq3X    = startX + (bigSlot + 6) * 2;
+
+        g2.setColor(Color.WHITE);
+        g2.setFont(new Font("Monospaced", Font.BOLD, 13));
+        g2.drawString("EQUIPPED", hudX + 10, equipY - 4);
 
         // Weapon slot
         drawEquipSlot(g2, eq1X, equipY, bigSlot,
