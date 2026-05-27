@@ -20,7 +20,7 @@ public final class GameConfig {
     // ========================
     // Hero Stats
     // ========================
-    public static final int HERO_STARTING_HP = 17;
+    public static final int HERO_STARTING_HP = 50;
     public static final int HERO_STARTING_MANA = 80;
     public static final int HERO_STARTING_DEF = 2;
     public static final int HERO_STARTING_ENERGY = 100;
@@ -43,8 +43,8 @@ public final class GameConfig {
     // ========================
     public static final int ENEMY_SPAWN_INTERVAL_SECONDS = 9;
     public static final int MAX_ENEMIES_ON_FLOOR = 5;
-    public static final double KNIGHT_SPAWN_CHANCE = 0.60;
-    public static final double SORCERER_SPAWN_CHANCE = 0.30;
+    public static final double KNIGHT_SPAWN_CHANCE = 1.00;
+    public static final double SORCERER_SPAWN_CHANCE = 0.00;
     public static final double NO_SPAWN_CHANCE = 0.10;
 
     // ========================

@@ -2,6 +2,7 @@ package domain.action.effects;
 
 import domain.action.ActionContext;
 import domain.character.Hero;
+import domain.character.StatType;
 import domain.gameobjects.Item;
 import domain.gameobjects.Weapon;
 
@@ -60,5 +61,6 @@ public class EquipWeaponEffect implements Effect {
     public void apply(ActionContext ctx) {
         Weapon weapon = (Weapon) ctx.getTarget();
         ctx.getWorld().getHero().setEquippedWeapon(weapon);
+        ctx.getSource().getStats().modifyBy(StatType.STR, weapon.getAtk());
     }
 }
