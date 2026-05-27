@@ -4,6 +4,7 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.Buffer;
 
 /**
  * Central registry for all game sprites.
@@ -61,14 +62,14 @@ public class SpriteRegistry {
     public static BufferedImage POTION;
 
     // ─────────────────────────────────────────────────────────────────────────
-
+    public static BufferedImage bag;
     public static void init() {
         BufferedImage characters = load("Graphics Asset Pack/characters x2.png");
         BufferedImage items      = load("Graphics Asset Pack/items x2.png");
         BufferedImage weapons    = load("Graphics Asset Pack/weapons x2.png");
         BufferedImage containers = load("Graphics Asset Pack/containers x2.png");
         BufferedImage walls      = load("Graphics Asset Pack/walls and statics x2.png");
-
+        BufferedImage bag     = load("Graphics Asset Pack/bags -empty.png");
         // Characters — each row has 4 walk frames at 32×32; heads extend 8px into row above
         if (characters != null) {
             HERO     = new BufferedImage[4];
@@ -79,6 +80,9 @@ public class SpriteRegistry {
                 HERO[i]     = cropPixel(characters, i * 32, 152, 32, 40);
                 SORCERER[i] = cropPixel(characters, i * 32, 216, 32, 40);
             }
+        }
+        if (bag != null) {
+            SpriteRegistry.bag = cropPixel(bag, 0, 0, 32, 32);
         }
 
         // Items sheet — 32×32 grid

@@ -108,6 +108,8 @@ public final class GameConfig {
     public static final int SWORD_ATK = 5;
     public static final int BOW_ATK = 3;
     public static final int FOOD_ENERGY_AMOUNT = 5;
+    public static final int ARMOR_DEF_BONUS = 2;  // DEF added when armor is equipped
+    public static final int RING_STR_BONUS = 2;   // STR added when ring is equipped
 
     // =======================
     // Shadow scroll
@@ -117,7 +119,6 @@ public final class GameConfig {
 
     public static final double SWORD_COOLDOWN_SECONDS = 0.6;
     public static final double BOW_COOLDOWN_SECONDS = 1.0;
-
     // === Combat ===
     public static final int UNARMED_ATK = 1;
     public static final int ATTACK_ENERGY_COST = 5;
@@ -125,5 +126,6 @@ public final class GameConfig {
     public static final double KNIGHT_ATTACK_COOLDOWN_SECONDS = 3;
     public static final int KNIGHT_BASE_ATK = 3;
     public static final double UNARMED_COOLDOWN_SECONDS = 1.0;
+
 
 }

@@ -8,11 +8,14 @@ import domain.character.Hero;
 import domain.character.ShadowClone;
 import domain.character.Stats;
 import domain.character.enemy.Enemy;
+import domain.gameobjects.Armor;
 import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.Inventory;
 import domain.gameobjects.Item;
 import domain.gameobjects.Obstacle;
+import domain.gameobjects.Ring;
+import domain.gameobjects.Weapon;
 import UI.AnimationManager;
 import UI.GameListener;
 import domain.world.GameState;
@@ -372,44 +375,136 @@ public class GameScreen extends JPanel
     }
 
     private void drawInventory(Graphics2D g2, Hero hero, int hudX) {
+        // ── Backpack (8 item slots, 2 rows × 4 cols) ─────────────────────────
         g2.setColor(Color.WHITE);
         g2.setFont(new Font("Monospaced", Font.BOLD, 14));
         g2.drawString("INVENTORY", hudX + 10, 165);
-
+        if(SpriteRegistry.bag != null) {
+            g2.drawImage(SpriteRegistry.bag, hudX + 10, 175, 160, 80, null);
+        }
         Inventory inv      = hero.getInventory();
         int       slotSize = 40;
         int       startX   = hudX + 10;
         int       startY   = 175;
 
-        for (int row = 0; row < 2; row++) {
+        for (int row = 0; row < 4; row++) {
             for (int col = 0; col < 4; col++) {
                 int idx = row * 4 + col;
                 int sx  = startX + col * slotSize;
                 int sy  = startY + row * slotSize;
 
-                // Slot background
-                g2.setColor(new Color(60, 60, 75));
-                g2.fillRect(sx, sy, slotSize - 2, slotSize - 2);
-                g2.setColor(Color.GRAY);
-                g2.drawRect(sx, sy, slotSize - 2, slotSize - 2);
-
-                Item item = inv.getItem(idx);
-                if (item == null) continue;
-
-                BufferedImage sprite = getItemSprite(item.getType());
-                if (sprite != null) {
-                    g2.drawImage(sprite, sx + 4, sy + 4, slotSize - 10, slotSize - 10, null);
-                } else {
-                    // Fallback: colored circle + type initial
-                    g2.setColor(itemColor(item.getType()));
-                    g2.fillOval(sx + 6, sy + 6, slotSize - 14, slotSize - 14);
-                    g2.setColor(Color.WHITE);
-                    g2.setFont(new Font("Monospaced", Font.BOLD, 11));
-                    String initial = item.getType().substring(0, 1).toUpperCase();
-                    g2.drawString(initial, sx + 14, sy + 26);
-                    g2.setFont(new Font("Monospaced", Font.PLAIN, 12));
-                }
+                drawSlot(g2, sx, sy, slotSize, inv.getItem(idx),
+                        /* highlight */ false);
             }
+        }
+
+        // ── Equipment slots (weapon / armor / ring) ───────────────────────────
+        int equipY = startY + 4 * slotSize + 16;
+
+        g2.setColor(Color.WHITE);
+        g2.setFont(new Font("Monospaced", Font.BOLD, 14));
+        g2.drawString("EQUIPPED", hudX + 10, equipY - 4);
+
+        int bigSlot = 48;   // slightly larger slots for equipment
+        int eq1X    = startX;
+        int eq2X    = startX + bigSlot + 6;
+        int eq3X    = startX + (bigSlot + 6) * 2;
+
+        // Weapon slot
+        drawEquipSlot(g2, eq1X, equipY, bigSlot,
+                hero.getEquippedWeapon(),
+                "WPN", new Color(180, 130, 60));
+
+        // Armor slot
+        drawEquipSlot(g2, eq2X, equipY, bigSlot,
+                hero.getEquippedArmor(),
+                "ARM", new Color(80, 120, 180));
+
+        // Ring slot
+        drawEquipSlot(g2, eq3X, equipY, bigSlot,
+                hero.getEquippedRing(),
+                "RNG", new Color(180, 80, 180));
+
+        // Labels under slots
+        g2.setFont(new Font("Monospaced", Font.PLAIN, 9));
+        g2.setColor(new Color(160, 160, 160));
+        g2.drawString("Weapon", eq1X + 2,  equipY + bigSlot + 11);
+        g2.drawString("Armor",  eq2X + 5,  equipY + bigSlot + 11);
+        g2.drawString("Ring",   eq3X + 8,  equipY + bigSlot + 11);
+
+        // Active bonuses summary
+        int bonusY = equipY + bigSlot + 28;
+        g2.setFont(new Font("Monospaced", Font.PLAIN, 11));
+        g2.setColor(new Color(200, 200, 160));
+
+        Weapon w = hero.getEquippedWeapon();
+        Armor  a = hero.getEquippedArmor();
+        Ring   r = hero.getEquippedRing();
+        if (w != null) g2.drawString("+" + w.getAtk() + " ATK  (" + w.getType() + ")", hudX + 10, bonusY);
+        if (a != null) g2.drawString("+" + a.getDefBonus() + " DEF  (" + a.getType() + ")", hudX + 10, bonusY + 16);
+        if (r != null) g2.drawString("+" + r.getStrBonus() + " STR  (" + r.getType() + ")", hudX + 10, bonusY + 32);
+    }
+
+    /** Draws one backpack slot (with item sprite or empty). */
+    private void drawSlot(Graphics2D g2, int sx, int sy, int size, Item item, boolean highlight) {
+        g2.setColor(highlight ? new Color(90, 90, 110) : new Color(60, 60, 75));
+        g2.fillRect(sx, sy, size - 2, size - 2);
+        g2.setColor(highlight ? new Color(180, 160, 80) : Color.GRAY);
+        g2.drawRect(sx, sy, size - 2, size - 2);
+
+        if (item == null) return;
+
+        BufferedImage sprite = getItemSprite(item.getType());
+        if (sprite != null) {
+            g2.drawImage(sprite, sx + 4, sy + 4, size - 10, size - 10, null);
+        } else {
+            g2.setColor(itemColor(item.getType()));
+            g2.fillOval(sx + 6, sy + 6, size - 14, size - 14);
+            g2.setColor(Color.WHITE);
+            g2.setFont(new Font("Monospaced", Font.BOLD, 11));
+            g2.drawString(item.getType().substring(0, 1).toUpperCase(), sx + 14, sy + 26);
+        }
+    }
+
+    /**
+     * Draws one named equipment slot. Shows the equipped item's sprite if
+     * something is equipped, otherwise an empty dark slot with a label.
+     *
+     * @param item       the currently equipped item (Weapon, Armor, or Ring) — may be null
+     * @param emptyLabel short label shown when nothing is equipped ("WPN" / "ARM" / "RNG")
+     * @param accentColor border colour that identifies the slot type
+     */
+    private void drawEquipSlot(Graphics2D g2, int sx, int sy, int size,
+                               Item item, String emptyLabel, Color accentColor) {
+        // Background
+        g2.setColor(item != null ? new Color(50, 55, 70) : new Color(40, 40, 50));
+        g2.fillRect(sx, sy, size, size);
+
+        // Coloured border — thicker when something is equipped
+        g2.setColor(accentColor);
+        g2.setStroke(new BasicStroke(item != null ? 2f : 1f));
+        g2.drawRect(sx, sy, size, size);
+        g2.setStroke(new BasicStroke(1f));
+
+        if (item != null) {
+            BufferedImage sprite = getItemSprite(item.getType());
+            if (sprite != null) {
+                g2.drawImage(sprite, sx + 4, sy + 4, size - 8, size - 8, null);
+            } else {
+                g2.setColor(accentColor);
+                g2.fillOval(sx + 8, sy + 8, size - 16, size - 16);
+                g2.setColor(Color.WHITE);
+                g2.setFont(new Font("Monospaced", Font.BOLD, 10));
+                g2.drawString(item.getType().substring(0, 1).toUpperCase(), sx + size/2 - 4, sy + size/2 + 4);
+            }
+        } else {
+            // Empty slot — show dim placeholder label
+            g2.setColor(new Color(90, 90, 90));
+            g2.setFont(new Font("Monospaced", Font.BOLD, 10));
+            FontMetrics fm = g2.getFontMetrics();
+            g2.drawString(emptyLabel,
+                    sx + (size - fm.stringWidth(emptyLabel)) / 2,
+                    sy + size / 2 + 4);
         }
     }
 

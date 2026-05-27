@@ -4,15 +4,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 import config.GameConfig;
+import domain.gameobjects.Armor;
 import domain.gameobjects.Inventory;
 import domain.gameobjects.Item;
+import domain.gameobjects.Ring;
 import domain.gameobjects.Weapon;
 import domain.motion.MotionObserver;
 
 public class Hero extends Character {
 
     private Inventory inventory;
-    private Weapon equippedWeapon; // was: Item equippedWeapon
+    private Weapon equippedWeapon;
+    private Armor  equippedArmor;
+    private Ring   equippedRing;
     private final List<MotionObserver> motionObservers = new ArrayList<>();
     private double energyAccumulator = 0.0;
     private double energy_drain_per_sec;
@@ -106,12 +110,28 @@ public class Hero extends Character {
         this.inventory = inventory;
     }
 
-    public Weapon getEquippedWeapon() { // was: Item
+    public Weapon getEquippedWeapon() {
         return equippedWeapon;
     }
 
-    public void setEquippedWeapon(Weapon weapon) { // was: Item weapon
+    public void setEquippedWeapon(Weapon weapon) {
         this.equippedWeapon = weapon;
+    }
+
+    public Armor getEquippedArmor() {
+        return equippedArmor;
+    }
+
+    public void setEquippedArmor(Armor armor) {
+        this.equippedArmor = armor;
+    }
+
+    public Ring getEquippedRing() {
+        return equippedRing;
+    }
+
+    public void setEquippedRing(Ring ring) {
+        this.equippedRing = ring;
     }
 
 }

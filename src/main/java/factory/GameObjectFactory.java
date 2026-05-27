@@ -6,6 +6,7 @@ import java.util.List;
 import config.GameConfig;
 import domain.action.Actions;
 import domain.character.Stats;
+import domain.gameobjects.Armor;
 import domain.gameobjects.Chest;
 import domain.gameobjects.Consumable;
 import domain.gameobjects.GameObject;
@@ -13,6 +14,7 @@ import domain.gameobjects.GenericItem;
 import domain.gameobjects.Key;
 import domain.gameobjects.MeleeWeapon;
 import domain.gameobjects.Obstacle;
+import domain.gameobjects.Ring;
 import domain.gameobjects.Scroll;
 import domain.gameobjects.Storage;
 import domain.world.Map;
@@ -108,18 +110,23 @@ public class GameObjectFactory {
                 break;
             }
 
-            case "armor":
-                // Until WEAR is implemented, armor is a generic pickup.
-                // When implemented, this becomes Equipment with a DEF bonus.
-                object = new GenericItem(type);
-                object.addAction(Actions.TAKE);
+            case "armor": {
+                // Armor stays in inventory when equipped; swapping removes old DEF bonus.
+                Armor armor = new Armor(type, GameConfig.ARMOR_DEF_BONUS);
+                armor.addAction(Actions.TAKE);
+                armor.addAction(Actions.EQUIP_ARMOR);
+                object = armor;
                 break;
+            }
 
-            case "ring":
-                // Same as armor: GenericItem until WEAR exists.
-                object = new GenericItem(type);
-                object.addAction(Actions.TAKE);
+            case "ring": {
+                // Ring stays in inventory when equipped; swapping removes old STR bonus.
+                Ring ring = new Ring(type, GameConfig.RING_STR_BONUS);
+                ring.addAction(Actions.TAKE);
+                ring.addAction(Actions.EQUIP_RING);
+                object = ring;
                 break;
+            }
 
             case "scroll": {
                 Scroll scroll = new Scroll(type);

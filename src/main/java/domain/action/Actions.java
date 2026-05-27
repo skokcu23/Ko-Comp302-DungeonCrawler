@@ -5,6 +5,8 @@ import java.util.List;
 import config.GameConfig;
 import domain.action.effects.AddToInventoryEffect;
 import domain.action.effects.ConsumeStatBonusEffect;
+import domain.action.effects.EquipArmorEffect;
+import domain.action.effects.EquipRingEffect;
 import domain.action.effects.EquipWeaponEffect;
 import domain.action.effects.MeleeAttackEffect;
 import domain.action.effects.RemoveFromInventoryEffect;
@@ -46,6 +48,22 @@ public final class Actions {
         public static final Action EQUIP = new CompositeAction(
                         "equip",
                         List.of(new EquipWeaponEffect()));
+
+        /**
+         * EQUIP_ARMOR — equips an Armor piece into the armor slot.
+         * Stays in inventory; replaces old armor and reverses its DEF bonus.
+         */
+        public static final Action EQUIP_ARMOR = new CompositeAction(
+                        "equip",
+                        List.of(new EquipArmorEffect()));
+
+        /**
+         * EQUIP_RING — equips a Ring into the ring slot.
+         * Stays in inventory; replaces old ring and reverses its STR bonus.
+         */
+        public static final Action EQUIP_RING = new CompositeAction(
+                        "equip",
+                        List.of(new EquipRingEffect()));
         /**
          * READ action for shadow clone scrolls specifically. Other scroll
          * types (fireball, freeze, etc.) would have their own READ_*
