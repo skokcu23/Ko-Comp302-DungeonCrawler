@@ -49,7 +49,7 @@ public class GameScreen extends JPanel
 
     public GameScreen(ScreenManager screenManager, GameManager gameManager) {
         this.screenManager = screenManager;
-        this.gameManager   = gameManager;
+        this.gameManager = gameManager;
 
         SpriteRegistry.init();
 
@@ -103,8 +103,13 @@ public class GameScreen extends JPanel
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.setPreferredSize(new Dimension(HUD_WIDTH - 20, 36));
         btn.addMouseListener(new MouseAdapter() {
-            public void mouseEntered(MouseEvent e) { btn.setBackground(new Color(80, 80, 100)); }
-            public void mouseExited(MouseEvent e)  { btn.setBackground(new Color(60, 60, 75)); }
+            public void mouseEntered(MouseEvent e) {
+                btn.setBackground(new Color(80, 80, 100));
+            }
+
+            public void mouseExited(MouseEvent e) {
+                btn.setBackground(new Color(60, 60, 75));
+            }
         });
         return btn;
     }
@@ -154,7 +159,9 @@ public class GameScreen extends JPanel
         SwingUtilities.invokeLater(this::requestFocusInWindow);
     }
 
-    @Override public void onExit() { }
+    @Override
+    public void onExit() {
+    }
 
     @Override
     public void onRepaint(GameState state) {
@@ -167,12 +174,14 @@ public class GameScreen extends JPanel
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        if (currentState == null) return;
+        if (currentState == null)
+            return;
 
-        Graphics2D g2   = (Graphics2D) g;
-        Map        map  = currentState.getMap();
-        Hero       hero = currentState.getHero();
-        if (map == null) return;
+        Graphics2D g2 = (Graphics2D) g;
+        Map map = currentState.getMap();
+        Hero hero = currentState.getHero();
+        if (map == null)
+            return;
 
         // Advance walk-cycle frame counter
         anim.tick();
@@ -181,7 +190,7 @@ public class GameScreen extends JPanel
         drawHero(g2, hero);
         drawEnemies(g2);
         drawClones(g2);
-        anim.drawDamageNumbers(g2);   // always on top
+        anim.drawDamageNumbers(g2); // always on top
         drawHUD(g2, hero);
     }
 
@@ -199,7 +208,8 @@ public class GameScreen extends JPanel
                 drawFloor(g2, px, py);
 
                 GameObject obj = grid[tx][ty];
-                if (obj != null) drawObject(g2, obj, px, py);
+                if (obj != null)
+                    drawObject(g2, obj, px, py);
             }
         }
     }
@@ -231,7 +241,8 @@ public class GameScreen extends JPanel
             BufferedImage chestSprite = chest.getItems().isEmpty()
                     ? SpriteRegistry.CHEST_OPEN
                     : SpriteRegistry.CHEST_CLOSED;
-            if (chestSprite == null) chestSprite = SpriteRegistry.CHEST;
+            if (chestSprite == null)
+                chestSprite = SpriteRegistry.CHEST;
             if (chestSprite != null) {
                 g2.drawImage(chestSprite, px, py, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
             } else {
@@ -252,7 +263,8 @@ public class GameScreen extends JPanel
     // ── Hero ──────────────────────────────────────────────────────────────────
 
     private void drawHero(Graphics2D g2, Hero hero) {
-        if (hero == null) return;
+        if (hero == null)
+            return;
 
         int drawX = (int) hero.getX() - GameConfig.TILE_SIZE / 2;
         int drawY = (int) hero.getY() - GameConfig.TILE_SIZE / 2;
@@ -273,7 +285,8 @@ public class GameScreen extends JPanel
 
     private void drawEnemies(Graphics2D g2) {
         List<Enemy> enemies = currentState.getEnemies();
-        if (enemies == null) return;
+        if (enemies == null)
+            return;
 
         for (Enemy enemy : enemies) {
             int ex = (int) enemy.getX() - GameConfig.TILE_SIZE / 2;
@@ -300,7 +313,7 @@ public class GameScreen extends JPanel
 
     private void drawHpBar(Graphics2D g2, Enemy enemy, int ex, int ey) {
         // maxHp: knight=20, sorcerer=10 (matches CharacterFactory)
-        int maxHp     = "sorcerer".equals(enemy.getType())
+        int maxHp = "sorcerer".equals(enemy.getType())
                 ? GameConfig.SORCERER_STARTING_HP
                 : GameConfig.KNIGHT_STARTING_HP;
         int currentHp = Math.max(0, enemy.getStats().getHp());
@@ -326,7 +339,8 @@ public class GameScreen extends JPanel
 
     private void drawClones(Graphics2D g2) {
         List<ShadowClone> clones = currentState.getClones();
-        if (clones == null) return;
+        if (clones == null)
+            return;
 
         for (ShadowClone clone : clones) {
             int cx = (int) clone.getX() - GameConfig.TILE_SIZE / 2;
@@ -352,7 +366,8 @@ public class GameScreen extends JPanel
         g2.setColor(new Color(30, 30, 30));
         g2.fillRect(x, 0, HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT);
 
-        if (hero == null) return;
+        if (hero == null)
+            return;
 
         Stats stats = hero.getStats();
         g2.setFont(new Font("Monospaced", Font.BOLD, 14));
@@ -361,11 +376,11 @@ public class GameScreen extends JPanel
 
         g2.setFont(new Font("Monospaced", Font.PLAIN, 12));
         g2.setColor(Color.LIGHT_GRAY);
-        g2.drawString("HP:     " + stats.getHp(),     x + 10, 50);
-        g2.drawString("MANA:   " + stats.getMana(),   x + 10, 70);
+        g2.drawString("HP:     " + stats.getHp(), x + 10, 50);
+        g2.drawString("MANA:   " + stats.getMana(), x + 10, 70);
         g2.drawString("ENERGY: " + stats.getEnergy(), x + 10, 90);
-        g2.drawString("STR:    " + stats.getStr(),    x + 10, 110);
-        g2.drawString("DEF:    " + stats.getDef(),    x + 10, 130);
+        g2.drawString("STR:    " + stats.getStr(), x + 10, 110);
+        g2.drawString("DEF:    " + stats.getDef(), x + 10, 130);
 
         drawInventory(g2, hero, x);
         drawHudButtons(g2, x);
@@ -376,16 +391,16 @@ public class GameScreen extends JPanel
         g2.setFont(new Font("Monospaced", Font.BOLD, 14));
         g2.drawString("INVENTORY", hudX + 10, 165);
 
-        Inventory inv      = hero.getInventory();
-        int       slotSize = 40;
-        int       startX   = hudX + 10;
-        int       startY   = 175;
+        Inventory inv = hero.getInventory();
+        int slotSize = 40;
+        int startX = hudX + 10;
+        int startY = 175;
 
         for (int row = 0; row < 2; row++) {
             for (int col = 0; col < 4; col++) {
                 int idx = row * 4 + col;
-                int sx  = startX + col * slotSize;
-                int sy  = startY + row * slotSize;
+                int sx = startX + col * slotSize;
+                int sy = startY + row * slotSize;
 
                 // Slot background
                 g2.setColor(new Color(60, 60, 75));
@@ -394,7 +409,8 @@ public class GameScreen extends JPanel
                 g2.drawRect(sx, sy, slotSize - 2, slotSize - 2);
 
                 Item item = inv.getItem(idx);
-                if (item == null) continue;
+                if (item == null)
+                    continue;
 
                 BufferedImage sprite = getItemSprite(item.getType());
                 if (sprite != null) {
@@ -414,10 +430,10 @@ public class GameScreen extends JPanel
     }
 
     private void drawHudButtons(Graphics2D g2, int x) {
-        int btnW  = 160;
-        int btnH  = 36;
-        int btnX  = x + (HUD_WIDTH - btnW) / 2;
-        int btnY  = GameConfig.MAP_PIXEL_HEIGHT - btnH - 120;
+        int btnW = 160;
+        int btnH = 36;
+        int btnX = x + (HUD_WIDTH - btnW) / 2;
+        int btnY = GameConfig.MAP_PIXEL_HEIGHT - btnH - 120;
         saveBtnBounds = new Rectangle(btnX, btnY, btnW, btnH);
 
         drawHudBtn(g2, "SAVE GAME", btnX, btnY, btnW, btnH, saveBtnHovered);
@@ -428,7 +444,7 @@ public class GameScreen extends JPanel
     }
 
     private void drawHudBtn(Graphics2D g2, String label,
-                            int bx, int by, int bw, int bh, boolean hovered) {
+            int bx, int by, int bw, int bh, boolean hovered) {
         g2.setColor(hovered ? new Color(80, 80, 100) : new Color(60, 60, 75));
         g2.fillRect(bx, by, bw, bh);
         g2.setColor(new Color(100, 100, 120));
@@ -445,64 +461,84 @@ public class GameScreen extends JPanel
     // ── Sprite / color helpers ─────────────────────────────────────────────────
 
     private BufferedImage getItemSprite(String type) {
-        if (type == null) return null;
+        if (type == null)
+            return null;
         return switch (type) {
-            case "key"    -> SpriteRegistry.KEY;
+            case "key" -> SpriteRegistry.KEY;
             case "potion" -> SpriteRegistry.POTION_RED;
             case "scroll" -> SpriteRegistry.SCROLL;
-            case "sword"  -> SpriteRegistry.SWORD;
-            case "bow"    -> SpriteRegistry.BOW;
-            case "gem"    -> SpriteRegistry.GEM;
-            case "ring"   -> SpriteRegistry.RING;
-            case "armor"  -> SpriteRegistry.SWORD_FANCY;   // best placeholder until armor sprite exists
-            case "food"   -> SpriteRegistry.FOOD_BAG;
-            default       -> null;
+            case "sword" -> SpriteRegistry.SWORD;
+            case "bow" -> SpriteRegistry.BOW;
+            case "gem" -> SpriteRegistry.GEM;
+            case "ring" -> SpriteRegistry.RING;
+            case "armor" -> SpriteRegistry.SWORD_FANCY; // best placeholder until armor sprite exists
+            case "food" -> SpriteRegistry.FOOD_BAG;
+            default -> null;
         };
     }
 
     private Color itemColor(String type) {
-        if (type == null) return Color.GRAY;
+        if (type == null)
+            return Color.GRAY;
         return switch (type) {
             case "potion" -> new Color(200, 50, 50);
-            case "sword"  -> new Color(180, 180, 220);
-            case "bow"    -> new Color(180, 130, 60);
+            case "sword" -> new Color(180, 180, 220);
+            case "bow" -> new Color(180, 130, 60);
             case "scroll" -> new Color(140, 80, 200);
-            case "key"    -> new Color(220, 200, 60);
-            case "gem"    -> new Color(60, 200, 200);
-            case "ring"   -> new Color(200, 160, 60);
-            case "armor"  -> new Color(100, 150, 200);
-            case "food"   -> new Color(180, 120, 60);
-            default       -> new Color(80, 200, 100);
+            case "key" -> new Color(220, 200, 60);
+            case "gem" -> new Color(60, 200, 200);
+            case "ring" -> new Color(200, 160, 60);
+            case "armor" -> new Color(100, 150, 200);
+            case "food" -> new Color(180, 120, 60);
+            default -> new Color(80, 200, 100);
         };
     }
 
     // ── Input handling ────────────────────────────────────────────────────────
 
-    @Override public void keyPressed(KeyEvent e)  { gameManager.keyPressed(e.getKeyCode()); }
-    @Override public void keyReleased(KeyEvent e) { gameManager.keyReleased(e.getKeyCode()); }
-    @Override public void keyTyped(KeyEvent e)    { }
+    @Override
+    public void keyPressed(KeyEvent e) {
+        gameManager.keyPressed(e.getKeyCode());
+    }
+
+    @Override
+    public void keyReleased(KeyEvent e) {
+        gameManager.keyReleased(e.getKeyCode());
+    }
+
+    @Override
+    public void keyTyped(KeyEvent e) {
+    }
 
     @Override
     public void mouseClicked(MouseEvent e) {
         int mx = e.getX();
         int my = e.getY();
 
-        if (saveBtnBounds != null && saveBtnBounds.contains(mx, my)) { showSaveDialog(); return; }
-        if (mainMenuBtnBounds != null && mainMenuBtnBounds.contains(mx, my)) { goToMainMenu(); return; }
+        if (saveBtnBounds != null && saveBtnBounds.contains(mx, my)) {
+            showSaveDialog();
+            return;
+        }
+        if (mainMenuBtnBounds != null && mainMenuBtnBounds.contains(mx, my)) {
+            goToMainMenu();
+            return;
+        }
 
         ClickResult result;
         if (mx < GameConfig.MAP_PIXEL_WIDTH) {
             result = gameManager.mouseClicked(mx, my);
         } else {
-            int hudX    = mx - GameConfig.MAP_PIXEL_WIDTH;
-            int slotSz  = 40;
-            int col     = (hudX - 10) / slotSz;
-            int row     = (my - 175) / slotSz;
-            if (col < 0 || col >= 4 || row < 0 || row >= 2) return;
+            int hudX = mx - GameConfig.MAP_PIXEL_WIDTH;
+            int slotSz = 40;
+            int col = (hudX - 10) / slotSz;
+            int row = (my - 175) / slotSz;
+            if (col < 0 || col >= 4 || row < 0 || row >= 2)
+                return;
             result = gameManager.inventoryItemClicked(row * 4 + col);
         }
 
-        if (!result.isValid()) return;
+        if (!result.isValid())
+            return;
 
         if (result.getTarget() instanceof Character) {
             autoExecuteFirstAction(result.getTarget(), result.getActions());
@@ -518,13 +554,15 @@ public class GameScreen extends JPanel
      * and trigger visual feedback (hit flash, damage number, attack animation).
      */
     private void autoExecuteFirstAction(Targetable target, List<Action> actions) {
-        if (actions == null || actions.isEmpty()) return;
-        Action      action = actions.get(0);
-        World       world  = gameManager.getPlayManager();
-        Hero        hero   = gameManager.getPlayManager().getHero();
-        ActionContext ctx  = new ActionContext(target, hero, world);
+        if (actions == null || actions.isEmpty())
+            return;
+        Action action = actions.get(0);
+        World world = gameManager.getPlayManager();
+        Hero hero = gameManager.getPlayManager().getHero();
+        ActionContext ctx = new ActionContext(target, hero, world);
 
-        if (!action.canExecute(ctx)) return;
+        if (!action.canExecute(ctx))
+            return;
 
         int hpBefore = (target instanceof Character c) ? c.getStats().getHp() : 0;
         action.execute(ctx);
@@ -545,39 +583,74 @@ public class GameScreen extends JPanel
     }
 
     private void showActionMenu(int x, int y, Targetable target, List<Action> actions) {
-        JPopupMenu menu  = new JPopupMenu();
-        World      world = gameManager.getPlayManager();
-        Hero       hero  = gameManager.getPlayManager().getHero();
+        JPopupMenu menu = new JPopupMenu();
+        World world = gameManager.getPlayManager();
+        Hero hero = gameManager.getPlayManager().getHero();
 
         for (Action action : actions) {
-            ActionContext ctx     = new ActionContext(target, hero, world);
-            boolean       enabled = action.canExecute(ctx);
+            ActionContext ctx = new ActionContext(target, hero, world);
+            boolean enabled = action.canExecute(ctx);
 
             String label = action.getActionName();
-            if (target instanceof GameObject go) label = label + " " + go.getName();
-            if (!enabled) label = label + " [can't]";
+            if (target instanceof GameObject go)
+                label = label + " " + go.getName();
+            if (!enabled)
+                label = label + " [can't]";
 
             JMenuItem item = new JMenuItem(label);
             item.setEnabled(enabled);
-            item.addActionListener(ev -> { action.execute(ctx); repaint(); });
+
+            item.addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    action.execute(ctx);
+
+                    // If the action just opened a chest, show the chest UI
+                    if (ctx.getTarget() instanceof Chest chest && chest.isOpen()) {
+                        JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(GameScreen.this);
+                        gameManager.pauseGame();
+                        ChestDialog dialog = new ChestDialog(frame, chest, hero, world);
+                        dialog.setVisible(true); // blocks here (modal) until closed
+                        gameManager.resumeGame();
+                        SwingUtilities.invokeLater(GameScreen.this::requestFocusInWindow);
+                    }
+
+                    repaint();
+                }
+            });
+
             menu.add(item);
         }
         menu.show(this, x, y);
     }
 
-    @Override public void mousePressed(MouseEvent e)  { }
-    @Override public void mouseReleased(MouseEvent e) { }
-    @Override public void mouseEntered(MouseEvent e)  { }
-    @Override public void mouseExited(MouseEvent e)   { }
+    @Override
+    public void mousePressed(MouseEvent e) {
+    }
+
+    @Override
+    public void mouseReleased(MouseEvent e) {
+    }
+
+    @Override
+    public void mouseEntered(MouseEvent e) {
+    }
+
+    @Override
+    public void mouseExited(MouseEvent e) {
+    }
 
     @Override
     public void mouseMoved(MouseEvent e) {
         boolean wasSave = saveBtnHovered;
         boolean wasMenu = mainMenuBtnHovered;
-        saveBtnHovered     = saveBtnBounds     != null && saveBtnBounds.contains(e.getX(), e.getY());
+        saveBtnHovered = saveBtnBounds != null && saveBtnBounds.contains(e.getX(), e.getY());
         mainMenuBtnHovered = mainMenuBtnBounds != null && mainMenuBtnBounds.contains(e.getX(), e.getY());
-        if (saveBtnHovered != wasSave || mainMenuBtnHovered != wasMenu) repaint();
+        if (saveBtnHovered != wasSave || mainMenuBtnHovered != wasMenu)
+            repaint();
     }
 
-    @Override public void mouseDragged(MouseEvent e) { }
+    @Override
+    public void mouseDragged(MouseEvent e) {
+    }
 }
