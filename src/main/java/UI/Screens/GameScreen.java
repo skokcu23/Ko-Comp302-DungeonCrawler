@@ -383,8 +383,8 @@ public class GameScreen extends JPanel
         // Bag image covers the full 4×4 grid area
         int bagX = hudX + 5;
         int bagY = 168;
-        int bagW = 180;   // fits inside HUD_WIDTH=200 with margins
-        int bagH = 198;   // roughly square to match 590×648 aspect
+        int bagW = 180;  
+        int bagH = 180;   
 
         if (SpriteRegistry.BAG != null) {
             g2.drawImage(SpriteRegistry.BAG, bagX, bagY, bagW, bagH, null);
