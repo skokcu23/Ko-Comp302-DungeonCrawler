@@ -59,7 +59,7 @@ public final class GameConfig {
     // Sorcerer Stats
     // ========================
     public static final int SORCERER_STARTING_HP = 10;
-    public static final int SORCERER_PROJECTILE_DAMAGE = 8;
+    public static final int SORCERER_PROJECTILE_DAMAGE = 2;
     public static final int SORCERER_PROJECTILE_INTERVAL_SECONDS = 5;
     public static final int SORCERER_TELEPORT_INTERVAL_SECONDS = 7;
     public static final double SORCERER_TELEPORT_CHANCE = 0.50;
