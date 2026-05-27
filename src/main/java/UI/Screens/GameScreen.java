@@ -294,9 +294,15 @@ public class GameScreen extends JPanel
             BufferedImage sprite = "sorcerer".equals(enemy.getType())
                     ? SpriteRegistry.SORCERER[anim.getAnimationFrame()]
                     : SpriteRegistry.KNIGHT[anim.getAnimationFrame()];
-
+            boolean facingLeft = enemy.getVx() < 0;
             if (sprite != null) {
-                g2.drawImage(sprite, ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                if (facingLeft) {
+                    g2.drawImage(sprite, ex + GameConfig.TILE_SIZE, ey,
+                            -GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                } else {
+                    g2.drawImage(sprite, ex, ey,
+                            GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                }
             } else {
                 g2.setColor(anim.isFlashing(enemy) ? new Color(255, 80, 80) : new Color(200, 50, 50));
                 g2.fillOval(ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
