@@ -460,11 +460,11 @@ public class GameScreen extends JPanel
 
         g2.setFont(new Font("Monospaced", Font.PLAIN, 11));
         g2.setColor(Color.LIGHT_GRAY);
-        g2.drawString("MANA:   " + stats.getMana(),   x + 10, 78);
-        g2.drawString("STR:    " + stats.getStr(),    x + 10, 93);
-        g2.drawString("DEF:    " + stats.getDef(),    x + 10, 108);
-        g2.drawString("STR:    " + stats.getStr(),    x + 10, 110);
-        g2.drawString("DEF:    " + stats.getDef(),    x + 10, 130);
+        g2.drawString("MANA:   " + stats.getMana(),   x + 10, 75);
+        g2.drawString("STR:    " + stats.getStr(),    x + 10, 90);
+        g2.drawString("DEF:    " + stats.getDef(),    x + 10, 105);
+        g2.drawString("STR:    " + stats.getStr(),    x + 10, 120);
+        g2.drawString("DEF:    " + stats.getDef(),    x + 10, 135);
 
         drawInventory(g2, hero, x);
         drawHudButtons(g2, x);
