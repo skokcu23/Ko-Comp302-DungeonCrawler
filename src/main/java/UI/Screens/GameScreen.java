@@ -50,6 +50,12 @@ public class GameScreen extends JPanel
     /** All animation state is owned here — GameScreen only calls it. */
     private final AnimationManager anim = new AnimationManager();
 
+    // Screen shake
+    private long   shakeStartTime = 0;
+    private static final long  SHAKE_DURATION_MS = 250;
+    private static final int   SHAKE_INTENSITY   = 4;
+    private final java.util.Random shakeRandom   = new java.util.Random();
+
     public GameScreen(ScreenManager screenManager, GameManager gameManager) {
         this.screenManager = screenManager;
         this.gameManager   = gameManager;
@@ -180,11 +186,26 @@ public class GameScreen extends JPanel
         // Advance walk-cycle frame counter
         anim.tick();
 
+        // Screen shake — offset entire transform for SHAKE_DURATION_MS
+        java.awt.geom.AffineTransform baseTransform = g2.getTransform();
+        long shakeAge = System.currentTimeMillis() - shakeStartTime;
+        if (shakeAge < SHAKE_DURATION_MS) {
+            float shakeFade = 1f - (float) shakeAge / SHAKE_DURATION_MS;
+            int dx = (int)((shakeRandom.nextInt(SHAKE_INTENSITY * 2 + 1) - SHAKE_INTENSITY) * shakeFade);
+            int dy = (int)((shakeRandom.nextInt(SHAKE_INTENSITY * 2 + 1) - SHAKE_INTENSITY) * shakeFade);
+            g2.translate(dx, dy);
+        }
+
         drawMap(g2, map);
         drawHero(g2, hero);
         drawEnemies(g2);
         drawClones(g2);
-        anim.drawDamageNumbers(g2);   // always on top
+        anim.drawDamageNumbers(g2);
+
+        // Restore transform before vignette + HUD so they don't shake
+        g2.setTransform(baseTransform);
+
+        drawVignette(g2);
         drawHUD(g2, hero);
     }
 
@@ -242,17 +263,34 @@ public class GameScreen extends JPanel
                 g2.fillRect(px + m, py + m, s, s);
             }
         } else if (obj instanceof Item item) {
+            // Bob: gentle sine-wave float up and down (period ~800ms, amplitude 3px)
+            int bob = (int)(Math.sin(System.currentTimeMillis() / 400.0 + px * 0.3) * 3);
+
+            
+
+            // Sprite on top of glow, shifted by bob offset
             BufferedImage itemSprite = getItemSprite(item.getType());
             if (itemSprite != null) {
-                g2.drawImage(itemSprite, px, py, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                g2.drawImage(itemSprite, px, py + bob, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
             } else {
                 g2.setColor(new Color(50, 200, 80));
-                g2.fillOval(px + m, py + m, s, s);
+                g2.fillOval(px + m, py + m + bob, s, s);
             }
         }
     }
 
     // ── Hero ──────────────────────────────────────────────────────────────────
+
+    /** Small dark oval drawn under a character to give a grounded shadow effect. */
+    private void drawCharacterShadow(Graphics2D g2, int cx, int cy) {
+        int sw = GameConfig.TILE_SIZE - 8;
+        int sh = 6;
+        Composite prev = g2.getComposite();
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
+        g2.setColor(new Color(0, 0, 0));
+        g2.fillOval(cx - sw / 2 + 4, cy + GameConfig.TILE_SIZE / 2 - sh / 2, sw, sh);
+        g2.setComposite(prev);
+    }
 
     private void drawHero(Graphics2D g2, Hero hero) {
         if (hero == null) return;
@@ -262,11 +300,14 @@ public class GameScreen extends JPanel
         int  w    = GameConfig.TILE_SIZE;
         int  h    = GameConfig.TILE_SIZE;
 
+        // Shadow beneath hero
+        drawCharacterShadow(g2, (int) hero.getX(), drawY);
+
         // Flip sprite horizontally when moving left
         boolean facingLeft = hero.getVx() < 0;
 
         if (SpriteRegistry.HERO != null) {
-            BufferedImage frame = SpriteRegistry.HERO[anim.getAnimationFrame()];
+            BufferedImage frame = (hero.getVx() == 0 && hero.getVy() == 0) ? SpriteRegistry.HERO[0] : SpriteRegistry.HERO[anim.getAnimationFrame()];
             if (facingLeft) {
                 g2.drawImage(frame, drawX + w, drawY, -w, h, null);
             } else {
@@ -290,6 +331,9 @@ public class GameScreen extends JPanel
         for (Enemy enemy : enemies) {
             int ex = (int) enemy.getX() - GameConfig.TILE_SIZE / 2;
             int ey = (int) enemy.getY() - GameConfig.TILE_SIZE / 2;
+
+            // Shadow beneath enemy
+            drawCharacterShadow(g2, (int) enemy.getX(), ey);
 
             BufferedImage sprite = "sorcerer".equals(enemy.getType())
                     ? SpriteRegistry.SORCERER[anim.getAnimationFrame()]
@@ -363,6 +407,33 @@ public class GameScreen extends JPanel
         }
     }
 
+    // ── Vignette ──────────────────────────────────────────────────────────────
+
+    private void drawVignette(Graphics2D g2) {
+        int w = GameConfig.MAP_PIXEL_WIDTH;
+        int h = GameConfig.MAP_PIXEL_HEIGHT;
+        // Radial gradient: transparent in centre, dark brown at edges
+        java.awt.RadialGradientPaint vignette = new java.awt.RadialGradientPaint(
+                w / 2f, h / 2f,          // centre
+                Math.max(w, h) * 0.72f,  // radius — reaches the corners
+                new float[]  { 0.45f, 1.0f },
+                new Color[]  { new Color(0, 0, 0, 0), new Color(15, 8, 4, 190) }
+        );
+        Composite prev = g2.getComposite();
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
+        g2.setPaint(vignette);
+        g2.fillRect(0, 0, w, h);
+        g2.setPaint(null);
+        g2.setComposite(prev);
+    }
+
+    // ── Screen shake trigger ──────────────────────────────────────────────────
+
+    /** Call this whenever the hero takes damage to start the shake. */
+    public void triggerScreenShake() {
+        shakeStartTime = System.currentTimeMillis();
+    }
+
     // ── HUD ───────────────────────────────────────────────────────────────────
 
     private void drawHUD(Graphics2D g2, Hero hero) {
@@ -377,11 +448,21 @@ public class GameScreen extends JPanel
         g2.setColor(Color.WHITE);
         g2.drawString("STATS", x + 10, 25);
 
-        g2.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        // HP bar
+        drawStatBar(g2, x + 10, 35, 175, 10,
+                stats.getHp(), GameConfig.HERO_STARTING_HP,
+                new Color(200, 50, 50), new Color(50, 180, 50), "HP");
+
+        // Energy bar
+        drawStatBar(g2, x + 10, 55, 175, 10,
+                stats.getEnergy(), GameConfig.HERO_STARTING_ENERGY,
+                new Color(60, 60, 60), new Color(60, 180, 220), "EN");
+
+        g2.setFont(new Font("Monospaced", Font.PLAIN, 11));
         g2.setColor(Color.LIGHT_GRAY);
-        g2.drawString("HP:     " + stats.getHp(),     x + 10, 50);
-        g2.drawString("MANA:   " + stats.getMana(),   x + 10, 70);
-        g2.drawString("ENERGY: " + stats.getEnergy(), x + 10, 90);
+        g2.drawString("MANA:   " + stats.getMana(),   x + 10, 78);
+        g2.drawString("STR:    " + stats.getStr(),    x + 10, 93);
+        g2.drawString("DEF:    " + stats.getDef(),    x + 10, 108);
         g2.drawString("STR:    " + stats.getStr(),    x + 10, 110);
         g2.drawString("DEF:    " + stats.getDef(),    x + 10, 130);
 
@@ -583,6 +664,46 @@ public class GameScreen extends JPanel
                 by + (bh + fm.getAscent() - fm.getDescent()) / 2);
     }
 
+    // ── Stat bar helper ───────────────────────────────────────────────────────
+
+    /**
+     * Draws a labelled stat bar in the HUD.
+     * @param emptyColor  color of the depleted portion (background)
+     * @param fillColor   color of the filled portion
+     * @param label       2-3 char label drawn to the left (e.g. "HP", "EN")
+     */
+    private void drawStatBar(Graphics2D g2, int x, int y, int w, int h,
+                             int current, int max,
+                             Color emptyColor, Color fillColor, String label) {
+        // Label
+        g2.setFont(new Font("Monospaced", Font.BOLD, 10));
+        g2.setColor(Color.LIGHT_GRAY);
+        g2.drawString(label, x, y + h - 1);
+
+        int barX = x + 22;
+        int barW = w - 22;
+        double ratio = max > 0 ? Math.min(1.0, (double) current / max) : 0;
+
+        // Background (empty portion)
+        g2.setColor(emptyColor);
+        g2.fillRoundRect(barX, y, barW, h, 4, 4);
+
+        // Filled portion
+        g2.setColor(fillColor);
+        g2.fillRoundRect(barX, y, (int)(barW * ratio), h, 4, 4);
+
+        // Thin border
+        g2.setColor(new Color(0, 0, 0, 120));
+        g2.drawRoundRect(barX, y, barW, h, 4, 4);
+
+        // Value text inside bar
+        g2.setFont(new Font("Monospaced", Font.PLAIN, 9));
+        g2.setColor(Color.WHITE);
+        String val = current + "/" + max;
+        FontMetrics fm = g2.getFontMetrics();
+        g2.drawString(val, barX + (barW - fm.stringWidth(val)) / 2, y + h - 1);
+    }
+
     // ── Sprite / color helpers ─────────────────────────────────────────────────
 
     private BufferedImage getItemSprite(String type) {
@@ -614,6 +735,23 @@ public class GameScreen extends JPanel
             case "armor"  -> new Color(100, 150, 200);
             case "food"   -> new Color(180, 120, 60);
             default       -> new Color(80, 200, 100);
+        };
+    }
+
+    /** Glow color drawn under each item on the ground (slightly different from itemColor). */
+    private Color itemGlowColor(String type) {
+        if (type == null) return new Color(255, 255, 255);
+        return switch (type) {
+            case "potion" -> new Color(220, 60,  60);
+            case "sword"  -> new Color(160, 160, 255);
+            case "bow"    -> new Color(200, 140, 60);
+            case "scroll" -> new Color(160, 80,  230);
+            case "key"    -> new Color(255, 220, 50);
+            case "gem"    -> new Color(50,  220, 220);
+            case "ring"   -> new Color(220, 170, 50);
+            case "armor"  -> new Color(100, 160, 220);
+            case "food"   -> new Color(200, 130, 60);
+            default       -> new Color(100, 220, 120);
         };
     }
 
