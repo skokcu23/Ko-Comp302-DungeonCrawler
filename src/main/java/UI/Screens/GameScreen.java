@@ -374,7 +374,9 @@ public class GameScreen extends JPanel
         drawHudButtons(g2, x);
     }
 
-    private void drawInventory(Graphics2D g2, Hero hero, int hudX) {
+    private void drawInventory(Graphics2D g2, Hero hero, int hudX)
+     {
+         // ── Inventory is broken will fix later ───────────────────────────────────────────────────────────────
         // ── Backpack drawn as background, items drawn on top ──────────────────
         g2.setColor(Color.WHITE);
         g2.setFont(new Font("Monospaced", Font.BOLD, 13));
@@ -394,13 +396,11 @@ public class GameScreen extends JPanel
             g2.fillRoundRect(bagX, bagY, bagW, bagH, 8, 8);
         }
 
-        // The 4×4 grid inside the bag image starts at ~9% from each edge
-        // (measured from the 590×648 source: grid starts ~55px in, ends ~535px)
-        // Scaled: offset = bagW * 0.09, cellSize = bagW * 0.82 / 4
-        int gridOffX = (int)(bagW * 0.095);
-        int gridOffY = (int)(bagH * 0.085);
-        int gridW    = (int)(bagW * 0.81);
-        int gridH    = (int)(bagH * 0.815);
+        
+        int gridOffX = (int)(bagW * 0.17);
+        int gridOffY = (int)(bagH * 0.17);
+        int gridW    = (int)(bagW*0.7 );
+        int gridH    = (int)(bagH*0.8);
         int cellW    = gridW / 4;
         int cellH    = gridH / 4;
 
@@ -408,8 +408,8 @@ public class GameScreen extends JPanel
         for (int row = 0; row < 4; row++) {
             for (int col = 0; col < 4; col++) {
                 int idx = row * 4 + col;
-                int sx  = bagX + gridOffX + col * cellW;
-                int sy  = bagY + gridOffY + row * cellH;
+                int sx  = bagX  +gridOffX+ col * cellW;
+                int sy  = bagY  + gridOffY+row * cellH;
 
                 // Draw item sprite inside the bag cell (no slot border — bag image provides it)
                 Item item = inv.getItem(idx);
