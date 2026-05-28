@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Set;
 
 import config.GameConfig;
+import domain.action.ActionContext;
+import domain.action.Actions;
 import domain.action.ClickResult;
 import domain.character.Hero;
 import domain.character.ShadowClone;
@@ -129,6 +131,17 @@ public class PlayManager implements World {
         }
 
         return new ClickResult(null, null);
+    }
+
+    public void heroAttackToward(int mouseX, int mouseY) {
+
+        if (hero == null)
+            return;
+        ActionContext ctx = new ActionContext(null, hero, this, mouseX, mouseY);
+        if (Actions.HERO_ATTACK.canExecute(ctx)) {
+            Actions.HERO_ATTACK.execute(ctx);
+        }
+        // If can't execute (cooldown/energy), silently ignore.
     }
 
     private boolean isWithinInteractionRange(int tileX, int tileY) {

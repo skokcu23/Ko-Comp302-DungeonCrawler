@@ -4,6 +4,7 @@ import java.util.List;
 
 import config.GameConfig;
 import domain.action.effects.AddToInventoryEffect;
+import domain.action.effects.AttackEffect;
 import domain.action.effects.ConsumeStatBonusEffect;
 import domain.action.effects.EquipArmorEffect;
 import domain.action.effects.EquipRingEffect;
@@ -80,10 +81,7 @@ public final class Actions {
 
         public static final Action HERO_ATTACK = new CompositeAction(
                         "attack",
-                        List.of(new MeleeAttackEffect(
-                                        GameConfig.UNARMED_ATK, // fallback if no weapon
-                                        GameConfig.UNARMED_COOLDOWN_SECONDS) // fallback cooldown
-                        ));
+                        List.of(new AttackEffect()));
         // Other actions to be added as their effects become available:
         // DRINK, EQUIP, READ, OPEN, BREAK, SEARCH, DISCARD, USE-with-key.
 

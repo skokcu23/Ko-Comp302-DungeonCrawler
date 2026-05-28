@@ -19,6 +19,8 @@ import domain.world.Targetable;
 import domain.world.World;
 import config.GameConfig;
 import controller.GameManager;
+import controller.PlayManager;
+
 import javax.swing.*;
 
 import java.util.List;
@@ -242,9 +244,12 @@ public class GameScreen extends JPanel
             return;
         }
 
-        // Map click — swing/shoot toward the clicked pixel, then show action menu if
-        // applicable
-        combat.attackToward(mx, my);
+        // Map click — attempt attack first (the attack effect handles its own
+        // precondition checks and is a no-op if not ready or hero isn't armed
+        // enough to want it). Then resolve the click for action menu on
+        // non-character targets.
+        // IMPORTANT : ADD CHECK ITEMS UNDER THE CURSOR HERE
+        gameManager.getPlayManager().heroAttackToward(mx, my);
 
         ClickResult result = gameManager.mouseClicked(mx, my);
         if (result.isValid() && !(result.getTarget() instanceof Character)) {
@@ -265,7 +270,8 @@ public class GameScreen extends JPanel
 
             String label = action.getActionName();
 
-            if (target instanceof Chest chest && chest.getLockId() == null && action.getActionName().equals("unlock")) continue;
+            if (target instanceof Chest chest && chest.getLockId() == null && action.getActionName().equals("unlock"))
+                continue;
 
             if (target instanceof GameObject go)
                 label = label + " " + go.getName();
