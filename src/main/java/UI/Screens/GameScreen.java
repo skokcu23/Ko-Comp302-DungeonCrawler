@@ -1,6 +1,7 @@
 package UI.Screens;
 
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import domain.action.Action;
 import domain.action.ActionContext;
 import domain.action.ClickResult;
@@ -31,6 +32,7 @@ import domain.character.Character;
 import javax.swing.*;
 import java.util.List;
 import java.awt.*;
+import java.awt.geom.AffineTransform;
 import java.awt.event.*;
 
 public class GameScreen extends JPanel
@@ -49,6 +51,15 @@ public class GameScreen extends JPanel
 
     /** All animation state is owned here — GameScreen only calls it. */
     private final AnimationManager anim = new AnimationManager();
+
+    // Procedural candle positions (tile coords), seeded once when map is first drawn
+    private final ArrayList<int[]> candlePositions = new ArrayList<>();
+    private boolean candlesSeeded = false;
+
+    // Sorcerer bolt visual tracker — spawn a visual projectile once per sorcerer fire interval
+    private final java.util.Map<Enemy, Long> lastSorcererBoltTime = new java.util.HashMap<>();
+    private static final long SORCERER_BOLT_VISUAL_INTERVAL_MS =
+            (long)(GameConfig.SORCERER_PROJECTILE_INTERVAL_SECONDS * 1000);
 
     // Screen shake
     private long   shakeStartTime = 0;
@@ -200,6 +211,7 @@ public class GameScreen extends JPanel
         drawHero(g2, hero);
         drawEnemies(g2);
         drawClones(g2);
+        anim.drawProjectiles(g2);
         anim.drawDamageNumbers(g2);
 
         // Restore transform before vignette + HUD so they don't shake
@@ -214,6 +226,32 @@ public class GameScreen extends JPanel
     private void drawMap(Graphics2D g2, Map map) {
         GameObject[][] grid = map.getGrid();
 
+        // Seed candle positions once per map load: place a candle next to
+        // every 5th wall tile (deterministic pseudo-random using tile coords).
+        if (!candlesSeeded) {
+            candlesSeeded = true;
+            candlePositions.clear();
+            java.util.Random rng = new java.util.Random(42);
+            for (int tx = 1; tx < map.getWidth() - 1; tx++) {
+                for (int ty = 1; ty < map.getHeight() - 1; ty++) {
+                    GameObject obj = grid[tx][ty];
+                    if (obj instanceof domain.gameobjects.Obstacle) {
+                        // Try to place a candle on an adjacent empty floor tile
+                        int[][] neighbours = {{tx+1,ty},{tx-1,ty},{tx,ty+1},{tx,ty-1}};
+                        for (int[] n : neighbours) {
+                            if (n[0] >= 0 && n[0] < map.getWidth()
+                                    && n[1] >= 0 && n[1] < map.getHeight()
+                                    && grid[n[0]][n[1]] == null
+                                    && rng.nextInt(12) == 0) {
+                                candlePositions.add(new int[]{n[0], n[1]});
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         for (int tx = 0; tx < map.getWidth(); tx++) {
             for (int ty = 0; ty < map.getHeight(); ty++) {
                 int px = tx * GameConfig.TILE_SIZE;
@@ -224,6 +262,25 @@ public class GameScreen extends JPanel
 
                 GameObject obj = grid[tx][ty];
                 if (obj != null) drawObject(g2, obj, px, py);
+            }
+        }
+
+        // Draw animated candles on top of floor (below characters)
+        if (SpriteRegistry.CANDLE_FRAMES != null) {
+            int candleFrame = (int)((System.currentTimeMillis() / 180) % 4);
+            BufferedImage candleSprite = SpriteRegistry.CANDLE_FRAMES[candleFrame];
+            for (int[] pos : candlePositions) {
+                int px = pos[0] * GameConfig.TILE_SIZE;
+                int py = pos[1] * GameConfig.TILE_SIZE;
+                // Warm glow underneath
+                Composite prev = g2.getComposite();
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.28f));
+                g2.setColor(new Color(255, 180, 60));
+                g2.fillOval(px - 4, py + 10, GameConfig.TILE_SIZE + 8, GameConfig.TILE_SIZE - 6);
+                g2.setComposite(prev);
+                // Candle sprite
+                g2.drawImage(candleSprite, px, py,
+                        GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
             }
         }
     }
@@ -307,7 +364,9 @@ public class GameScreen extends JPanel
         boolean facingLeft = hero.getVx() < 0;
 
         if (SpriteRegistry.HERO != null) {
-            BufferedImage frame = (hero.getVx() == 0 && hero.getVy() == 0) ? SpriteRegistry.HERO[0] : SpriteRegistry.HERO[anim.getAnimationFrame()];
+            BufferedImage frame = (hero.getVx() == 0 && hero.getVy() == 0)
+                    ? SpriteRegistry.HERO[0]
+                    : SpriteRegistry.HERO[anim.getAnimationFrame()];
             if (facingLeft) {
                 g2.drawImage(frame, drawX + w, drawY, -w, h, null);
             } else {
@@ -318,8 +377,59 @@ public class GameScreen extends JPanel
             g2.fillOval(drawX, drawY, w, h);
         }
 
+        // Draw equipped weapon in hand (offset to the right/left of hero)
+        drawWeaponInHand(g2, hero, drawX, drawY, w, h, facingLeft);
+
         // Sword slash drawn over the hero sprite
-        anim.drawAttackAnimation(g2, SpriteRegistry.SWORD);
+        anim.drawAttackAnimation(g2, getEquippedWeaponSprite(hero));
+    }
+
+    /**
+     * Draws the equipped weapon sprite held at the hero's side.
+     * For ranged weapons the sprite is angled; for melee it's held upright.
+     */
+    private void drawWeaponInHand(Graphics2D g2, Hero hero,
+                                   int drawX, int drawY, int w, int h, boolean facingLeft) {
+        domain.gameobjects.Weapon equipped = hero.getEquippedWeapon();
+        if (equipped == null) return;
+
+        BufferedImage weapSprite = getItemSprite(equipped.getType());
+        if (weapSprite == null) return;
+
+        int weapSize = 20;
+        // Hand position: beside the hero sprite, vertically centred
+        int handOffX = facingLeft ? -weapSize + 4 : w - 4;
+        int handOffY = h / 2 - weapSize / 2;
+
+        AffineTransform saved = g2.getTransform();
+
+        // Angle: ranged weapons point outward, melee held upright at slight tilt
+        boolean isRanged = "bow".equals(equipped.getType());
+        double tilt = isRanged ? (facingLeft ? Math.PI : 0)
+                               : (facingLeft ? -0.4 : 0.4);
+
+        int pivotX = drawX + handOffX + weapSize / 2;
+        int pivotY = drawY + handOffY + weapSize / 2;
+
+        g2.translate(pivotX, pivotY);
+        g2.rotate(tilt);
+        if (facingLeft) {
+            g2.drawImage(weapSprite, -weapSize, -weapSize / 2, weapSize, weapSize, null);
+        } else {
+            g2.drawImage(weapSprite, 0, -weapSize / 2, weapSize, weapSize, null);
+        }
+        g2.setTransform(saved);
+    }
+
+    /** Returns the sprite to use for the slash animation (matches equipped weapon). */
+    private BufferedImage getEquippedWeaponSprite(Hero hero) {
+        domain.gameobjects.Weapon w = hero.getEquippedWeapon();
+        if (w == null) return SpriteRegistry.SWORD;
+        return switch (w.getType()) {
+            case "bow"    -> SpriteRegistry.BOW;
+            case "sword"  -> SpriteRegistry.SWORD;
+            default       -> SpriteRegistry.SWORD;
+        };
     }
 
     // ── Enemies ───────────────────────────────────────────────────────────────
@@ -328,6 +438,9 @@ public class GameScreen extends JPanel
         List<Enemy> enemies = currentState.getEnemies();
         if (enemies == null) return;
 
+        Hero hero = currentState.getHero();
+        long now  = System.currentTimeMillis();
+
         for (Enemy enemy : enemies) {
             int ex = (int) enemy.getX() - GameConfig.TILE_SIZE / 2;
             int ey = (int) enemy.getY() - GameConfig.TILE_SIZE / 2;
@@ -335,9 +448,16 @@ public class GameScreen extends JPanel
             // Shadow beneath enemy
             drawCharacterShadow(g2, (int) enemy.getX(), ey);
 
-            BufferedImage sprite = "sorcerer".equals(enemy.getType())
+            boolean isSorcerer = "sorcerer".equals(enemy.getType());
+            BufferedImage sprite = isSorcerer
                     ? SpriteRegistry.SORCERER[anim.getAnimationFrame()]
                     : SpriteRegistry.KNIGHT[anim.getAnimationFrame()];
+
+            // Draw weapon held by knight
+            if (!isSorcerer) {
+                drawEnemyWeapon(g2, enemy, ex, ey);
+            }
+
             boolean facingLeft = enemy.getVx() < 0;
             if (sprite != null) {
                 if (facingLeft) {
@@ -357,7 +477,46 @@ public class GameScreen extends JPanel
 
             // HP bar
             drawHpBar(g2, enemy, ex, ey);
+
+            // Sorcerer: spawn a visual magic bolt toward hero on its fire interval
+            if (isSorcerer && hero != null) {
+                long lastBolt = lastSorcererBoltTime.getOrDefault(enemy, 0L);
+                if (now - lastBolt >= SORCERER_BOLT_VISUAL_INTERVAL_MS) {
+                    lastSorcererBoltTime.put(enemy, now);
+                    anim.spawnProjectile(
+                            enemy.getX(), enemy.getY(),
+                            hero.getX(),  hero.getY(),
+                            300,  // px/sec — slower than arrow, more menacing
+                            2000, // lifetime ms
+                            SpriteRegistry.MAGIC_STAFF,
+                            new Color(120, 60, 220),  // purple glow
+                            16);
+                }
+            }
         }
+    }
+
+    /** Draws a sword sprite held by a knight enemy at its side. */
+    private void drawEnemyWeapon(Graphics2D g2, Enemy enemy, int ex, int ey) {
+        BufferedImage weapSprite = SpriteRegistry.SWORD_DARK;
+        if (weapSprite == null) return;
+
+        boolean facingLeft = enemy.getVx() < 0;
+        int weapSize = 18;
+        int handOffX = facingLeft ? -weapSize + 4 : GameConfig.TILE_SIZE - 4;
+        int handOffY = GameConfig.TILE_SIZE / 2 - weapSize / 2;
+
+        AffineTransform saved = g2.getTransform();
+        int pivotX = ex + handOffX + weapSize / 2;
+        int pivotY = ey + handOffY + weapSize / 2;
+        g2.translate(pivotX, pivotY);
+        g2.rotate(facingLeft ? -0.4 : 0.4);
+        if (facingLeft) {
+            g2.drawImage(weapSprite, -weapSize, -weapSize / 2, weapSize, weapSize, null);
+        } else {
+            g2.drawImage(weapSprite, 0, -weapSize / 2, weapSize, weapSize, null);
+        }
+        g2.setTransform(saved);
     }
 
     private void drawHpBar(Graphics2D g2, Enemy enemy, int ex, int ey) {
@@ -817,7 +976,24 @@ public class GameScreen extends JPanel
                         (int) enemy.getY() - GameConfig.TILE_SIZE / 2,
                         "-" + damage);
             }
-            anim.startAttack(hero.getX(), hero.getY(), enemy.getX(), enemy.getY());
+
+            domain.gameobjects.Weapon equipped = hero.getEquippedWeapon();
+            boolean isBow = equipped != null && "bow".equals(equipped.getType());
+
+            if (isBow) {
+                // Arrow projectile — travels visually to the target
+                anim.spawnProjectile(
+                        hero.getX(), hero.getY(),
+                        enemy.getX(), enemy.getY(),
+                        520,   // pixels/sec
+                        800,   // lifetime ms
+                        SpriteRegistry.BOW,
+                        new Color(220, 180, 60),
+                        18);
+            } else {
+                // Melee slash arc
+                anim.startAttack(hero.getX(), hero.getY(), enemy.getX(), enemy.getY());
+            }
         }
         repaint();
         requestFocusInWindow();

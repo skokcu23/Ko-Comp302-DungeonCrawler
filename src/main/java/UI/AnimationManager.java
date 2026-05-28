@@ -9,6 +9,7 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -60,13 +61,58 @@ public class AnimationManager {
 
     private final ArrayList<DamageNumber> damageNumbers = new ArrayList<>();
 
+    // ── Projectiles ───────────────────────────────────────────────────────────
+    /** A flying projectile (arrow, magic bolt, etc.) */
+    public static class Projectile {
+        public double x, y;
+        public final double vx, vy;         // pixels/ms
+        public final double angle;          // radians
+        public final long   spawnTime;
+        public final long   lifetimeMs;
+        public final BufferedImage sprite;
+        public final Color  glowColor;      // tint drawn behind sprite
+        public final int    size;
+
+        public Projectile(double x, double y, double targetX, double targetY,
+                          double speedPxPerSec, long lifetimeMs,
+                          BufferedImage sprite, Color glowColor, int size) {
+            this.x          = x;
+            this.y          = y;
+            this.spawnTime  = System.currentTimeMillis();
+            this.lifetimeMs = lifetimeMs;
+            this.sprite     = sprite;
+            this.glowColor  = glowColor;
+            this.size       = size;
+            double dx = targetX - x;
+            double dy = targetY - y;
+            double len = Math.sqrt(dx * dx + dy * dy);
+            if (len < 1) len = 1;
+            double spd = speedPxPerSec / 1000.0; // px/ms
+            this.vx    = dx / len * spd;
+            this.vy    = dy / len * spd;
+            this.angle = Math.atan2(dy, dx);
+        }
+
+        public boolean isAlive() {
+            return System.currentTimeMillis() - spawnTime < lifetimeMs;
+        }
+
+        public void update(long deltMs) {
+            x += vx * deltMs;
+            y += vy * deltMs;
+        }
+    }
+
+    private final List<Projectile> projectiles = new ArrayList<>();
+    private long lastProjectileUpdate = System.currentTimeMillis();
+
     // ─────────────────────────────────────────────────────────────────────────
     // Public API
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
      * Must be called once at the start of every paintComponent() call.
-     * Advances the walk-cycle frame when the interval has elapsed.
+     * Advances the walk-cycle frame and moves all live projectiles.
      */
     public void tick() {
         long now = System.currentTimeMillis();
@@ -74,6 +120,12 @@ public class AnimationManager {
             animationFrame    = (animationFrame + 1) % 4;
             lastAnimationTime = now;
         }
+
+        // Advance projectiles
+        long deltMs = now - lastProjectileUpdate;
+        lastProjectileUpdate = now;
+        projectiles.removeIf(p -> !p.isAlive());
+        for (Projectile p : projectiles) p.update(deltMs);
     }
 
     /** Current walk-cycle index (0-3). Use to index into sprite arrays. */
@@ -218,6 +270,63 @@ public class AnimationManager {
             g2.setColor(new Color(255, 80, 80));
             g2.drawString(dn.text, dn.x, floatY);
             g2.setComposite(prev);
+        }
+    }
+
+    // ── Projectile public API ─────────────────────────────────────────────────
+
+    /**
+     * Fires a new projectile from (originX, originY) toward (targetX, targetY).
+     *
+     * @param speedPxPerSec pixels per second
+     * @param lifetimeMs    how long the projectile lives (automatically despawns)
+     * @param sprite        image to draw (can be null — uses glowColor as fallback)
+     * @param glowColor     coloured circle drawn behind the sprite for magic/glow
+     * @param size          pixel size to render the sprite
+     */
+    public void spawnProjectile(double originX, double originY,
+                                double targetX, double targetY,
+                                double speedPxPerSec, long lifetimeMs,
+                                BufferedImage sprite, Color glowColor, int size) {
+        projectiles.add(new Projectile(originX, originY, targetX, targetY,
+                                       speedPxPerSec, lifetimeMs, sprite, glowColor, size));
+    }
+
+    /** Returns a snapshot of live projectiles (for collision detection in GameManager). */
+    public List<Projectile> getProjectiles() {
+        return projectiles;
+    }
+
+    /**
+     * Draws all live projectiles. Call between world objects and HUD so
+     * projectiles appear above characters.
+     */
+    public void drawProjectiles(Graphics2D g2) {
+        for (Projectile p : projectiles) {
+            AffineTransform saved = g2.getTransform();
+
+            int half = p.size / 2;
+            g2.translate((int) p.x, (int) p.y);
+            g2.rotate(p.angle);
+
+            // Glow halo behind the sprite
+            if (p.glowColor != null) {
+                Composite prev = g2.getComposite();
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
+                g2.setColor(p.glowColor);
+                g2.fillOval(-half - 4, -half - 4, p.size + 8, p.size + 8);
+                g2.setComposite(prev);
+            }
+
+            // Sprite or coloured dot fallback
+            if (p.sprite != null) {
+                g2.drawImage(p.sprite, -half, -half, p.size, p.size, null);
+            } else if (p.glowColor != null) {
+                g2.setColor(p.glowColor);
+                g2.fillOval(-half / 2, -half / 2, half, half);
+            }
+
+            g2.setTransform(saved);
         }
     }
 }

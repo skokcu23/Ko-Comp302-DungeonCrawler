@@ -43,6 +43,11 @@ public class SpriteRegistry {
     public static BufferedImage BOW;           // weapons [5,9] — bow
     public static BufferedImage STAFF;         // weapons [1,5] — wooden staff
     public static BufferedImage DAGGER;        // weapons [4,4] — dagger
+    public static BufferedImage SPEAR;         // weapons [0,7] — spear
+    public static BufferedImage HAMMER;        // weapons [2,4] — hammer / mace
+    public static BufferedImage SHIELD;        // weapons [8,1] — shield
+    public static BufferedImage CROSSBOW;      // weapons [9,7] — crossbow
+    public static BufferedImage MAGIC_STAFF;   // weapons [5,5] — magic staff (sorcerer)
 
     // ── Containers & Objects ──────────────────────────────────────────────────
     public static BufferedImage CHEST_CLOSED;  // containers [0,0] — chest closed
@@ -54,7 +59,10 @@ public class SpriteRegistry {
     // ── Tiles ─────────────────────────────────────────────────────────────────
     public static BufferedImage FLOOR_STONE;   // walls [0,4]  — dark stone floor tile
     public static BufferedImage WALL_STONE;    // walls [0,1]  — brick wall tile
-    public static BufferedImage CANDLE;        // walls [1,6]  — lit candle
+    public static BufferedImage CANDLE;        // walls [1,6]  — lit candle (static alias)
+
+    /** 4-frame candle flicker animation (cols 1-4, row 6 of walls sheet). */
+    public static BufferedImage[] CANDLE_FRAMES;
 
     // Keep old alias so nothing else breaks
     public static BufferedImage CHEST;
@@ -111,6 +119,11 @@ public class SpriteRegistry {
             BOW         = crop(weapons, 5, 9);
             STAFF       = crop(weapons, 1, 5);
             DAGGER      = crop(weapons, 4, 4);
+            SPEAR       = crop(weapons, 0, 7);
+            HAMMER      = crop(weapons, 2, 4);
+            SHIELD      = crop(weapons, 8, 1);
+            CROSSBOW    = crop(weapons, 9, 7);
+            MAGIC_STAFF = crop(weapons, 5, 5);
         }
 
         // Containers sheet — 32×32 grid
@@ -129,7 +142,13 @@ public class SpriteRegistry {
         if (walls != null) {
             WALL_STONE  = crop(walls, 0, 1);
             FLOOR_STONE = crop(walls, 0, 4);
-            CANDLE      = crop(walls, 1, 6);
+            CANDLE      = crop(walls, 1, 6);  // static alias for first frame
+
+            // Candle fire animation — cols 1-4, row 6 (4 frames)
+            CANDLE_FRAMES = new BufferedImage[4];
+            for (int i = 0; i < 4; i++) {
+                CANDLE_FRAMES[i] = crop(walls, i + 1, 6);
+            }
         }
     }
 
