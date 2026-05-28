@@ -1,5 +1,7 @@
 package domain.gameobjects;
 
+import domain.combat.Hitbox;
+
 /**
  * Abstract base for all weapons. Holds attack power and cooldown,
  * which all weapons share. Concrete subclasses (MeleeWeapon, future
@@ -26,4 +28,16 @@ public abstract class Weapon extends Item {
     public double getCooldownSeconds() {
         return cooldownSeconds;
     }
+
+    /**
+     * Constructs the hitbox this weapon produces when its wielder
+     * attacks toward the given click coordinates. The attacker's
+     * position is read from `attacker`; the click coords give the
+     * intended direction.
+     *
+     * Each concrete weapon defines its own attack geometry — arcs,
+     * projectiles, thrusts, etc. — without any special-casing
+     * elsewhere in the codebase.
+     */
+    public abstract Hitbox createAttackHitbox(Character attacker, double clickX, double clickY);
 }
