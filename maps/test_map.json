@@ -871,6 +871,11 @@
             "type": "key",
             "x": 10,
             "y": 15
+        },{
+            "name": "candle",
+            "type": "candle",
+            "x": 12,
+            "y": 15
         },
         {
             "name": "gem",
@@ -882,6 +887,11 @@
             "name": "sword",
             "type": "sword",
             "x": 18,
+            "y": 22
+        },{
+            "name": "bow",
+            "type": "bow",
+            "x": 19,
             "y": 22
         },
         {
