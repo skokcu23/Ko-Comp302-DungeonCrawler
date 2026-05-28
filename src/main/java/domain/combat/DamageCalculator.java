@@ -1,4 +1,4 @@
-package domain.character.combat;
+package domain.combat;
 
 import config.GameConfig;
 import domain.character.Character;
