@@ -5,7 +5,7 @@ import domain.action.ActionContext;
 import domain.character.Character;
 import domain.character.Hero;
 import domain.character.StatType;
-import domain.character.combat.DamageCalculator;
+import domain.combat.DamageCalculator;
 import domain.gameobjects.Weapon;
 import domain.status.AttackCooldownStatus;
 
