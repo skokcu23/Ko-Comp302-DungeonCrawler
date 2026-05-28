@@ -27,9 +27,9 @@ import java.awt.event.*;
 public class GameScreen extends JPanel
         implements GameListener, KeyListener, MouseListener, MouseMotionListener, Screen {
 
-    private Rectangle saveBtnBounds;
-    private boolean saveBtnHovered = false;
-    private Rectangle mainMenuBtnBounds;
+    private final Rectangle saveBtnBounds     = new Rectangle();
+    private final Rectangle mainMenuBtnBounds = new Rectangle();
+    private boolean saveBtnHovered     = false;
     private boolean mainMenuBtnHovered = false;
 
     private static final int HUD_WIDTH = 200;
@@ -56,59 +56,10 @@ public class GameScreen extends JPanel
         SpriteRegistry.init();
 
         setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
-        setLayout(null);
         setFocusable(true);
         addMouseListener(this);
         addMouseMotionListener(this);
-        buildHUDPanel();
         registerKeyBindings();
-    }
-
-    // ── Swing HUD overlay ─────────────────────────────────────────────────────
-
-    private void buildHUDPanel() {
-        JPanel hudPanel = new JPanel();
-        hudPanel.setPreferredSize(new Dimension(HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
-        hudPanel.setOpaque(false);
-        hudPanel.setLayout(new BorderLayout());
-
-        JButton mainMenuBtn = makeHudButton("MAIN MENU");
-        mainMenuBtn.addActionListener(e -> goToMainMenu());
-
-        JButton saveBtn = makeHudButton("SAVE GAME");
-        saveBtn.addActionListener(e -> showSaveDialog());
-
-        JPanel btnWrapper = new JPanel();
-        btnWrapper.setOpaque(false);
-        btnWrapper.setLayout(new BoxLayout(btnWrapper, BoxLayout.Y_AXIS));
-        btnWrapper.setBorder(BorderFactory.createEmptyBorder(0, 10, 12, 10));
-
-        mainMenuBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
-        saveBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        btnWrapper.add(mainMenuBtn);
-        btnWrapper.add(Box.createVerticalStrut(8));
-        btnWrapper.add(saveBtn);
-
-        hudPanel.add(btnWrapper, BorderLayout.SOUTH);
-        add(hudPanel, BorderLayout.EAST);
-    }
-
-    private JButton makeHudButton(String label) {
-        JButton btn = new JButton(label);
-        btn.setFont(new Font("Monospaced", Font.BOLD, 12));
-        btn.setBackground(new Color(60, 60, 75));
-        btn.setForeground(new Color(220, 215, 200));
-        btn.setFocusPainted(false);
-        btn.setBorder(BorderFactory.createLineBorder(new Color(100, 100, 120), 1));
-        btn.setOpaque(true);
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setPreferredSize(new Dimension(HUD_WIDTH - 20, 36));
-        btn.addMouseListener(new MouseAdapter() {
-            public void mouseEntered(MouseEvent e) { btn.setBackground(new Color(80, 80, 100)); }
-            public void mouseExited(MouseEvent e)  { btn.setBackground(new Color(60, 60, 75)); }
-        });
-        return btn;
     }
 
     private void goToMainMenu() {
