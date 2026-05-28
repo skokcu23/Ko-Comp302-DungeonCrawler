@@ -62,6 +62,10 @@ public class GameObjectFactory {
                 object = new Storage(type);
                 break;
 
+            case "candle":
+                object = new Obstacle(type);   // non-walkable decorative tile
+                break;
+
             case "potion": {
                 Consumable potion = new Consumable(type);
                 potion.addAction(Actions.TAKE);

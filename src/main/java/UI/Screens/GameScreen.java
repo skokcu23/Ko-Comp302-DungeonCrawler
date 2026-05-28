@@ -61,6 +61,10 @@ public class GameScreen extends JPanel
     private static final long SORCERER_BOLT_VISUAL_INTERVAL_MS =
             (long)(GameConfig.SORCERER_PROJECTILE_INTERVAL_SECONDS * 1000);
 
+    // Last-facing memory — characters hold their direction when velocity is zero
+    private boolean heroFacingLeft = false;
+    private final java.util.Map<Enemy, Boolean> enemyFacingLeft = new java.util.HashMap<>();
+
     // Screen shake
     private long   shakeStartTime = 0;
     private static final long  SHAKE_DURATION_MS = 250;
@@ -272,12 +276,7 @@ public class GameScreen extends JPanel
             for (int[] pos : candlePositions) {
                 int px = pos[0] * GameConfig.TILE_SIZE;
                 int py = pos[1] * GameConfig.TILE_SIZE;
-                // Warm glow underneath
-                Composite prev = g2.getComposite();
-                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.28f));
-                g2.setColor(new Color(255, 180, 60));
-                g2.fillOval(px - 4, py + 10, GameConfig.TILE_SIZE + 8, GameConfig.TILE_SIZE - 6);
-                g2.setComposite(prev);
+                
                 // Candle sprite
                 g2.drawImage(candleSprite, px, py,
                         GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
@@ -299,7 +298,23 @@ public class GameScreen extends JPanel
         int m = 2;
         int s = GameConfig.TILE_SIZE - m * 2;
 
-        if (obj instanceof Obstacle) {
+        if (obj instanceof Obstacle && "candle".equals(obj.getType())) {
+            // Animated candle placed explicitly in JSON
+            int candleFrame = (int)((System.currentTimeMillis() / 180) % 4);
+            if (SpriteRegistry.CANDLE_FRAMES != null) {
+                // Warm glow underneath
+                Composite prev = g2.getComposite();
+                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.28f));
+                g2.setColor(new Color(255, 180, 60));
+                g2.fillOval(px - 4, py + 10, GameConfig.TILE_SIZE + 8, GameConfig.TILE_SIZE - 6);
+                g2.setComposite(prev);
+                g2.drawImage(SpriteRegistry.CANDLE_FRAMES[candleFrame], px, py,
+                        GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+            } else {
+                g2.setColor(new Color(255, 200, 60));
+                g2.fillOval(px + m, py + m, s, s);
+            }
+        } else if (obj instanceof Obstacle) {
             if (SpriteRegistry.WALL_STONE != null) {
                 g2.drawImage(SpriteRegistry.WALL_STONE, px, py,
                         GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
@@ -360,11 +375,14 @@ public class GameScreen extends JPanel
         // Shadow beneath hero
         drawCharacterShadow(g2, (int) hero.getX(), drawY);
 
-        // Flip sprite horizontally when moving left
-        boolean facingLeft = hero.getVx() < 0;
+        // Update facing only while moving; hold last direction when stopped
+        if (hero.getVx() < 0) heroFacingLeft = true;
+        else if (hero.getVx() > 0) heroFacingLeft = false;
+        boolean facingLeft = heroFacingLeft;
 
+        boolean isIdle = hero.getVx() == 0 && hero.getVy() == 0;
         if (SpriteRegistry.HERO != null) {
-            BufferedImage frame = (hero.getVx() == 0 && hero.getVy() == 0)
+            BufferedImage frame = isIdle
                     ? SpriteRegistry.HERO[0]
                     : SpriteRegistry.HERO[anim.getAnimationFrame()];
             if (facingLeft) {
@@ -453,12 +471,16 @@ public class GameScreen extends JPanel
                     ? SpriteRegistry.SORCERER[anim.getAnimationFrame()]
                     : SpriteRegistry.KNIGHT[anim.getAnimationFrame()];
 
+            // Update facing memory; hold last direction when stopped
+            if (enemy.getVx() < 0) enemyFacingLeft.put(enemy, true);
+            else if (enemy.getVx() > 0) enemyFacingLeft.put(enemy, false);
+            boolean facingLeft = enemyFacingLeft.getOrDefault(enemy, false);
+
             // Draw weapon held by knight
             if (!isSorcerer) {
-                drawEnemyWeapon(g2, enemy, ex, ey);
+                drawEnemyWeapon(g2, enemy, ex, ey, facingLeft);
             }
 
-            boolean facingLeft = enemy.getVx() < 0;
             if (sprite != null) {
                 if (facingLeft) {
                     g2.drawImage(sprite, ex + GameConfig.TILE_SIZE, ey,
@@ -497,11 +519,9 @@ public class GameScreen extends JPanel
     }
 
     /** Draws a sword sprite held by a knight enemy at its side. */
-    private void drawEnemyWeapon(Graphics2D g2, Enemy enemy, int ex, int ey) {
+    private void drawEnemyWeapon(Graphics2D g2, Enemy enemy, int ex, int ey, boolean facingLeft) {
         BufferedImage weapSprite = SpriteRegistry.SWORD_DARK;
         if (weapSprite == null) return;
-
-        boolean facingLeft = enemy.getVx() < 0;
         int weapSize = 18;
         int handOffX = facingLeft ? -weapSize + 4 : GameConfig.TILE_SIZE - 4;
         int handOffY = GameConfig.TILE_SIZE / 2 - weapSize / 2;
