@@ -7,10 +7,14 @@ import config.GameConfig;
 import domain.action.Action;
 import domain.action.ActionContext;
 import domain.action.CompositeAction;
-import domain.action.effects.MeleeAttackEffect;
 import domain.character.Character;
 import domain.character.ShadowClone;
 import domain.character.enemy.Enemy;
+import domain.combat.Hitbox;
+import domain.combat.motion.StaticMotion;
+import domain.combat.policy.HitEachOncePolicy;
+import domain.combat.shape.ArcShape;
+import domain.status.AttackCooldownStatus;
 import domain.world.World;
 
 /**
@@ -105,16 +109,31 @@ public class KnightMeleeStrategy implements AIStrategy {
     }
 
     private void attackTarget(Enemy self, Character target, World world) {
-        ActionContext ctx = new ActionContext(target, self, world);
-        if (KNIGHT_ATTACK_ACTION.canExecute(ctx)) {
-            KNIGHT_ATTACK_ACTION.execute(ctx);
-        }
+        // Cooldown check at the entity level — same shape as AttackEffect
+        // but on AI side, no action ceremony needed.
+        if (self.getStatusContainer().hasStatus(AttackCooldownStatus.class))
+            return;
+
+        double angle = Math.atan2(target.getY() - self.getY(),
+                target.getX() - self.getX());
+
+        Hitbox hitbox = new Hitbox(
+                self,
+                GameConfig.KNIGHT_BASE_ATK,
+                new ArcShape(
+                        GameConfig.KNIGHT_ARC_RADIUS,
+                        Math.toRadians(GameConfig.MELEE_ARC_HALF_ANGLE_DEG)),
+                new StaticMotion(),
+                new HitEachOncePolicy(),
+                "knight_swing",
+                self.getX(),
+                self.getY(),
+                angle,
+                GameConfig.MELEE_HITBOX_LIFETIME_SECONDS);
+
+        self.getStatusContainer().add(
+                new AttackCooldownStatus(GameConfig.KNIGHT_ATTACK_COOLDOWN_SECONDS));
+        world.spawnHitbox(hitbox);
     }
 
-    // Action attached to all knights — shared instance.
-    private static final Action KNIGHT_ATTACK_ACTION = new CompositeAction(
-            "attack",
-            List.of(new MeleeAttackEffect(
-                    GameConfig.KNIGHT_BASE_ATK,
-                    GameConfig.KNIGHT_ATTACK_COOLDOWN_SECONDS)));
 }
