@@ -139,25 +139,27 @@ public class PlayManager implements World {
     }
 
     private Character findCharacterAt(int tileX, int tileY) {
-        // Find any character whose pixel center falls inside the clicked tile.
-        int tilePixelX = tileX * GameConfig.TILE_SIZE;
-        int tilePixelY = tileY * GameConfig.TILE_SIZE;
-        int tilePixelEndX = tilePixelX + GameConfig.TILE_SIZE;
-        int tilePixelEndY = tilePixelY + GameConfig.TILE_SIZE;
+
+        int searchStartX = (tileX - 1) * GameConfig.TILE_SIZE;
+        int searchStartY = (tileY - 1) * GameConfig.TILE_SIZE;
+
+        int searchEndX = (tileX + 2) * GameConfig.TILE_SIZE;
+        int searchEndY = (tileY + 2) * GameConfig.TILE_SIZE;
 
         for (Enemy e : enemies) {
-            if (e.getX() >= tilePixelX && e.getX() < tilePixelEndX
-                    && e.getY() >= tilePixelY && e.getY() < tilePixelEndY) {
+            if (e.getX() >= searchStartX && e.getX() < searchEndX
+                    && e.getY() >= searchStartY && e.getY() < searchEndY) {
                 return e;
             }
-
         }
+
         for (ShadowClone c : clones) {
-            if (c.getX() >= tilePixelX && c.getX() < tilePixelEndX
-                    && c.getY() >= tilePixelY && c.getY() < tilePixelEndY) {
+            if (c.getX() >= searchStartX && c.getX() < searchEndX
+                    && c.getY() >= searchStartY && c.getY() < searchEndY) {
                 return c;
             }
         }
+
         return null;
     }
 
