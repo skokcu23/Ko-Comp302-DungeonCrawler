@@ -6,6 +6,7 @@ import domain.character.Character;
 import domain.character.Hero;
 import domain.character.ShadowClone;
 import domain.character.enemy.Enemy;
+import domain.combat.Hitbox;
 
 /**
  * The mutable game world that statuses and effects act upon.
@@ -62,4 +63,15 @@ public interface World {
     List<ShadowClone> getClones();
 
     List<Character> getPursueTargets();
+
+    List<Hitbox> getHitboxes();
+
+    void spawnHitbox(Hitbox hitbox);
+
+    /**
+     * Returns all characters in the world (hero, enemies, clones).
+     * Used by the collision system to test hitbox impacts against every
+     * possible target.
+     */
+    List<Character> getAllCharacters();
 }

@@ -9,6 +9,7 @@ import domain.action.ClickResult;
 import domain.character.Hero;
 import domain.character.ShadowClone;
 import domain.character.enemy.Enemy;
+import domain.combat.Hitbox;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.Item;
 import domain.world.Map;
@@ -29,6 +30,7 @@ public class PlayManager implements World {
     private List<Enemy> enemies = new ArrayList<>();
     private InputHandler inputHandler;
     private List<ShadowClone> clones = new ArrayList<>(); // NEW
+    private final List<Hitbox> hitboxes = new ArrayList<>();
 
     // ========================
     // CONSTRUCTOR
@@ -263,5 +265,25 @@ public class PlayManager implements World {
             targets.add(hero);
         targets.addAll(clones);
         return targets;
+    }
+
+    @Override
+    public List<Hitbox> getHitboxes() {
+        return hitboxes;
+    }
+
+    @Override
+    public void spawnHitbox(Hitbox hitbox) {
+        hitboxes.add(hitbox);
+    }
+
+    @Override
+    public List<Character> getAllCharacters() {
+        List<Character> all = new ArrayList<>();
+        if (hero != null)
+            all.add(hero);
+        all.addAll(enemies);
+        all.addAll(clones);
+        return all;
     }
 }
