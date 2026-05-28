@@ -142,11 +142,11 @@ public class SpriteRegistry {
         if (walls != null) {
             WALL_STONE  = crop(walls, 0, 1);
             FLOOR_STONE = crop(walls, 0, 4);
-            CANDLE      = crop(walls, 1, 6);  // static alias for first frame
+            CANDLE      = crop(walls, 1, 6);  
 
             // Candle fire animation — cols 1-4, row 6 (4 frames)
-            CANDLE_FRAMES = new BufferedImage[4];
-            for (int i = 0; i < 4; i++) {
+            CANDLE_FRAMES = new BufferedImage[8];
+            for (int i = 0; i < 8; i++) {
                 CANDLE_FRAMES[i] = crop(walls, i + 1, 6);
             }
         }
