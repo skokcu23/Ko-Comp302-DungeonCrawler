@@ -43,6 +43,11 @@ public class SpriteRegistry {
     public static BufferedImage BOW;           // weapons [5,9] — bow
     public static BufferedImage STAFF;         // weapons [1,5] — wooden staff
     public static BufferedImage DAGGER;        // weapons [4,4] — dagger
+    public static BufferedImage SPEAR;         // weapons [0,7] — spear
+    public static BufferedImage HAMMER;        // weapons [2,4] — hammer / mace
+    public static BufferedImage SHIELD;        // weapons [8,1] — shield
+    public static BufferedImage CROSSBOW;      // weapons [9,7] — crossbow
+    public static BufferedImage MAGIC_STAFF;   // weapons [5,5] — magic staff (sorcerer)
 
     // ── Containers & Objects ──────────────────────────────────────────────────
     public static BufferedImage CHEST_CLOSED;  // containers [0,0] — chest closed
@@ -54,7 +59,16 @@ public class SpriteRegistry {
     // ── Tiles ─────────────────────────────────────────────────────────────────
     public static BufferedImage FLOOR_STONE;   // walls [0,4]  — dark stone floor tile
     public static BufferedImage WALL_STONE;    // walls [0,1]  — brick wall tile
-    public static BufferedImage CANDLE;        // walls [1,6]  — lit candle
+    public static BufferedImage CANDLE;        // walls [1,6]  — lit candle (static alias)
+
+    /** 8-frame candle flame animation (cols 1-8, row 6 of walls sheet). */
+    public static BufferedImage[] CANDLE_FRAMES;
+
+    /** 8-frame candle base/body animation (cols 1-8, row 7 of walls sheet). */
+    public static BufferedImage[] CANDLE_BASE_FRAMES;
+
+    /** Arrow — a thin 8x32 crop from the SPEAR sprite, used for bow projectiles. */
+    public static BufferedImage ARROW;
 
     // Keep old alias so nothing else breaks
     public static BufferedImage CHEST;
@@ -69,7 +83,7 @@ public class SpriteRegistry {
         BufferedImage weapons    = load("Graphics Asset Pack/weapons x2.png");
         BufferedImage containers = load("Graphics Asset Pack/containers x2.png");
         BufferedImage walls      = load("Graphics Asset Pack/walls and statics x2.png");
-        BufferedImage bagSheet = load("Graphics Asset Pack/bag - empty.png");
+        // BufferedImage bagSheet = load("Graphics Asset Pack/bag - empty.png"); // image removed — re-enable when asset is back
         // Characters — each row has 4 walk frames at 32×32; heads extend 8px into row above
         if (characters != null) {
             HERO     = new BufferedImage[4];
@@ -81,9 +95,9 @@ public class SpriteRegistry {
                 SORCERER[i] = cropPixel(characters, i * 32, 216, 32, 40);
             }
         }
-        if (bagSheet != null) {
-            BAG = bagSheet;   // use the whole image — it's already one sprite
-        }
+        // if (bagSheet != null) {
+        //     BAG = bagSheet;   // use the whole image — it's already one sprite
+        // }
 
         // Items sheet — 32×32 grid
         if (items != null) {
@@ -108,9 +122,14 @@ public class SpriteRegistry {
             SWORD_FANCY = crop(weapons, 4, 1);
             SWORD_DARK  = crop(weapons, 4, 3);
             AXE         = crop(weapons, 3, 2);
-            BOW         = crop(weapons, 5, 9);
+            BOW         = cropPixel(weapons,6*32,8*32,32,64); // bow: col 5, row 9
             STAFF       = crop(weapons, 1, 5);
             DAGGER      = crop(weapons, 4, 4);
+            SPEAR       = crop(weapons, 0, 7);
+            HAMMER      = crop(weapons, 2, 4);
+            SHIELD      = crop(weapons, 8, 1);
+            CROSSBOW    = crop(weapons, 9, 7);
+            MAGIC_STAFF = crop(weapons, 5, 5);
         }
 
         // Containers sheet — 32×32 grid
@@ -129,7 +148,23 @@ public class SpriteRegistry {
         if (walls != null) {
             WALL_STONE  = crop(walls, 0, 1);
             FLOOR_STONE = crop(walls, 0, 4);
-            CANDLE      = crop(walls, 1, 6);
+            CANDLE      = cropPixel(walls, 1*32, 6*32, 32, 32); // single static frame (col 1, row 6)
+
+            // Candle flame animation — cols 1-8, row 6 (8 frames)
+            CANDLE_FRAMES = new BufferedImage[8];
+            for (int i = 0; i < 8; i++) {
+                CANDLE_FRAMES[i] = crop(walls, i + 1, 6);
+            }
+
+            // Candle base/body animation — cols 1-8, row 7 (8 frames)
+            CANDLE_BASE_FRAMES = new BufferedImage[8];
+            for (int i = 0; i < 8; i++) {
+                CANDLE_BASE_FRAMES[i] = crop(walls, i + 1, 7);
+            }
+        }
+
+        if (weapons != null) {
+            ARROW = cropPixel(weapons,5*32,8*32,32,64);
         }
     }
 

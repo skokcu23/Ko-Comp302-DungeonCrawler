@@ -1,35 +1,25 @@
 package UI.Screens;
 
-import java.awt.image.BufferedImage;
 import domain.action.Action;
 import domain.action.ActionContext;
 import domain.action.ClickResult;
 import domain.character.Hero;
-import domain.character.ShadowClone;
-import domain.character.Stats;
-import domain.character.enemy.Enemy;
-import domain.gameobjects.Armor;
-import domain.gameobjects.Chest;
+import domain.character.Character;
 import domain.gameobjects.GameObject;
-import domain.gameobjects.Inventory;
-import domain.gameobjects.Item;
-import domain.gameobjects.Obstacle;
-import domain.gameobjects.Ring;
-import domain.gameobjects.Weapon;
 import UI.AnimationManager;
+import UI.CombatHandler;
 import UI.GameListener;
+import UI.GameRenderer;
+import UI.SpriteRegistry;
 import domain.world.GameState;
-import domain.world.Map;
 import UI.Screen;
 import UI.ScreenManager;
-import UI.SpriteRegistry;
 import domain.world.Targetable;
 import domain.world.World;
 import config.GameConfig;
-import config.InventoryLayout;
 import controller.GameManager;
-import domain.character.Character;
 import javax.swing.*;
+import javax.swing.KeyStroke;
 import java.util.List;
 import java.awt.*;
 import java.awt.event.*;
@@ -37,9 +27,9 @@ import java.awt.event.*;
 public class GameScreen extends JPanel
         implements GameListener, KeyListener, MouseListener, MouseMotionListener, Screen {
 
-    private Rectangle saveBtnBounds;
-    private boolean saveBtnHovered = false;
-    private Rectangle mainMenuBtnBounds;
+    private final Rectangle saveBtnBounds     = new Rectangle();
+    private final Rectangle mainMenuBtnBounds = new Rectangle();
+    private boolean saveBtnHovered     = false;
     private boolean mainMenuBtnHovered = false;
 
     private static final int HUD_WIDTH = 200;
@@ -48,80 +38,28 @@ public class GameScreen extends JPanel
     private ScreenManager screenManager;
     private GameState currentState;
 
-    /** All animation state is owned here — GameScreen only calls it. */
-    private final AnimationManager anim = new AnimationManager();
+    private final AnimationManager anim     = new AnimationManager();
+    private final GameRenderer     renderer = new GameRenderer(anim);
+    private final CombatHandler    combat;
 
     // Screen shake
     private long shakeStartTime = 0;
     private static final long SHAKE_DURATION_MS = 250;
-    private static final int SHAKE_INTENSITY = 4;
-    private final java.util.Random shakeRandom = new java.util.Random();
+    private static final int  SHAKE_INTENSITY   = 4;
+    private final java.util.Random shakeRandom  = new java.util.Random();
 
     public GameScreen(ScreenManager screenManager, GameManager gameManager) {
         this.screenManager = screenManager;
-        this.gameManager = gameManager;
+        this.gameManager   = gameManager;
+        this.combat        = new CombatHandler(gameManager, anim, this::repaint);
 
         SpriteRegistry.init();
 
         setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
-        setLayout(null);
         setFocusable(true);
-        addKeyListener(this);
         addMouseListener(this);
         addMouseMotionListener(this);
-        buildHUDPanel();
-    }
-
-    // ── Swing HUD overlay ─────────────────────────────────────────────────────
-
-    private void buildHUDPanel() {
-        JPanel hudPanel = new JPanel();
-        hudPanel.setPreferredSize(new Dimension(HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
-        hudPanel.setOpaque(false);
-        hudPanel.setLayout(new BorderLayout());
-
-        JButton mainMenuBtn = makeHudButton("MAIN MENU");
-        mainMenuBtn.addActionListener(e -> goToMainMenu());
-
-        JButton saveBtn = makeHudButton("SAVE GAME");
-        saveBtn.addActionListener(e -> showSaveDialog());
-
-        JPanel btnWrapper = new JPanel();
-        btnWrapper.setOpaque(false);
-        btnWrapper.setLayout(new BoxLayout(btnWrapper, BoxLayout.Y_AXIS));
-        btnWrapper.setBorder(BorderFactory.createEmptyBorder(0, 10, 12, 10));
-
-        mainMenuBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
-        saveBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        btnWrapper.add(mainMenuBtn);
-        btnWrapper.add(Box.createVerticalStrut(8));
-        btnWrapper.add(saveBtn);
-
-        hudPanel.add(btnWrapper, BorderLayout.SOUTH);
-        add(hudPanel, BorderLayout.EAST);
-    }
-
-    private JButton makeHudButton(String label) {
-        JButton btn = new JButton(label);
-        btn.setFont(new Font("Monospaced", Font.BOLD, 12));
-        btn.setBackground(new Color(60, 60, 75));
-        btn.setForeground(new Color(220, 215, 200));
-        btn.setFocusPainted(false);
-        btn.setBorder(BorderFactory.createLineBorder(new Color(100, 100, 120), 1));
-        btn.setOpaque(true);
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setPreferredSize(new Dimension(HUD_WIDTH - 20, 36));
-        btn.addMouseListener(new MouseAdapter() {
-            public void mouseEntered(MouseEvent e) {
-                btn.setBackground(new Color(80, 80, 100));
-            }
-
-            public void mouseExited(MouseEvent e) {
-                btn.setBackground(new Color(60, 60, 75));
-            }
-        });
-        return btn;
+        registerKeyBindings();
     }
 
     private void goToMainMenu() {
@@ -169,9 +107,7 @@ public class GameScreen extends JPanel
         SwingUtilities.invokeLater(this::requestFocusInWindow);
     }
 
-    @Override
-    public void onExit() {
-    }
+    @Override public void onExit() { }
 
     @Override
     public void onRepaint(GameState state) {
@@ -184,754 +120,150 @@ public class GameScreen extends JPanel
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        if (currentState == null)
-            return;
+        if (currentState == null) return;
 
-        Graphics2D g2 = (Graphics2D) g;
-        Map map = currentState.getMap();
-        Hero hero = currentState.getHero();
-        if (map == null)
-            return;
+        Graphics2D g2   = (Graphics2D) g;
+        Hero       hero = currentState.getHero();
+        if (currentState.getMap() == null) return;
 
-        // Advance walk-cycle frame counter
         anim.tick();
+        combat.checkProjectileHits();
 
-        // Screen shake — offset entire transform for SHAKE_DURATION_MS
+        // Screen shake
         java.awt.geom.AffineTransform baseTransform = g2.getTransform();
         long shakeAge = System.currentTimeMillis() - shakeStartTime;
         if (shakeAge < SHAKE_DURATION_MS) {
             float shakeFade = 1f - (float) shakeAge / SHAKE_DURATION_MS;
-            int dx = (int) ((shakeRandom.nextInt(SHAKE_INTENSITY * 2 + 1) - SHAKE_INTENSITY) * shakeFade);
-            int dy = (int) ((shakeRandom.nextInt(SHAKE_INTENSITY * 2 + 1) - SHAKE_INTENSITY) * shakeFade);
+            int dx = (int)((shakeRandom.nextInt(SHAKE_INTENSITY * 2 + 1) - SHAKE_INTENSITY) * shakeFade);
+            int dy = (int)((shakeRandom.nextInt(SHAKE_INTENSITY * 2 + 1) - SHAKE_INTENSITY) * shakeFade);
             g2.translate(dx, dy);
         }
 
-        drawMap(g2, map);
-        drawHero(g2, hero);
-        drawEnemies(g2);
-        drawClones(g2);
-        anim.drawDamageNumbers(g2);
+        renderer.renderWorld(g2, currentState);
+        renderer.renderOverlays(g2);
 
-        // Restore transform before vignette + HUD so they don't shake
         g2.setTransform(baseTransform);
 
-        drawVignette(g2);
-        drawHUD(g2, hero);
+        renderer.renderVignette(g2);
+        renderer.renderHUD(g2, hero, HUD_WIDTH, saveBtnBounds, saveBtnHovered,
+                mainMenuBtnBounds, mainMenuBtnHovered);
     }
 
-    // ── Map ───────────────────────────────────────────────────────────────────
-
-    private void drawMap(Graphics2D g2, Map map) {
-        GameObject[][] grid = map.getGrid();
-
-        for (int tx = 0; tx < map.getWidth(); tx++) {
-            for (int ty = 0; ty < map.getHeight(); ty++) {
-                int px = tx * GameConfig.TILE_SIZE;
-                int py = ty * GameConfig.TILE_SIZE;
-
-                // Floor tile
-                drawFloor(g2, px, py);
-
-                GameObject obj = grid[tx][ty];
-                if (obj != null)
-                    drawObject(g2, obj, px, py);
-            }
-        }
-    }
-
-    private void drawFloor(Graphics2D g2, int px, int py) {
-        if (SpriteRegistry.FLOOR_STONE != null) {
-            g2.drawImage(SpriteRegistry.FLOOR_STONE, px, py,
-                    GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
-        } else {
-            g2.setColor(new Color(220, 215, 200));
-            g2.fillRect(px, py, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
-        }
-    }
-
-    private void drawObject(Graphics2D g2, GameObject obj, int px, int py) {
-        int m = 2;
-        int s = GameConfig.TILE_SIZE - m * 2;
-
-        if (obj instanceof Obstacle) {
-            if (SpriteRegistry.WALL_STONE != null) {
-                g2.drawImage(SpriteRegistry.WALL_STONE, px, py,
-                        GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
-            } else {
-                g2.setColor(new Color(60, 60, 60));
-                g2.fillRect(px + m, py + m, s, s);
-            }
-        } else if (obj instanceof Chest chest) {
-            // Use open sprite if chest has been opened (items list changed)
-            BufferedImage chestSprite = chest.getItems().isEmpty()
-                    ? SpriteRegistry.CHEST_OPEN
-                    : SpriteRegistry.CHEST_CLOSED;
-            if (chestSprite == null)
-                chestSprite = SpriteRegistry.CHEST;
-            if (chestSprite != null) {
-                g2.drawImage(chestSprite, px, py, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
-            } else {
-                g2.setColor(new Color(180, 130, 50));
-                g2.fillRect(px + m, py + m, s, s);
-            }
-        } else if (obj instanceof Item item) {
-            // Bob: gentle sine-wave float up and down (period ~800ms, amplitude 3px)
-            int bob = (int) (Math.sin(System.currentTimeMillis() / 400.0 + px * 0.3) * 3);
-
-            // Sprite on top of glow, shifted by bob offset
-            BufferedImage itemSprite = getItemSprite(item.getType());
-            if (itemSprite != null) {
-                g2.drawImage(itemSprite, px, py + bob, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
-            } else {
-                g2.setColor(new Color(50, 200, 80));
-                g2.fillOval(px + m, py + m + bob, s, s);
-            }
-        }
-    }
-
-    // ── Hero ──────────────────────────────────────────────────────────────────
-
-    /** Small dark oval drawn under a character to give a grounded shadow effect. */
-    private void drawCharacterShadow(Graphics2D g2, int cx, int cy) {
-        int sw = GameConfig.TILE_SIZE - 8;
-        int sh = 6;
-        Composite prev = g2.getComposite();
-        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
-        g2.setColor(new Color(0, 0, 0));
-        g2.fillOval(cx - sw / 2 + 4, cy + GameConfig.TILE_SIZE / 2 - sh / 2, sw, sh);
-        g2.setComposite(prev);
-    }
-
-    private void drawHero(Graphics2D g2, Hero hero) {
-        if (hero == null)
-            return;
-
-        int drawX = (int) hero.getX() - GameConfig.TILE_SIZE / 2;
-        int drawY = (int) hero.getY() - GameConfig.TILE_SIZE / 2;
-        int w = GameConfig.TILE_SIZE;
-        int h = GameConfig.TILE_SIZE;
-
-        // Shadow beneath hero
-        drawCharacterShadow(g2, (int) hero.getX(), drawY);
-
-        // Flip sprite horizontally when moving left
-        boolean facingLeft = hero.getVx() < 0;
-
-        if (SpriteRegistry.HERO != null) {
-            BufferedImage frame = (hero.getVx() == 0 && hero.getVy() == 0) ? SpriteRegistry.HERO[0]
-                    : SpriteRegistry.HERO[anim.getAnimationFrame()];
-            if (facingLeft) {
-                g2.drawImage(frame, drawX + w, drawY, -w, h, null);
-            } else {
-                g2.drawImage(frame, drawX, drawY, w, h, null);
-            }
-        } else {
-            g2.setColor(new Color(50, 120, 220));
-            g2.fillOval(drawX, drawY, w, h);
-        }
-
-        // Sword slash drawn over the hero sprite
-        anim.drawAttackAnimation(g2, SpriteRegistry.SWORD);
-    }
-
-    // ── Enemies ───────────────────────────────────────────────────────────────
-
-    private void drawEnemies(Graphics2D g2) {
-        List<Enemy> enemies = currentState.getEnemies();
-        if (enemies == null)
-            return;
-
-        for (Enemy enemy : enemies) {
-            int ex = (int) enemy.getX() - GameConfig.TILE_SIZE / 2;
-            int ey = (int) enemy.getY() - GameConfig.TILE_SIZE / 2;
-
-            // Shadow beneath enemy
-            drawCharacterShadow(g2, (int) enemy.getX(), ey);
-
-            BufferedImage sprite = "sorcerer".equals(enemy.getType())
-                    ? SpriteRegistry.SORCERER[anim.getAnimationFrame()]
-                    : SpriteRegistry.KNIGHT[anim.getAnimationFrame()];
-            boolean facingLeft = enemy.getVx() < 0;
-            if (sprite != null) {
-                if (facingLeft) {
-                    g2.drawImage(sprite, ex + GameConfig.TILE_SIZE, ey,
-                            -GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
-                } else {
-                    g2.drawImage(sprite, ex, ey,
-                            GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
-                }
-            } else {
-                g2.setColor(anim.isFlashing(enemy) ? new Color(255, 80, 80) : new Color(200, 50, 50));
-                g2.fillOval(ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
-            }
-
-            // Red flash overlay on hit
-            anim.drawHitFlash(g2, enemy, ex, ey);
-
-            // HP bar
-            drawHpBar(g2, enemy, ex, ey);
-        }
-    }
-
-    private void drawHpBar(Graphics2D g2, Enemy enemy, int ex, int ey) {
-        // maxHp: knight=20, sorcerer=10 (matches CharacterFactory)
-        int maxHp = "sorcerer".equals(enemy.getType())
-                ? GameConfig.SORCERER_STARTING_HP
-                : GameConfig.KNIGHT_STARTING_HP;
-        int currentHp = Math.max(0, enemy.getStats().getHp());
-
-        int barW = GameConfig.TILE_SIZE;
-        int barH = 4;
-        int barX = ex;
-        int barY = ey - 6;
-
-        g2.setColor(new Color(80, 0, 0));
-        g2.fillRect(barX, barY, barW, barH);
-
-        double ratio = Math.min(1.0, (double) currentHp / maxHp);
-        // Green → yellow → red based on health
-        Color barColor = ratio > 0.5
-                ? new Color(50, 200, 50)
-                : ratio > 0.25 ? new Color(220, 180, 0) : new Color(220, 50, 50);
-        g2.setColor(barColor);
-        g2.fillRect(barX, barY, (int) (barW * ratio), barH);
-    }
-
-    // ── Shadow clones ─────────────────────────────────────────────────────────
-
-    private void drawClones(Graphics2D g2) {
-        List<ShadowClone> clones = currentState.getClones();
-        if (clones == null)
-            return;
-
-        for (ShadowClone clone : clones) {
-            int cx = (int) clone.getX() - GameConfig.TILE_SIZE / 2;
-            int cy = (int) clone.getY() - GameConfig.TILE_SIZE / 2;
-
-            if (SpriteRegistry.HERO != null) {
-                Composite prev = g2.getComposite();
-                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.55f));
-                g2.drawImage(SpriteRegistry.HERO[anim.getAnimationFrame()],
-                        cx, cy, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
-                g2.setComposite(prev);
-            } else {
-                g2.setColor(new Color(50, 120, 220, 140));
-                g2.fillOval(cx, cy, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
-            }
-        }
-    }
-
-    // ── Vignette ──────────────────────────────────────────────────────────────
-
-    private void drawVignette(Graphics2D g2) {
-        int w = GameConfig.MAP_PIXEL_WIDTH;
-        int h = GameConfig.MAP_PIXEL_HEIGHT;
-        // Radial gradient: transparent in centre, dark brown at edges
-        java.awt.RadialGradientPaint vignette = new java.awt.RadialGradientPaint(
-                w / 2f, h / 2f, // centre
-                Math.max(w, h) * 0.72f, // radius — reaches the corners
-                new float[] { 0.45f, 1.0f },
-                new Color[] { new Color(0, 0, 0, 0), new Color(15, 8, 4, 190) });
-        Composite prev = g2.getComposite();
-        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
-        g2.setPaint(vignette);
-        g2.fillRect(0, 0, w, h);
-        g2.setPaint(null);
-        g2.setComposite(prev);
-    }
-
-    // ── Screen shake trigger ──────────────────────────────────────────────────
+    // ── Screen shake trigger ─────────────────────────────────────────────────
 
     /** Call this whenever the hero takes damage to start the shake. */
     public void triggerScreenShake() {
         shakeStartTime = System.currentTimeMillis();
     }
 
-    // ── HUD ───────────────────────────────────────────────────────────────────
+    // ── Key bindings (WHEN_IN_FOCUSED_WINDOW so mouse clicks never break movement) ──
 
-    private void drawHUD(Graphics2D g2, Hero hero) {
-        int x = GameConfig.MAP_PIXEL_WIDTH;
-        g2.setColor(new Color(30, 30, 30));
-        g2.fillRect(x, 0, HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT);
+    private void registerKeyBindings() {
+        int[] keys = {
+            KeyEvent.VK_W, KeyEvent.VK_A, KeyEvent.VK_S, KeyEvent.VK_D,
+            KeyEvent.VK_UP, KeyEvent.VK_LEFT, KeyEvent.VK_DOWN, KeyEvent.VK_RIGHT,
+            KeyEvent.VK_E, KeyEvent.VK_SPACE, KeyEvent.VK_ESCAPE
+        };
 
-        if (hero == null)
-            return;
+        InputMap  im = getInputMap(WHEN_IN_FOCUSED_WINDOW);
+        ActionMap am = getActionMap();
 
-        Stats stats = hero.getStats();
-        g2.setFont(new Font("Monospaced", Font.BOLD, 14));
-        g2.setColor(Color.WHITE);
-        g2.drawString("STATS", x + 10, 25);
+        for (int key : keys) {
+            String pressName   = "press_"   + key;
+            String releaseName = "release_" + key;
 
-        // HP bar
-        drawStatBar(g2, x + 10, 35, 175, 10,
-                stats.getHp(), GameConfig.HERO_STARTING_HP,
-                new Color(200, 50, 50), new Color(50, 180, 50), "HP");
+            im.put(KeyStroke.getKeyStroke(key, 0, false), pressName);
+            im.put(KeyStroke.getKeyStroke(key, 0, true),  releaseName);
 
-        // Energy bar
-        drawStatBar(g2, x + 10, 55, 175, 10,
-                stats.getEnergy(), GameConfig.HERO_STARTING_ENERGY,
-                new Color(60, 60, 60), new Color(60, 180, 220), "EN");
-
-        g2.setFont(new Font("Monospaced", Font.PLAIN, 11));
-        g2.setColor(Color.LIGHT_GRAY);
-        g2.drawString("MANA:   " + stats.getMana(), x + 10, 75);
-        g2.drawString("STR:    " + stats.getStr(), x + 10, 90);
-        g2.drawString("DEF:    " + stats.getDef(), x + 10, 105);
-        g2.drawString("STR:    " + stats.getStr(), x + 10, 120);
-        g2.drawString("DEF:    " + stats.getDef(), x + 10, 135);
-
-        drawInventory(g2, hero, x);
-        drawHudButtons(g2, x);
-    }
-
-    private void drawInventory(Graphics2D g2, Hero hero, int hudX) {
-        g2.setColor(Color.WHITE);
-        g2.setFont(new Font("Monospaced", Font.BOLD, 13));
-        g2.drawString("INVENTORY", hudX + 10, 163);
-
-        // Bag sprite as background — all positions come from InventoryLayout.
-        int bagX = InventoryLayout.bagX(hudX);
-        int bagY = InventoryLayout.bagY();
-        int bagW = InventoryLayout.BAG_WIDTH;
-        int bagH = InventoryLayout.BAG_HEIGHT;
-
-        if (SpriteRegistry.BAG != null) {
-            g2.drawImage(SpriteRegistry.BAG, bagX, bagY, bagW, bagH, null);
-        } else {
-            g2.setColor(new Color(50, 40, 30));
-            g2.fillRoundRect(bagX, bagY, bagW, bagH, 8, 8);
-        }
-
-        int cellW = InventoryLayout.cellWidth();
-        int cellH = InventoryLayout.cellHeight();
-
-        Inventory inv = hero.getInventory();
-        for (int row = 0; row < InventoryLayout.ROWS; row++) {
-            for (int col = 0; col < InventoryLayout.COLS; col++) {
-                int idx = row * InventoryLayout.COLS + col;
-                int sx = InventoryLayout.slotPixelX(col, hudX);
-                int sy = InventoryLayout.slotPixelY(row);
-
-                Item item = inv.getItem(idx);
-                if (item != null) {
-                    int pad = 3;
-                    BufferedImage sprite = getItemSprite(item.getType());
-                    if (sprite != null) {
-                        g2.drawImage(sprite,
-                                sx + pad, sy + pad,
-                                cellW - pad * 2, cellH - pad * 2,
-                                null);
-                    } else {
-                        g2.setColor(itemColor(item.getType()));
-                        g2.fillOval(sx + pad + 2, sy + pad + 2,
-                                cellW - pad * 2 - 4, cellH - pad * 2 - 4);
-                        g2.setColor(Color.WHITE);
-                        g2.setFont(new Font("Monospaced", Font.BOLD, 9));
-                        g2.drawString(item.getType().substring(0, 1).toUpperCase(),
-                                sx + cellW / 2 - 3, sy + cellH / 2 + 4);
-                    }
+            final int k = key;
+            am.put(pressName,   new AbstractAction() {
+                @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                    gameManager.keyPressed(k);
                 }
-            }
+            });
+            am.put(releaseName, new AbstractAction() {
+                @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                    gameManager.keyReleased(k);
+                }
+            });
         }
-
-        // ── Equipment slots (weapon / armor / ring) ───────────────────────────
-        int equipY = bagY + bagH + 20;
-        int startX = hudX + 5;
-        int bigSlot = 48;
-        int eq1X = startX;
-        int eq2X = startX + bigSlot + 6;
-        int eq3X = startX + (bigSlot + 6) * 2;
-
-        g2.setColor(Color.WHITE);
-        g2.setFont(new Font("Monospaced", Font.BOLD, 13));
-        g2.drawString("EQUIPPED", hudX + 10, equipY - 4);
-
-        // Weapon slot
-        drawEquipSlot(g2, eq1X, equipY, bigSlot,
-                hero.getEquippedWeapon(),
-                "WPN", new Color(180, 130, 60));
-
-        // Armor slot
-        drawEquipSlot(g2, eq2X, equipY, bigSlot,
-                hero.getEquippedArmor(),
-                "ARM", new Color(80, 120, 180));
-
-        // Ring slot
-        drawEquipSlot(g2, eq3X, equipY, bigSlot,
-                hero.getEquippedRing(),
-                "RNG", new Color(180, 80, 180));
-
-        // Labels under slots
-        g2.setFont(new Font("Monospaced", Font.PLAIN, 9));
-        g2.setColor(new Color(160, 160, 160));
-        g2.drawString("Weapon", eq1X + 2, equipY + bigSlot + 11);
-        g2.drawString("Armor", eq2X + 5, equipY + bigSlot + 11);
-        g2.drawString("Ring", eq3X + 8, equipY + bigSlot + 11);
-
-        // Active bonuses summary
-        int bonusY = equipY + bigSlot + 28;
-        g2.setFont(new Font("Monospaced", Font.PLAIN, 11));
-        g2.setColor(new Color(200, 200, 160));
-
-        Weapon w = hero.getEquippedWeapon();
-        Armor a = hero.getEquippedArmor();
-        Ring r = hero.getEquippedRing();
-        if (w != null)
-            g2.drawString("+" + w.getAtk() + " ATK  (" + w.getType() + ")", hudX + 10, bonusY);
-        if (a != null)
-            g2.drawString("+" + a.getDefBonus() + " DEF  (" + a.getType() + ")", hudX + 10, bonusY + 16);
-        if (r != null)
-            g2.drawString("+" + r.getStrBonus() + " STR  (" + r.getType() + ")", hudX + 10, bonusY + 32);
-    }
-
-    /** Draws one backpack slot (with item sprite or empty). */
-    private void drawSlot(Graphics2D g2, int sx, int sy, int size, Item item, boolean highlight) {
-        g2.setColor(highlight ? new Color(90, 90, 110) : new Color(60, 60, 75));
-        g2.fillRect(sx, sy, size - 2, size - 2);
-        g2.setColor(highlight ? new Color(180, 160, 80) : Color.GRAY);
-        g2.drawRect(sx, sy, size - 2, size - 2);
-
-        if (item == null)
-            return;
-
-        BufferedImage sprite = getItemSprite(item.getType());
-        if (sprite != null) {
-            g2.drawImage(sprite, sx + 4, sy + 4, size - 10, size - 10, null);
-        } else {
-            g2.setColor(itemColor(item.getType()));
-            g2.fillOval(sx + 6, sy + 6, size - 14, size - 14);
-            g2.setColor(Color.WHITE);
-            g2.setFont(new Font("Monospaced", Font.BOLD, 11));
-            g2.drawString(item.getType().substring(0, 1).toUpperCase(), sx + 14, sy + 26);
-        }
-    }
-
-    /**
-     * Draws one named equipment slot. Shows the equipped item's sprite if
-     * something is equipped, otherwise an empty dark slot with a label.
-     *
-     * @param item        the currently equipped item (Weapon, Armor, or Ring) — may
-     *                    be null
-     * @param emptyLabel  short label shown when nothing is equipped ("WPN" / "ARM"
-     *                    / "RNG")
-     * @param accentColor border colour that identifies the slot type
-     */
-    private void drawEquipSlot(Graphics2D g2, int sx, int sy, int size,
-            Item item, String emptyLabel, Color accentColor) {
-        // Background
-        g2.setColor(item != null ? new Color(50, 55, 70) : new Color(40, 40, 50));
-        g2.fillRect(sx, sy, size, size);
-
-        // Coloured border — thicker when something is equipped
-        g2.setColor(accentColor);
-        g2.setStroke(new BasicStroke(item != null ? 2f : 1f));
-        g2.drawRect(sx, sy, size, size);
-        g2.setStroke(new BasicStroke(1f));
-
-        if (item != null) {
-            BufferedImage sprite = getItemSprite(item.getType());
-            if (sprite != null) {
-                g2.drawImage(sprite, sx + 4, sy + 4, size - 8, size - 8, null);
-            } else {
-                g2.setColor(accentColor);
-                g2.fillOval(sx + 8, sy + 8, size - 16, size - 16);
-                g2.setColor(Color.WHITE);
-                g2.setFont(new Font("Monospaced", Font.BOLD, 10));
-                g2.drawString(item.getType().substring(0, 1).toUpperCase(), sx + size / 2 - 4, sy + size / 2 + 4);
-            }
-        } else {
-            // Empty slot — show dim placeholder label
-            g2.setColor(new Color(90, 90, 90));
-            g2.setFont(new Font("Monospaced", Font.BOLD, 10));
-            FontMetrics fm = g2.getFontMetrics();
-            g2.drawString(emptyLabel,
-                    sx + (size - fm.stringWidth(emptyLabel)) / 2,
-                    sy + size / 2 + 4);
-        }
-    }
-
-    private void drawHudButtons(Graphics2D g2, int x) {
-        int btnW = 160;
-        int btnH = 36;
-        int btnX = x + (HUD_WIDTH - btnW) / 2;
-        int btnY = GameConfig.MAP_PIXEL_HEIGHT - btnH - 120;
-        saveBtnBounds = new Rectangle(btnX, btnY, btnW, btnH);
-
-        drawHudBtn(g2, "SAVE GAME", btnX, btnY, btnW, btnH, saveBtnHovered);
-
-        int mmY = btnY - btnH - 8;
-        mainMenuBtnBounds = new Rectangle(btnX, mmY, btnW, btnH);
-        drawHudBtn(g2, "MAIN MENU", btnX, mmY, btnW, btnH, mainMenuBtnHovered);
-    }
-
-    private void drawHudBtn(Graphics2D g2, String label,
-            int bx, int by, int bw, int bh, boolean hovered) {
-        g2.setColor(hovered ? new Color(80, 80, 100) : new Color(60, 60, 75));
-        g2.fillRect(bx, by, bw, bh);
-        g2.setColor(new Color(100, 100, 120));
-        g2.drawRect(bx, by, bw, bh);
-
-        g2.setColor(new Color(220, 215, 200));
-        g2.setFont(new Font("Monospaced", Font.BOLD, 13));
-        FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(label,
-                bx + (bw - fm.stringWidth(label)) / 2,
-                by + (bh + fm.getAscent() - fm.getDescent()) / 2);
-    }
-
-    // ── Stat bar helper ───────────────────────────────────────────────────────
-
-    /**
-     * Draws a labelled stat bar in the HUD.
-     * 
-     * @param emptyColor color of the depleted portion (background)
-     * @param fillColor  color of the filled portion
-     * @param label      2-3 char label drawn to the left (e.g. "HP", "EN")
-     */
-    private void drawStatBar(Graphics2D g2, int x, int y, int w, int h,
-            int current, int max,
-            Color emptyColor, Color fillColor, String label) {
-        // Label
-        g2.setFont(new Font("Monospaced", Font.BOLD, 10));
-        g2.setColor(Color.LIGHT_GRAY);
-        g2.drawString(label, x, y + h - 1);
-
-        int barX = x + 22;
-        int barW = w - 22;
-        double ratio = max > 0 ? Math.min(1.0, (double) current / max) : 0;
-
-        // Background (empty portion)
-        g2.setColor(emptyColor);
-        g2.fillRoundRect(barX, y, barW, h, 4, 4);
-
-        // Filled portion
-        g2.setColor(fillColor);
-        g2.fillRoundRect(barX, y, (int) (barW * ratio), h, 4, 4);
-
-        // Thin border
-        g2.setColor(new Color(0, 0, 0, 120));
-        g2.drawRoundRect(barX, y, barW, h, 4, 4);
-
-        // Value text inside bar
-        g2.setFont(new Font("Monospaced", Font.PLAIN, 9));
-        g2.setColor(Color.WHITE);
-        String val = current + "/" + max;
-        FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(val, barX + (barW - fm.stringWidth(val)) / 2, y + h - 1);
-    }
-
-    // ── Sprite / color helpers ─────────────────────────────────────────────────
-
-    private BufferedImage getItemSprite(String type) {
-        if (type == null)
-            return null;
-        return switch (type) {
-            case "key" -> SpriteRegistry.KEY;
-            case "potion" -> SpriteRegistry.POTION_RED;
-            case "scroll" -> SpriteRegistry.SCROLL;
-            case "sword" -> SpriteRegistry.SWORD;
-            case "bow" -> SpriteRegistry.BOW;
-            case "gem" -> SpriteRegistry.GEM;
-            case "ring" -> SpriteRegistry.RING;
-            case "armor" -> SpriteRegistry.SWORD_FANCY; // best placeholder until armor sprite exists
-            case "food" -> SpriteRegistry.FOOD_BAG;
-            default -> null;
-        };
-    }
-
-    private Color itemColor(String type) {
-        if (type == null)
-            return Color.GRAY;
-        return switch (type) {
-            case "potion" -> new Color(200, 50, 50);
-            case "sword" -> new Color(180, 180, 220);
-            case "bow" -> new Color(180, 130, 60);
-            case "scroll" -> new Color(140, 80, 200);
-            case "key" -> new Color(220, 200, 60);
-            case "gem" -> new Color(60, 200, 200);
-            case "ring" -> new Color(200, 160, 60);
-            case "armor" -> new Color(100, 150, 200);
-            case "food" -> new Color(180, 120, 60);
-            default -> new Color(80, 200, 100);
-        };
-    }
-
-    /**
-     * Glow color drawn under each item on the ground (slightly different from
-     * itemColor).
-     */
-    private Color itemGlowColor(String type) {
-        if (type == null)
-            return new Color(255, 255, 255);
-        return switch (type) {
-            case "potion" -> new Color(220, 60, 60);
-            case "sword" -> new Color(160, 160, 255);
-            case "bow" -> new Color(200, 140, 60);
-            case "scroll" -> new Color(160, 80, 230);
-            case "key" -> new Color(255, 220, 50);
-            case "gem" -> new Color(50, 220, 220);
-            case "ring" -> new Color(220, 170, 50);
-            case "armor" -> new Color(100, 160, 220);
-            case "food" -> new Color(200, 130, 60);
-            default -> new Color(100, 220, 120);
-        };
     }
 
     // ── Input handling ────────────────────────────────────────────────────────
 
-    @Override
-    public void keyPressed(KeyEvent e) {
-        gameManager.keyPressed(e.getKeyCode());
-    }
-
-    @Override
-    public void keyReleased(KeyEvent e) {
-        gameManager.keyReleased(e.getKeyCode());
-    }
-
-    @Override
-    public void keyTyped(KeyEvent e) {
-    }
+    // KeyListener stubs — kept because GameScreen implements the interface;
+    // actual key routing is done via registerKeyBindings() above.
+    @Override public void keyPressed(KeyEvent e)  { }
+    @Override public void keyReleased(KeyEvent e) { }
+    @Override public void keyTyped(KeyEvent e)    { }
 
     @Override
     public void mouseClicked(MouseEvent e) {
         int mx = e.getX();
         int my = e.getY();
 
-        if (saveBtnBounds != null && saveBtnBounds.contains(mx, my)) {
-            showSaveDialog();
-            return;
-        }
-        if (mainMenuBtnBounds != null && mainMenuBtnBounds.contains(mx, my)) {
-            goToMainMenu();
-            return;
-        }
+        if (saveBtnBounds != null && saveBtnBounds.contains(mx, my)) { showSaveDialog(); return; }
+        if (mainMenuBtnBounds != null && mainMenuBtnBounds.contains(mx, my)) { goToMainMenu(); return; }
 
-        ClickResult result;
-        if (mx < GameConfig.MAP_PIXEL_WIDTH) {
-            result = gameManager.mouseClicked(mx, my);
-        } else {
-            int slot = InventoryLayout.slotAt(mx, my, GameConfig.MAP_PIXEL_WIDTH);
-            if (slot < 0) {
-                return;
+        // HUD click — inventory slot
+        if (mx >= GameConfig.MAP_PIXEL_WIDTH) {
+            int hudX   = mx - GameConfig.MAP_PIXEL_WIDTH;
+            int slotSz = 40;
+            int col    = (hudX - 10) / slotSz;
+            int row    = (my - 170) / slotSz;
+            if (col >= 0 && col < 4 && row >= 0 && row < 2) {
+                ClickResult inv = gameManager.inventoryItemClicked(row * 4 + col);
+                if (inv.isValid()) showActionMenu(mx, my, inv.getTarget(), inv.getActions());
             }
-            result = gameManager.inventoryItemClicked(slot);
+            requestFocusInWindow();
+            return;
         }
 
-        if (!result.isValid())
-            return;
+        // Map click — swing/shoot toward the clicked pixel, then show action menu if applicable
+        combat.attackToward(mx, my);
 
-        if (result.getTarget() instanceof Character) {
-            autoExecuteFirstAction(result.getTarget(), result.getActions());
-        } else {
+        ClickResult result = gameManager.mouseClicked(mx, my);
+        if (result.isValid() && !(result.getTarget() instanceof Character)) {
             showActionMenu(mx, my, result.getTarget(), result.getActions());
         }
 
         requestFocusInWindow();
     }
 
-    /**
-     * For Character targets — execute first available action directly
-     * and trigger visual feedback (hit flash, damage number, attack animation).
-     */
-    private void autoExecuteFirstAction(Targetable target, List<Action> actions) {
-        if (actions == null || actions.isEmpty())
-            return;
-        Action action = actions.get(0);
-        World world = gameManager.getPlayManager();
-        Hero hero = gameManager.getPlayManager().getHero();
-        ActionContext ctx = new ActionContext(target, hero, world);
-
-        if (!action.canExecute(ctx))
-            return;
-
-        int hpBefore = (target instanceof Character c) ? c.getStats().getHp() : 0;
-        action.execute(ctx);
-
-        if (target instanceof Enemy enemy) {
-            int damage = hpBefore - Math.max(0, enemy.getStats().getHp());
-            anim.registerHit(enemy);
-            if (damage > 0) {
-                anim.spawnDamageNumber(
-                        (int) enemy.getX(),
-                        (int) enemy.getY() - GameConfig.TILE_SIZE / 2,
-                        "-" + damage);
-            }
-            anim.startAttack(hero.getX(), hero.getY(), enemy.getX(), enemy.getY());
-        }
-        repaint();
-        requestFocusInWindow();
-    }
-
     private void showActionMenu(int x, int y, Targetable target, List<Action> actions) {
-        JPopupMenu menu = new JPopupMenu();
-        World world = gameManager.getPlayManager();
-        Hero hero = gameManager.getPlayManager().getHero();
+        JPopupMenu menu  = new JPopupMenu();
+        World      world = gameManager.getPlayManager();
+        Hero       hero  = gameManager.getPlayManager().getHero();
 
         for (Action action : actions) {
-            ActionContext ctx = new ActionContext(target, hero, world);
-            boolean enabled = action.canExecute(ctx);
+            ActionContext ctx     = new ActionContext(target, hero, world);
+            boolean       enabled = action.canExecute(ctx);
 
             String label = action.getActionName();
-            if (target instanceof GameObject go)
-                label = label + " " + go.getName();
-            if (!enabled)
-                label = label + " [can't]";
+            if (target instanceof GameObject go) label = label + " " + go.getName();
+            if (!enabled) label = label + " [can't]";
 
             JMenuItem item = new JMenuItem(label);
             item.setEnabled(enabled);
-
-            item.addActionListener(new ActionListener() {
-                @Override
-                public void actionPerformed(ActionEvent e) {
-                    action.execute(ctx);
-
-                    // If the action just opened a chest, show the chest UI
-                    if (ctx.getTarget() instanceof Chest chest && chest.isOpen()) {
-                        JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(GameScreen.this);
-                        gameManager.pauseGame();
-                        ChestDialog dialog = new ChestDialog(frame, chest, hero, world);
-                        dialog.setVisible(true); // blocks here (modal) until closed
-                        gameManager.resumeGame();
-                        SwingUtilities.invokeLater(GameScreen.this::requestFocusInWindow);
-                    }
-
-                    repaint();
-                }
-            });
-
+            item.addActionListener(ev -> { action.execute(ctx); repaint(); });
             menu.add(item);
         }
         menu.show(this, x, y);
     }
 
-    @Override
-    public void mousePressed(MouseEvent e) {
-    }
-
-    @Override
-    public void mouseReleased(MouseEvent e) {
-    }
-
-    @Override
-    public void mouseEntered(MouseEvent e) {
-    }
-
-    @Override
-    public void mouseExited(MouseEvent e) {
-    }
+    @Override public void mousePressed(MouseEvent e)  { }
+    @Override public void mouseReleased(MouseEvent e) { }
+    @Override public void mouseEntered(MouseEvent e)  { }
+    @Override public void mouseExited(MouseEvent e)   { }
 
     @Override
     public void mouseMoved(MouseEvent e) {
         boolean wasSave = saveBtnHovered;
         boolean wasMenu = mainMenuBtnHovered;
-        saveBtnHovered = saveBtnBounds != null && saveBtnBounds.contains(e.getX(), e.getY());
+        saveBtnHovered     = saveBtnBounds     != null && saveBtnBounds.contains(e.getX(), e.getY());
         mainMenuBtnHovered = mainMenuBtnBounds != null && mainMenuBtnBounds.contains(e.getX(), e.getY());
-        if (saveBtnHovered != wasSave || mainMenuBtnHovered != wasMenu)
-            repaint();
+        if (saveBtnHovered != wasSave || mainMenuBtnHovered != wasMenu) repaint();
     }
 
-    @Override
-    public void mouseDragged(MouseEvent e) {
-    }
+    @Override public void mouseDragged(MouseEvent e) { }
 }

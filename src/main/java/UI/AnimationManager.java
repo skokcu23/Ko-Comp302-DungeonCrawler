@@ -9,6 +9,7 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -60,13 +61,65 @@ public class AnimationManager {
 
     private final ArrayList<DamageNumber> damageNumbers = new ArrayList<>();
 
+    // ── Projectiles ───────────────────────────────────────────────────────────
+    /** A flying projectile (arrow, magic bolt, etc.) */
+    public static class Projectile {
+        public double x, y;
+        public final double startX, startY;
+        public final double vx, vy;
+        public final double angle;
+        public final long   spawnTime;
+        public final long   lifetimeMs;
+        public final double maxRangePx;     // stops when travelled this far
+        public final BufferedImage sprite;
+        public final int    size;
+        public boolean dead = false;        // set true to kill immediately (e.g. on hit)
+
+        public Projectile(double x, double y, double targetX, double targetY,
+                          double speedPxPerSec, long lifetimeMs, double maxRangePx,
+                          BufferedImage sprite, Color glowColor, int size) {
+            this.x          = x;
+            this.y          = y;
+            this.startX     = x;
+            this.startY     = y;
+            this.spawnTime  = System.currentTimeMillis();
+            this.lifetimeMs = lifetimeMs;
+            this.maxRangePx = maxRangePx;
+            this.sprite     = sprite;
+            this.size       = size;
+            double dx = targetX - x;
+            double dy = targetY - y;
+            double len = Math.sqrt(dx * dx + dy * dy);
+            if (len < 1) len = 1;
+            double spd = speedPxPerSec / 1000.0;
+            this.vx    = dx / len * spd;
+            this.vy    = dy / len * spd;
+            this.angle = Math.atan2(dy, dx);
+        }
+
+        public boolean isAlive() {
+            if (dead) return false;
+            if (System.currentTimeMillis() - spawnTime >= lifetimeMs) return false;
+            double travelled = Math.sqrt((x - startX) * (x - startX) + (y - startY) * (y - startY));
+            return travelled <= maxRangePx;
+        }
+
+        public void update(long deltMs) {
+            x += vx * deltMs;
+            y += vy * deltMs;
+        }
+    }
+
+    private final List<Projectile> projectiles = new ArrayList<>();
+    private long lastProjectileUpdate = System.currentTimeMillis();
+
     // ─────────────────────────────────────────────────────────────────────────
     // Public API
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
      * Must be called once at the start of every paintComponent() call.
-     * Advances the walk-cycle frame when the interval has elapsed.
+     * Advances the walk-cycle frame and moves all live projectiles.
      */
     public void tick() {
         long now = System.currentTimeMillis();
@@ -74,6 +127,12 @@ public class AnimationManager {
             animationFrame    = (animationFrame + 1) % 4;
             lastAnimationTime = now;
         }
+
+        // Advance projectiles
+        long deltMs = now - lastProjectileUpdate;
+        lastProjectileUpdate = now;
+        for (Projectile p : projectiles) p.update(deltMs);
+        projectiles.removeIf(p -> !p.isAlive());
     }
 
     /** Current walk-cycle index (0-3). Use to index into sprite arrays. */
@@ -107,49 +166,40 @@ public class AnimationManager {
      * @param g2     graphics context (transform will be restored on exit)
      * @param sword  the sword BufferedImage from SpriteRegistry
      */
-    public void drawAttackAnimation(Graphics2D g2, BufferedImage sword) {
-        if (sword == null || !isAttacking()) {
+    public void drawAttackAnimation(Graphics2D g2, BufferedImage weaponSprite) {
+        if (!isAttacking()) {
             isAttacking = false;
             return;
         }
 
-        long   age      = System.currentTimeMillis() - attackStartTime;
-        double progress = (double) age / ATTACK_DURATION_MS;
+        long  age      = System.currentTimeMillis() - attackStartTime;
+        float progress = (float) age / ATTACK_DURATION_MS; // 0→1
+        float alpha    = 1.0f - progress;                   // fades out
 
-        // Ease-in-out: slow start → fast middle → slow end
-        double eased = progress < 0.5
-                ? 2 * progress * progress
-                : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+        double reach = GameConfig.TILE_SIZE * 1.4;
+        int    tipX  = (int)(attackOriginX + Math.cos(attackAngle) * reach);
+        int    tipY  = (int)(attackOriginY + Math.sin(attackAngle) * reach);
 
-        double reach = GameConfig.TILE_SIZE * 1.2;
-        int    wx    = (int) (attackOriginX + Math.cos(attackAngle) * reach);
-        int    wy    = (int) (attackOriginY + Math.sin(attackAngle) * reach);
+        Composite prev = g2.getComposite();
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
 
-        // Arc trail — 5 ghost copies fading in behind the blade
-        for (int t = 5; t >= 1; t--) {
-            double pastEased = Math.max(0, eased - t * 0.08);
-            double pastAngle = attackAngle + (-Math.PI / 2 + pastEased * Math.PI);
-            float  alpha     = (5 - t) / 12.0f;
+        // Slash line
+        g2.setColor(new Color(255, 255, 200));
+        g2.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.drawLine((int) attackOriginX, (int) attackOriginY, tipX, tipY);
+        g2.setStroke(new BasicStroke(1f));
 
-            Composite   prevComp = g2.getComposite();
-            AffineTransform prev = g2.getTransform();
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-            g2.translate(wx, wy);
-            g2.rotate(pastAngle + Math.PI / 4);
-            g2.drawImage(sword, -12, -12, 48, 48, null);
-            g2.setTransform(prev);
-            g2.setComposite(prevComp);
+        // Weapon sprite at the tip, rotated along the attack angle
+        if (weaponSprite != null) {
+            int sz = 24;
+            AffineTransform saved = g2.getTransform();
+            g2.translate(tipX, tipY);
+            g2.rotate(attackAngle + Math.PI / 4); // 45° so blade points outward
+            g2.drawImage(weaponSprite, -sz / 2, -sz / 2, sz, sz, null);
+            g2.setTransform(saved);
         }
 
-        // Main blade — grows then shrinks for a "impact" pulse
-        double slashAngle = attackAngle + (-Math.PI / 2 + eased * Math.PI);
-        int    size       = (int) (20 + 10 * Math.sin(eased * Math.PI));
-
-        AffineTransform old = g2.getTransform();
-        g2.translate(wx, wy);
-        g2.rotate(slashAngle + Math.PI / 4);
-        g2.drawImage(sword, -size / 2, -size / 2, size, size, null);
-        g2.setTransform(old);
+        g2.setComposite(prev);
     }
 
     // ── Hit flash ────────────────────────────────────────────────────────────
@@ -218,6 +268,69 @@ public class AnimationManager {
             g2.setColor(new Color(255, 80, 80));
             g2.drawString(dn.text, dn.x, floatY);
             g2.setComposite(prev);
+        }
+    }
+
+    // ── Projectile public API ─────────────────────────────────────────────────
+
+    /**
+     * Fires a new projectile from (originX, originY) toward (targetX, targetY).
+     *
+     * @param speedPxPerSec pixels per second
+     * @param lifetimeMs    how long the projectile lives (automatically despawns)
+     * @param sprite        image to draw (can be null — uses glowColor as fallback)
+     * @param glowColor     coloured circle drawn behind the sprite for magic/glow
+     * @param size          pixel size to render the sprite
+     */
+    /**
+     * @param maxRangePx projectile is killed when it has travelled this many pixels
+     */
+    public void spawnProjectile(double originX, double originY,
+                                double targetX, double targetY,
+                                double speedPxPerSec, long lifetimeMs, double maxRangePx,
+                                BufferedImage sprite, Color glowColor, int size) {
+        projectiles.add(new Projectile(originX, originY, targetX, targetY,
+                                       speedPxPerSec, lifetimeMs, maxRangePx, sprite, glowColor, size));
+    }
+
+    /** Kills all projectiles that are within hitRadiusPx of (x, y). Call after dealing damage. */
+    public void killProjectilesNear(double x, double y, double hitRadiusPx) {
+        for (Projectile p : projectiles) {
+            double dx = p.x - x;
+            double dy = p.y - y;
+            if (dx * dx + dy * dy <= hitRadiusPx * hitRadiusPx) {
+                p.dead = true;
+            }
+        }
+    }
+
+    /** Returns a snapshot of live projectiles (for collision detection in GameManager). */
+    public List<Projectile> getProjectiles() {
+        return projectiles;
+    }
+
+    /**
+     * Draws all live projectiles. Call between world objects and HUD so
+     * projectiles appear above characters.
+     */
+    public void drawProjectiles(Graphics2D g2) {
+        for (Projectile p : projectiles) {
+            AffineTransform saved = g2.getTransform();
+
+            int half = p.size / 2;
+            g2.translate((int) p.x, (int) p.y);
+            g2.rotate(p.angle);
+
+            // Sprite only — no glow
+            if (p.sprite != null) {
+                g2.drawImage(p.sprite, -half, -half, p.size, p.size, null);
+            } else {
+                // Fallback: plain white dot
+                g2.setColor(Color.WHITE);
+                g2.fillOval(-half / 2, -half / 2, half, half);
+            }
+
+            g2.setTransform(saved);
         }
     }
 }
