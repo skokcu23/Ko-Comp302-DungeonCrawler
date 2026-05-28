@@ -19,16 +19,26 @@ import domain.character.Character;
  * through the entire effect chain. Effects must not mutate the context
  * itself — only the world it points at.
  */
-public final class ActionContext {
+
+public class ActionContext {
 
     private final Targetable target;
     private final Character source;
     private final World world;
+    private final double clickX;
+    private final double clickY;
 
     public ActionContext(Targetable target, Character source, World world) {
+        this(target, source, world, Double.NaN, Double.NaN);
+    }
+
+    public ActionContext(Targetable target, Character source, World world,
+            double clickX, double clickY) {
         this.target = target;
         this.source = source;
         this.world = world;
+        this.clickX = clickX;
+        this.clickY = clickY;
     }
 
     public Targetable getTarget() {
@@ -41,5 +51,17 @@ public final class ActionContext {
 
     public World getWorld() {
         return world;
+    }
+
+    public double getClickX() {
+        return clickX;
+    }
+
+    public double getClickY() {
+        return clickY;
+    }
+
+    public boolean hasClickPosition() {
+        return !Double.isNaN(clickX) && !Double.isNaN(clickY);
     }
 }
