@@ -7,6 +7,7 @@ import config.GameConfig;
 import domain.action.Actions;
 import domain.action.CompositeAction;
 import domain.action.effects.OpenContainerEffect;
+import domain.action.effects.UnlockChestEffect;
 import domain.character.Stats;
 import domain.gameobjects.Armor;
 import domain.gameobjects.Chest;
@@ -20,6 +21,7 @@ import domain.gameobjects.Ring;
 import domain.gameobjects.Scroll;
 import domain.gameobjects.Storage;
 import domain.world.Map;
+import domain.action.effects.UnlockChestEffect;
 
 public class GameObjectFactory {
 
@@ -49,11 +51,14 @@ public class GameObjectFactory {
 
             case "chest": {
                 Chest chest = new Chest(type);
-                // unlocked by default; for locked chests set lockId separately
+                // "unlock" fires only when chest is locked AND hero has the right key
                 chest.addAction(new CompositeAction(
-                    "open",
-                    List.of(new OpenContainerEffect())
-                ));
+                        "unlock",
+                        List.of(new UnlockChestEffect())));
+                // "open" fires only when chest is NOT locked
+                chest.addAction(new CompositeAction(
+                        "open",
+                        List.of(new OpenContainerEffect())));
                 object = chest;
                 break;
             }
@@ -63,7 +68,7 @@ public class GameObjectFactory {
                 break;
 
             case "candle":
-                object = new Obstacle(type);   // non-walkable decorative tile
+                object = new Obstacle(type); // non-walkable decorative tile
                 break;
 
             case "potion": {
@@ -195,6 +200,21 @@ public class GameObjectFactory {
             obj.setName(name);
             obj.setTileX(x);
             obj.setTileY(y);
+
+            // Wire up lockId for chests
+            if (obj instanceof Chest chest) {
+                String lockId = extractJsonStringValue(block, "lockId");
+                if (!lockId.isEmpty())
+                    chest.setLockId(lockId);
+            }
+
+            // Wire up unlocks for keys
+            if (obj instanceof Key key) {
+                String unlocks = extractJsonStringValue(block, "unlocks");
+                if (!unlocks.isEmpty())
+                    key.setUnlocks(unlocks);
+            }
+
             itemlist.add(obj);
 
             searchFrom = blockEnd;

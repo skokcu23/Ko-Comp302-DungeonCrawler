@@ -911,6 +911,20 @@
             "type": "chest",
             "x": 25,
             "y": 25
+        },
+        {
+        "name": "locked_chest",
+        "type": "chest",
+        "x": 5,
+        "y": 3,
+        "lockId": "golden_lock"
+        },
+        {
+        "name": "golden_key",
+        "type": "key",
+        "x": 10,
+        "y": 7,
+        "unlocks": "golden_lock"
         }
     ]
 }

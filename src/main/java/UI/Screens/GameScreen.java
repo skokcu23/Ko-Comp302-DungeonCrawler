@@ -28,9 +28,9 @@ import java.awt.event.*;
 public class GameScreen extends JPanel
         implements GameListener, KeyListener, MouseListener, MouseMotionListener, Screen {
 
-    private final Rectangle saveBtnBounds     = new Rectangle();
+    private final Rectangle saveBtnBounds = new Rectangle();
     private final Rectangle mainMenuBtnBounds = new Rectangle();
-    private boolean saveBtnHovered     = false;
+    private boolean saveBtnHovered = false;
     private boolean mainMenuBtnHovered = false;
 
     private static final int HUD_WIDTH = 200;
@@ -39,20 +39,20 @@ public class GameScreen extends JPanel
     private ScreenManager screenManager;
     private GameState currentState;
 
-    private final AnimationManager anim     = new AnimationManager();
-    private final GameRenderer     renderer = new GameRenderer(anim);
-    private final CombatHandler    combat;
+    private final AnimationManager anim = new AnimationManager();
+    private final GameRenderer renderer = new GameRenderer(anim);
+    private final CombatHandler combat;
 
     // Screen shake
     private long shakeStartTime = 0;
     private static final long SHAKE_DURATION_MS = 250;
-    private static final int  SHAKE_INTENSITY   = 4;
-    private final java.util.Random shakeRandom  = new java.util.Random();
+    private static final int SHAKE_INTENSITY = 4;
+    private final java.util.Random shakeRandom = new java.util.Random();
 
     public GameScreen(ScreenManager screenManager, GameManager gameManager) {
         this.screenManager = screenManager;
-        this.gameManager   = gameManager;
-        this.combat        = new CombatHandler(gameManager, anim, this::repaint);
+        this.gameManager = gameManager;
+        this.combat = new CombatHandler(gameManager, anim, this::repaint);
 
         SpriteRegistry.init();
 
@@ -108,7 +108,9 @@ public class GameScreen extends JPanel
         SwingUtilities.invokeLater(this::requestFocusInWindow);
     }
 
-    @Override public void onExit() { }
+    @Override
+    public void onExit() {
+    }
 
     @Override
     public void onRepaint(GameState state) {
@@ -121,11 +123,13 @@ public class GameScreen extends JPanel
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        if (currentState == null) return;
+        if (currentState == null)
+            return;
 
-        Graphics2D g2   = (Graphics2D) g;
-        Hero       hero = currentState.getHero();
-        if (currentState.getMap() == null) return;
+        Graphics2D g2 = (Graphics2D) g;
+        Hero hero = currentState.getHero();
+        if (currentState.getMap() == null)
+            return;
 
         anim.tick();
         combat.checkProjectileHits();
@@ -135,8 +139,8 @@ public class GameScreen extends JPanel
         long shakeAge = System.currentTimeMillis() - shakeStartTime;
         if (shakeAge < SHAKE_DURATION_MS) {
             float shakeFade = 1f - (float) shakeAge / SHAKE_DURATION_MS;
-            int dx = (int)((shakeRandom.nextInt(SHAKE_INTENSITY * 2 + 1) - SHAKE_INTENSITY) * shakeFade);
-            int dy = (int)((shakeRandom.nextInt(SHAKE_INTENSITY * 2 + 1) - SHAKE_INTENSITY) * shakeFade);
+            int dx = (int) ((shakeRandom.nextInt(SHAKE_INTENSITY * 2 + 1) - SHAKE_INTENSITY) * shakeFade);
+            int dy = (int) ((shakeRandom.nextInt(SHAKE_INTENSITY * 2 + 1) - SHAKE_INTENSITY) * shakeFade);
             g2.translate(dx, dy);
         }
 
@@ -157,33 +161,36 @@ public class GameScreen extends JPanel
         shakeStartTime = System.currentTimeMillis();
     }
 
-    // ── Key bindings (WHEN_IN_FOCUSED_WINDOW so mouse clicks never break movement) ──
+    // ── Key bindings (WHEN_IN_FOCUSED_WINDOW so mouse clicks never break movement)
+    // ──
 
     private void registerKeyBindings() {
         int[] keys = {
-            KeyEvent.VK_W, KeyEvent.VK_A, KeyEvent.VK_S, KeyEvent.VK_D,
-            KeyEvent.VK_UP, KeyEvent.VK_LEFT, KeyEvent.VK_DOWN, KeyEvent.VK_RIGHT,
-            KeyEvent.VK_E, KeyEvent.VK_SPACE, KeyEvent.VK_ESCAPE
+                KeyEvent.VK_W, KeyEvent.VK_A, KeyEvent.VK_S, KeyEvent.VK_D,
+                KeyEvent.VK_UP, KeyEvent.VK_LEFT, KeyEvent.VK_DOWN, KeyEvent.VK_RIGHT,
+                KeyEvent.VK_E, KeyEvent.VK_SPACE, KeyEvent.VK_ESCAPE
         };
 
-        InputMap  im = getInputMap(WHEN_IN_FOCUSED_WINDOW);
+        InputMap im = getInputMap(WHEN_IN_FOCUSED_WINDOW);
         ActionMap am = getActionMap();
 
         for (int key : keys) {
-            String pressName   = "press_"   + key;
+            String pressName = "press_" + key;
             String releaseName = "release_" + key;
 
             im.put(KeyStroke.getKeyStroke(key, 0, false), pressName);
-            im.put(KeyStroke.getKeyStroke(key, 0, true),  releaseName);
+            im.put(KeyStroke.getKeyStroke(key, 0, true), releaseName);
 
             final int k = key;
-            am.put(pressName,   new AbstractAction() {
-                @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+            am.put(pressName, new AbstractAction() {
+                @Override
+                public void actionPerformed(java.awt.event.ActionEvent e) {
                     gameManager.keyPressed(k);
                 }
             });
             am.put(releaseName, new AbstractAction() {
-                @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                @Override
+                public void actionPerformed(java.awt.event.ActionEvent e) {
                     gameManager.keyReleased(k);
                 }
             });
@@ -194,33 +201,49 @@ public class GameScreen extends JPanel
 
     // KeyListener stubs — kept because GameScreen implements the interface;
     // actual key routing is done via registerKeyBindings() above.
-    @Override public void keyPressed(KeyEvent e)  { }
-    @Override public void keyReleased(KeyEvent e) { }
-    @Override public void keyTyped(KeyEvent e)    { }
+    @Override
+    public void keyPressed(KeyEvent e) {
+    }
+
+    @Override
+    public void keyReleased(KeyEvent e) {
+    }
+
+    @Override
+    public void keyTyped(KeyEvent e) {
+    }
 
     @Override
     public void mouseClicked(MouseEvent e) {
         int mx = e.getX();
         int my = e.getY();
 
-        if (saveBtnBounds != null && saveBtnBounds.contains(mx, my)) { showSaveDialog(); return; }
-        if (mainMenuBtnBounds != null && mainMenuBtnBounds.contains(mx, my)) { goToMainMenu(); return; }
+        if (saveBtnBounds != null && saveBtnBounds.contains(mx, my)) {
+            showSaveDialog();
+            return;
+        }
+        if (mainMenuBtnBounds != null && mainMenuBtnBounds.contains(mx, my)) {
+            goToMainMenu();
+            return;
+        }
 
         // HUD click — inventory slot
         if (mx >= GameConfig.MAP_PIXEL_WIDTH) {
-            int hudX   = mx - GameConfig.MAP_PIXEL_WIDTH;
+            int hudX = mx - GameConfig.MAP_PIXEL_WIDTH;
             int slotSz = 40;
-            int col    = (hudX - 10) / slotSz;
-            int row    = (my - 170) / slotSz;
+            int col = (hudX - 10) / slotSz;
+            int row = (my - 170) / slotSz;
             if (col >= 0 && col < 4 && row >= 0 && row < 2) {
                 ClickResult inv = gameManager.inventoryItemClicked(row * 4 + col);
-                if (inv.isValid()) showActionMenu(mx, my, inv.getTarget(), inv.getActions());
+                if (inv.isValid())
+                    showActionMenu(mx, my, inv.getTarget(), inv.getActions());
             }
             requestFocusInWindow();
             return;
         }
 
-        // Map click — swing/shoot toward the clicked pixel, then show action menu if applicable
+        // Map click — swing/shoot toward the clicked pixel, then show action menu if
+        // applicable
         combat.attackToward(mx, my);
 
         ClickResult result = gameManager.mouseClicked(mx, my);
@@ -232,17 +255,27 @@ public class GameScreen extends JPanel
     }
 
     private void showActionMenu(int x, int y, Targetable target, List<Action> actions) {
-        JPopupMenu menu  = new JPopupMenu();
-        World      world = gameManager.getPlayManager();
-        Hero       hero  = gameManager.getPlayManager().getHero();
+        JPopupMenu menu = new JPopupMenu();
+        World world = gameManager.getPlayManager();
+        Hero hero = gameManager.getPlayManager().getHero();
 
         for (Action action : actions) {
-            ActionContext ctx     = new ActionContext(target, hero, world);
-            boolean       enabled = action.canExecute(ctx);
+            ActionContext ctx = new ActionContext(target, hero, world);
+            boolean enabled = action.canExecute(ctx);
 
             String label = action.getActionName();
-            if (target instanceof GameObject go) label = label + " " + go.getName();
-            if (!enabled) label = label + " [can't]";
+
+            if (target instanceof Chest chest && chest.getLockId() == null && action.getActionName().equals("unlock")) continue;
+
+            if (target instanceof GameObject go)
+                label = label + " " + go.getName();
+            if (!enabled) {
+                // Show a specific message when a locked chest needs a key
+                if (target instanceof Chest chest && chest.isLocked()
+                        && action.getActionName().equals("open")) {
+                    label = "open chest [locked — need key: " + chest.getLockId() + "]";
+                }
+            }
 
             JMenuItem item = new JMenuItem(label);
             item.setEnabled(enabled);
@@ -271,19 +304,33 @@ public class GameScreen extends JPanel
         menu.show(this, x, y);
     }
 
-    @Override public void mousePressed(MouseEvent e)  { }
-    @Override public void mouseReleased(MouseEvent e) { }
-    @Override public void mouseEntered(MouseEvent e)  { }
-    @Override public void mouseExited(MouseEvent e)   { }
+    @Override
+    public void mousePressed(MouseEvent e) {
+    }
+
+    @Override
+    public void mouseReleased(MouseEvent e) {
+    }
+
+    @Override
+    public void mouseEntered(MouseEvent e) {
+    }
+
+    @Override
+    public void mouseExited(MouseEvent e) {
+    }
 
     @Override
     public void mouseMoved(MouseEvent e) {
         boolean wasSave = saveBtnHovered;
         boolean wasMenu = mainMenuBtnHovered;
-        saveBtnHovered     = saveBtnBounds     != null && saveBtnBounds.contains(e.getX(), e.getY());
+        saveBtnHovered = saveBtnBounds != null && saveBtnBounds.contains(e.getX(), e.getY());
         mainMenuBtnHovered = mainMenuBtnBounds != null && mainMenuBtnBounds.contains(e.getX(), e.getY());
-        if (saveBtnHovered != wasSave || mainMenuBtnHovered != wasMenu) repaint();
+        if (saveBtnHovered != wasSave || mainMenuBtnHovered != wasMenu)
+            repaint();
     }
 
-    @Override public void mouseDragged(MouseEvent e) { }
+    @Override
+    public void mouseDragged(MouseEvent e) {
+    }
 }
