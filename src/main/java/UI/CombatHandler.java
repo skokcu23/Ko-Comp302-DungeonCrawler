@@ -120,7 +120,8 @@ public class CombatHandler {
         }
 
         if (isBow) {
-            // Spawn arrow — damage resolved by checkProjectileHits() each frame
+            // Spawn arrow — always fires along the click direction regardless of enemies.
+            // checkProjectileHits() deals damage to any enemy that crosses the path.
             boolean onCooldown = hero.getStatusContainer().hasStatus(AttackCooldownStatus.class);
             boolean hasEnergy  = hero.getStats().getEnergy() >= GameConfig.ATTACK_ENERGY_COST;
 
@@ -129,11 +130,18 @@ public class CombatHandler {
                 hero.getStatusContainer().add(new AttackCooldownStatus(equipped.getCooldownSeconds()));
             }
 
-            double targetX = best != null ? best.getX() : mx;
-            double targetY = best != null ? best.getY() : my;
+            // Project the click direction out to max range to get a far target point —
+            // this gives the arrow a straight flight path, not a snap-to-enemy trajectory.
+            double maxRange = 8 * GameConfig.TILE_SIZE;
+            double dx = mx - hx, dy = my - hy;
+            double len = Math.sqrt(dx * dx + dy * dy);
+            if (len < 1) len = 1;
+            double farX = hx + dx / len * maxRange;
+            double farY = hy + dy / len * maxRange;
+
             anim.getProjectiles().add(new AnimationManager.Projectile(
-                    hx, hy, targetX, targetY,
-                    520, 800, 8 * GameConfig.TILE_SIZE,
+                    hx, hy, farX, farY,
+                    520, 1200, maxRange,
                     SpriteRegistry.ARROW, null, 18));
 
         } else {
