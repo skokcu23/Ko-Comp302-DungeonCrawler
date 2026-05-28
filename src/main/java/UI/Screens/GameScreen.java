@@ -5,6 +5,7 @@ import domain.action.ActionContext;
 import domain.action.ClickResult;
 import domain.character.Hero;
 import domain.character.Character;
+import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
 import UI.AnimationManager;
 import UI.CombatHandler;
@@ -19,7 +20,7 @@ import domain.world.World;
 import config.GameConfig;
 import controller.GameManager;
 import javax.swing.*;
-import javax.swing.KeyStroke;
+
 import java.util.List;
 import java.awt.*;
 import java.awt.event.*;
@@ -245,7 +246,26 @@ public class GameScreen extends JPanel
 
             JMenuItem item = new JMenuItem(label);
             item.setEnabled(enabled);
-            item.addActionListener(ev -> { action.execute(ctx); repaint(); });
+
+            item.addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    action.execute(ctx);
+
+                    // If the action just opened a chest, show the chest UI
+                    if (ctx.getTarget() instanceof Chest chest && chest.isOpen()) {
+                        JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(GameScreen.this);
+                        gameManager.pauseGame();
+                        ChestDialog dialog = new ChestDialog(frame, chest, hero, world);
+                        dialog.setVisible(true); // blocks here (modal) until closed
+                        gameManager.resumeGame();
+                        SwingUtilities.invokeLater(GameScreen.this::requestFocusInWindow);
+                    }
+
+                    repaint();
+                }
+            });
+
             menu.add(item);
         }
         menu.show(this, x, y);
