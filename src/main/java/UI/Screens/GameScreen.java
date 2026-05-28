@@ -19,6 +19,7 @@ import domain.world.World;
 import config.GameConfig;
 import controller.GameManager;
 import javax.swing.*;
+import javax.swing.KeyStroke;
 import java.util.List;
 import java.awt.*;
 import java.awt.event.*;
@@ -57,10 +58,10 @@ public class GameScreen extends JPanel
         setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
         setLayout(null);
         setFocusable(true);
-        addKeyListener(this);
         addMouseListener(this);
         addMouseMotionListener(this);
         buildHUDPanel();
+        registerKeyBindings();
     }
 
     // ── Swing HUD overlay ─────────────────────────────────────────────────────
@@ -204,10 +205,45 @@ public class GameScreen extends JPanel
         shakeStartTime = System.currentTimeMillis();
     }
 
+    // ── Key bindings (WHEN_IN_FOCUSED_WINDOW so mouse clicks never break movement) ──
+
+    private void registerKeyBindings() {
+        int[] keys = {
+            KeyEvent.VK_W, KeyEvent.VK_A, KeyEvent.VK_S, KeyEvent.VK_D,
+            KeyEvent.VK_UP, KeyEvent.VK_LEFT, KeyEvent.VK_DOWN, KeyEvent.VK_RIGHT,
+            KeyEvent.VK_E, KeyEvent.VK_SPACE, KeyEvent.VK_ESCAPE
+        };
+
+        InputMap  im = getInputMap(WHEN_IN_FOCUSED_WINDOW);
+        ActionMap am = getActionMap();
+
+        for (int key : keys) {
+            String pressName   = "press_"   + key;
+            String releaseName = "release_" + key;
+
+            im.put(KeyStroke.getKeyStroke(key, 0, false), pressName);
+            im.put(KeyStroke.getKeyStroke(key, 0, true),  releaseName);
+
+            final int k = key;
+            am.put(pressName,   new AbstractAction() {
+                @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                    gameManager.keyPressed(k);
+                }
+            });
+            am.put(releaseName, new AbstractAction() {
+                @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                    gameManager.keyReleased(k);
+                }
+            });
+        }
+    }
+
     // ── Input handling ────────────────────────────────────────────────────────
 
-    @Override public void keyPressed(KeyEvent e)  { gameManager.keyPressed(e.getKeyCode()); }
-    @Override public void keyReleased(KeyEvent e) { gameManager.keyReleased(e.getKeyCode()); }
+    // KeyListener stubs — kept because GameScreen implements the interface;
+    // actual key routing is done via registerKeyBindings() above.
+    @Override public void keyPressed(KeyEvent e)  { }
+    @Override public void keyReleased(KeyEvent e) { }
     @Override public void keyTyped(KeyEvent e)    { }
 
     @Override
