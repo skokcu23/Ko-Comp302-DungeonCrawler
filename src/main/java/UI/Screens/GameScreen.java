@@ -134,7 +134,6 @@ public class GameScreen extends JPanel
             return;
 
         anim.tick();
-        combat.checkProjectileHits();
 
         // Screen shake
         java.awt.geom.AffineTransform baseTransform = g2.getTransform();

@@ -9,7 +9,6 @@ import domain.action.effects.ConsumeStatBonusEffect;
 import domain.action.effects.EquipArmorEffect;
 import domain.action.effects.EquipRingEffect;
 import domain.action.effects.EquipWeaponEffect;
-import domain.action.effects.MeleeAttackEffect;
 import domain.action.effects.RemoveFromInventoryEffect;
 import domain.action.effects.RemoveFromMapEffect;
 import domain.action.effects.SpawnCloneEffect;

@@ -5,6 +5,7 @@ import domain.combat.Hitbox;
 import domain.combat.motion.StaticMotion;
 import domain.combat.policy.HitEachOncePolicy;
 import domain.combat.shape.ArcShape;
+import domain.character.Character;
 
 /**
  * Weapons used in melee combat: sword, dagger, club, etc. Damage is

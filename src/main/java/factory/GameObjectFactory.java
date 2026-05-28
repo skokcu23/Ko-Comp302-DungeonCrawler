@@ -17,6 +17,7 @@ import domain.gameobjects.GenericItem;
 import domain.gameobjects.Key;
 import domain.gameobjects.MeleeWeapon;
 import domain.gameobjects.Obstacle;
+import domain.gameobjects.RangedWeapon;
 import domain.gameobjects.Ring;
 import domain.gameobjects.Scroll;
 import domain.gameobjects.Storage;
@@ -115,13 +116,12 @@ public class GameObjectFactory {
             }
 
             case "bow": {
-                // Bow is technically a ranged weapon, but until we have
-                // the ranged combat machinery it's modeled as a melee
-                // weapon. When RangedWeapon is added, change this line.
-                MeleeWeapon bow = new MeleeWeapon(
+                RangedWeapon bow = new RangedWeapon(
                         type,
                         GameConfig.BOW_ATK,
-                        GameConfig.BOW_COOLDOWN_SECONDS);
+                        GameConfig.BOW_COOLDOWN_SECONDS,
+                        GameConfig.BOW_PROJECTILE_SPEED,
+                        GameConfig.BOW_MAX_RANGE);
                 bow.addAction(Actions.TAKE);
                 bow.addAction(Actions.EQUIP);
                 object = bow;

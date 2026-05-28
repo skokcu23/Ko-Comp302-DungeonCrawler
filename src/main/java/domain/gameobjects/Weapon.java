@@ -1,6 +1,7 @@
 package domain.gameobjects;
 
 import domain.combat.Hitbox;
+import domain.character.Character;
 
 /**
  * Abstract base for all weapons. Holds attack power and cooldown,

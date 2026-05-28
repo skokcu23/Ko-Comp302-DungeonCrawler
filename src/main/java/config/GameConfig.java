@@ -108,8 +108,8 @@ public final class GameConfig {
     public static final int SWORD_ATK = 5;
     public static final int BOW_ATK = 3;
     public static final int FOOD_ENERGY_AMOUNT = 5;
-    public static final int ARMOR_DEF_BONUS = 2;  // DEF added when armor is equipped
-    public static final int RING_STR_BONUS = 2;   // STR added when ring is equipped
+    public static final int ARMOR_DEF_BONUS = 2; // DEF added when armor is equipped
+    public static final int RING_STR_BONUS = 2; // STR added when ring is equipped
 
     // =======================
     // Shadow scroll
@@ -127,5 +127,16 @@ public final class GameConfig {
     public static final int KNIGHT_BASE_ATK = 3;
     public static final double UNARMED_COOLDOWN_SECONDS = 1.0;
 
+    // === Combat hitboxes ===
+    public static final double MELEE_ARC_RADIUS = 1.6 * TILE_SIZE;
+    public static final double MELEE_ARC_HALF_ANGLE_DEG = 50.0;
+    public static final double MELEE_HITBOX_LIFETIME_SECONDS = 0.15;
 
+    public static final double UNARMED_ARC_RADIUS = 1.0 * TILE_SIZE;
+
+    public static final double KNIGHT_ARC_RADIUS = 1.4 * TILE_SIZE;
+
+    public static final double PROJECTILE_HIT_RADIUS = 0.45 * TILE_SIZE;
+    public static final double BOW_PROJECTILE_SPEED = 520.0;
+    public static final double BOW_MAX_RANGE = 8 * TILE_SIZE;
 }

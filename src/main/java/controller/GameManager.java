@@ -23,6 +23,7 @@ public class GameManager {
     private boolean isSessionInitialized = false;
     private StatusTickSystem statusTickSystem;
     private ScreenManager screenManager;
+    private final HitboxCollisionSystem hitboxSystem = new HitboxCollisionSystem();
 
     public GameManager(PlayManager playManager, StatusTickSystem statusTickSystem, ScreenManager screenManager) {
         this.playManager = playManager;
@@ -40,7 +41,7 @@ public class GameManager {
     // === Game lifecycle ===
 
     public void startGame() {
-        
+
         isSessionInitialized = true; // ← Mark session as active
         playManager.startGame("maps/test_map.json");
         startLoop();
@@ -75,6 +76,7 @@ public class GameManager {
             playManager.spawnEnemy();
             spawnTimer = 0;
         }
+        hitboxSystem.update(deltaTime, playManager);
 
         // Check hero death — for now just print and stop the loop.
         // When the game-over UI exists, this will trigger a screen change.
