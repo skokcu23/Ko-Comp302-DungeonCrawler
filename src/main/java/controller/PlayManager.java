@@ -112,25 +112,14 @@ public class PlayManager implements World {
         int tileX = Map.pixelToTile(mouseX);
         int tileY = Map.pixelToTile(mouseY);
 
-        // Map hit first.
         GameObject object = currentMap.getObject(tileX, tileY);
-        if (object != null) {
-            if (!isWithinInteractionRange(tileX, tileY)) {
-                return new ClickResult(null, null);
-            }
-            return new ClickResult(object, object.getInteractions());
+        if (object == null) {
+            return new ClickResult(null, null);
         }
-
-        // No map hit — check for a character at this tile.
-        Character clickedCharacter = findCharacterAt(tileX, tileY);
-        if (clickedCharacter != null) {
-            if (!isWithinInteractionRange(tileX, tileY)) {
-                return new ClickResult(null, null);
-            }
-            return new ClickResult(clickedCharacter, clickedCharacter.getInteractions());
+        if (!isWithinInteractionRange(tileX, tileY)) {
+            return new ClickResult(null, null);
         }
-
-        return new ClickResult(null, null);
+        return new ClickResult(object, object.getInteractions());
     }
 
     public void heroAttackToward(int mouseX, int mouseY) {

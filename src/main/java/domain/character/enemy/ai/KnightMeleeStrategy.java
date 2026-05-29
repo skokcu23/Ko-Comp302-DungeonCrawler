@@ -52,9 +52,8 @@ public class KnightMeleeStrategy implements AIStrategy {
             if (Math.max(dx, dy) <= 1) {
                 self.setVx(0);
                 self.setVy(0);
-                if (!(target instanceof ShadowClone)) {
-                    attackTarget(self, target, world);
-                }
+
+                attackTarget(self, target, world);
 
                 return;
             }
