@@ -212,7 +212,8 @@ public class GameScreen extends JPanel
     }
 
     @Override
-    public void mouseClicked(MouseEvent e) {
+    public void mousePressed(MouseEvent e) {
+
         int mx = e.getX();
         int my = e.getY();
 
@@ -240,16 +241,12 @@ public class GameScreen extends JPanel
             return;
         }
 
-        // Map click — attempt attack first (the attack effect handles its own
-        // precondition checks and is a no-op if not ready or hero isn't armed
-        // enough to want it). Then resolve the click for action menu on
-        // non-character targets.
-        // IMPORTANT : ADD CHECK ITEMS UNDER THE CURSOR HERE
-        gameManager.getPlayManager().heroAttackToward(mx, my);
-
+        // Map click — resolve target first, attack only if no item under cursor.
         ClickResult result = gameManager.mouseClicked(mx, my);
         if (result.isValid() && !(result.getTarget() instanceof Character)) {
             showActionMenu(mx, my, result.getTarget(), result.getActions());
+        } else {
+            gameManager.getPlayManager().heroAttackToward(mx, my);
         }
 
         requestFocusInWindow();
@@ -307,7 +304,11 @@ public class GameScreen extends JPanel
     }
 
     @Override
-    public void mousePressed(MouseEvent e) {
+    public void mouseClicked(MouseEvent e) {
+        // No-op. We handle clicks in mousePressed so that the game still
+        // responds when the player is holding movement keys (Swing only
+        // fires mouseClicked when press and release happen at the same
+        // point without motion in between).
     }
 
     @Override
