@@ -80,7 +80,10 @@ public class SorcererStrategy implements AIStrategy {
         Character target = pickNearestTarget(self, world);
         if (target == null)
             return;
-        target.getStats().modifyBy(StatType.HP, -GameConfig.SORCERER_PROJECTILE_DAMAGE);
+        // Apply damage reduced by target's DEF (minimum 1)
+        int effectiveDamage = Math.max(1,
+                GameConfig.SORCERER_PROJECTILE_DAMAGE - target.getStats().getDef());
+        target.getStats().modifyBy(StatType.HP, -effectiveDamage);
     }
 
     /**

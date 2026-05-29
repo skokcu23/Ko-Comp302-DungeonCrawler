@@ -61,6 +61,7 @@ public class PlayManager implements World {
     }
 
     public void startGame(String mapName) {
+        reset(); // clear any stale state from a previous session
         List<Character> characters = characterFactory.initializeCharacters();
         this.currentMap = persistenceManager.loadMap(mapName);
         currentMap.placeCharacter(characters);
@@ -72,10 +73,20 @@ public class PlayManager implements World {
             }
         }
 
-        enemies.clear();
-
         initializeSubsystems();
+    }
 
+    /**
+     * Clears all runtime state so a fresh game can begin.
+     * Called by startGame() and should also be called by GameManager
+     * before launching a new session.
+     */
+    public void reset() {
+        enemies.clear();
+        clones.clear();
+        hitboxes.clear();
+        hero = null;
+        currentMap = null;
     }
 
     // ========================
