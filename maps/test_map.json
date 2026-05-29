@@ -925,6 +925,24 @@
         "x": 10,
         "y": 7,
         "unlocks": "golden_lock"
+        },
+        {
+            "name": "potion",
+            "type": "potion",
+            "x": 3,
+            "y": 15
+        },
+        {
+            "name": "armor",
+            "type": "armor",
+            "x": 22,
+            "y": 8
+        },
+        {
+            "name": "ring",
+            "type": "ring",
+            "x": 7,
+            "y": 25
         }
     ]
 }

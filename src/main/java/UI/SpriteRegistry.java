@@ -77,7 +77,7 @@ public class SpriteRegistry {
     public static BufferedImage CHEST;
     public static BufferedImage POTION;
     public static BufferedImage BAG;
-
+    public static BufferedImage ARMOR;
     // ─────────────────────────────────────────────────────────────────────────
 
     public static void init() {
@@ -99,6 +99,7 @@ public class SpriteRegistry {
                 HERO[i] = cropPixel(characters, i * 32, 152, 32, 40);
                 SORCERER[i] = cropPixel(characters, i * 32, 216, 32, 40);
             }
+            ARMOR = cropPixel(characters,64,20,32,40); // knight armor (for hero when knight is equipped)
         }
         // if (bagSheet != null) {
         // BAG = bagSheet; // use the whole image — it's already one sprite

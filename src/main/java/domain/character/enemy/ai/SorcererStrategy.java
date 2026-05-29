@@ -2,8 +2,11 @@ package domain.character.enemy.ai;
 import java.util.Random;
 import config.GameConfig;
 import domain.character.Character;
-import domain.character.StatType;
 import domain.character.enemy.Enemy;
+import domain.combat.Hitbox;
+import domain.combat.motion.LinearMotion;
+import domain.combat.policy.SingleHitPolicy;
+import domain.combat.shape.CircleShape;
 import domain.world.World;
 
 import java.util.List;
@@ -80,10 +83,23 @@ public class SorcererStrategy implements AIStrategy {
         Character target = pickNearestTarget(self, world);
         if (target == null)
             return;
-        // Apply damage reduced by target's DEF (minimum 1)
-        int effectiveDamage = Math.max(1,
-                GameConfig.SORCERER_PROJECTILE_DAMAGE - target.getStats().getDef());
-        target.getStats().modifyBy(StatType.HP, -effectiveDamage);
+
+        double angle = Math.atan2(target.getY() - self.getY(), target.getX() - self.getX());
+        double speed = 220.0; // pixels per second
+        double rangePixels = GameConfig.SORCERER_ATTACK_RANGE * GameConfig.TILE_SIZE;
+        double lifetimeSec = rangePixels / speed;
+
+        Hitbox bolt = new Hitbox(
+                self,
+                GameConfig.SORCERER_PROJECTILE_DAMAGE,
+                new CircleShape(GameConfig.PROJECTILE_HIT_RADIUS),
+                new LinearMotion(angle, speed),
+                new SingleHitPolicy(),
+                "projectile:sorcerer",
+                self.getX(), self.getY(),
+                angle,
+                lifetimeSec);
+        world.spawnHitbox(bolt);
     }
 
     /**

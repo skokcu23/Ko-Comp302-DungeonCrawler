@@ -352,9 +352,9 @@ public class AnimationManager {
             if (p.sprite != null) {
                 g2.drawImage(p.sprite, -half, -half, p.size, p.size, null);
             } else {
-                // Fallback: plain white dot
-                g2.setColor(Color.WHITE);
-                g2.fillOval(-half / 2, -half / 2, half, half);
+                // Fallback: blue dot
+                g2.setColor(new Color(60, 100, 255));
+                g2.fillOval(-half, -half, p.size, p.size);
             }
 
             g2.setTransform(saved);
@@ -407,13 +407,17 @@ public class AnimationManager {
     private void drawHitbox(Graphics2D g2, Hitbox h) {
         String kind = h.getKind();
 
-        if (kind.startsWith("projectile:")) {
+        if (kind.equals("projectile:sorcerer")) {
+            // Blue dot for sorcerer magic bolt
+            int r = 7;
+            g2.setColor(new Color(60, 100, 255));
+            g2.fillOval((int) h.getX() - r, (int) h.getY() - r, r * 2, r * 2);
+        } else if (kind.startsWith("projectile:")) {
             // Draw the arrow sprite oriented toward its motion direction.
             BufferedImage sprite = getProjectileSprite(kind);
             if (sprite != null) {
                 drawRotatedSprite(g2, sprite, h.getX(), h.getY(), h.getAngleRad(), 24);
             } else {
-                // Fallback: small dot.
                 g2.setColor(Color.YELLOW);
                 g2.fillOval((int) h.getX() - 4, (int) h.getY() - 4, 8, 8);
             }

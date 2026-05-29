@@ -27,12 +27,7 @@ public class GameRenderer {
     private boolean heroFacingLeft = false;
     private final java.util.Map<Enemy, Boolean> enemyFacingLeft = new java.util.HashMap<>();
 
-    // Sorcerer bolt timing
-    private final java.util.Map<Enemy, Long> lastSorcererBoltTime = new java.util.HashMap<>();
-    private static final long SORCERER_BOLT_VISUAL_INTERVAL_MS = (long) (GameConfig.SORCERER_PROJECTILE_INTERVAL_SECONDS
-            * 1000);
-
-    public GameRenderer(AnimationManager anim) {
+public GameRenderer(AnimationManager anim) {
         this.anim = anim;
     }
 
@@ -56,6 +51,9 @@ public class GameRenderer {
 
         // Hitboxes draw on top of characters so the swing/projectile is visible.
         anim.drawHitboxes(g2, state);
+
+        // Flying projectiles (sorcerer bolts, arrows, etc.)
+        anim.drawProjectiles(g2);
 
         // Cooldown indicator under hero, after hitboxes so it sits on top.
         if (hero != null) {
@@ -241,9 +239,6 @@ public class GameRenderer {
         List<Enemy> enemies = state.getEnemies();
         if (enemies == null)
             return;
-        Hero hero = state.getHero();
-        long now = System.currentTimeMillis();
-
         for (Enemy enemy : enemies) {
             int ex = (int) enemy.getX() - GameConfig.TILE_SIZE / 2;
             int ey = (int) enemy.getY() - GameConfig.TILE_SIZE / 2;
@@ -279,19 +274,7 @@ public class GameRenderer {
             anim.drawHitFlash(g2, enemy, ex, ey);
             drawHpBar(g2, enemy, ex, ey);
 
-            // Sorcerer magic bolt visual
-            if (isSorcerer && hero != null) {
-                long lastBolt = lastSorcererBoltTime.getOrDefault(enemy, 0L);
-                if (now - lastBolt >= SORCERER_BOLT_VISUAL_INTERVAL_MS) {
-                    lastSorcererBoltTime.put(enemy, now);
-                    anim.spawnProjectile(
-                            enemy.getX(), enemy.getY(),
-                            hero.getX(), hero.getY(),
-                            300, 2000,
-                            GameConfig.SORCERER_ATTACK_RANGE * GameConfig.TILE_SIZE,
-                            SpriteRegistry.MAGIC_STAFF, null, 16);
-                }
-            }
+            // Sorcerer bolt is now a real hitbox — rendering handled by drawHitboxes()
         }
     }
 
@@ -574,7 +557,7 @@ public class GameRenderer {
             case "bow" -> SpriteRegistry.BOW;
             case "gem" -> SpriteRegistry.GEM;
             case "ring" -> SpriteRegistry.RING;
-            case "armor" -> SpriteRegistry.SWORD_FANCY;
+            case "armor" -> SpriteRegistry.ARMOR;
             case "food" -> SpriteRegistry.FOOD_BAG;
             default -> null;
         };
