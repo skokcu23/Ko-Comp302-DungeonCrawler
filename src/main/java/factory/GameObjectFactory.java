@@ -135,6 +135,7 @@ public class GameObjectFactory {
                 Armor armor = new Armor(type, GameConfig.ARMOR_DEF_BONUS);
                 armor.addAction(Actions.TAKE);
                 armor.addAction(Actions.EQUIP_ARMOR);
+                armor.addAction(Actions.UNEQUIP);
                 object = armor;
                 break;
             }
@@ -144,6 +145,7 @@ public class GameObjectFactory {
                 Ring ring = new Ring(type, GameConfig.RING_STR_BONUS);
                 ring.addAction(Actions.TAKE);
                 ring.addAction(Actions.EQUIP_RING);
+                ring.addAction(Actions.UNEQUIP);
                 object = ring;
                 break;
             }

@@ -300,6 +300,15 @@ public class GameScreen extends JPanel
 
             menu.add(item);
         }
+        menu.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+            @Override public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {}
+            @Override public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) {
+                requestFocusInWindow();
+            }
+            @Override public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {
+                requestFocusInWindow();
+            }
+        });
         menu.show(this, x, y);
     }
 
