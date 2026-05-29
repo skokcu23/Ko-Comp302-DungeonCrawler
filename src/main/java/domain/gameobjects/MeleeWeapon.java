@@ -33,6 +33,7 @@ public class MeleeWeapon extends Weapon {
                 attacker.getX(),
                 attacker.getY(),
                 angle,
-                GameConfig.MELEE_HITBOX_LIFETIME_SECONDS);
+                GameConfig.MELEE_HITBOX_LIFETIME_SECONDS,
+                true); // blocked by walls
     }
 }

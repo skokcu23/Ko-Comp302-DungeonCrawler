@@ -8,7 +8,6 @@ import domain.character.Character;
 import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
 import UI.AnimationManager;
-import UI.CombatHandler;
 import UI.GameListener;
 import UI.GameRenderer;
 import UI.SpriteRegistry;
@@ -43,7 +42,6 @@ public class GameScreen extends JPanel
 
     private final AnimationManager anim = new AnimationManager();
     private final GameRenderer renderer = new GameRenderer(anim);
-    private final CombatHandler combat;
 
     // Screen shake
     private long shakeStartTime = 0;
@@ -54,7 +52,6 @@ public class GameScreen extends JPanel
     public GameScreen(ScreenManager screenManager, GameManager gameManager) {
         this.screenManager = screenManager;
         this.gameManager = gameManager;
-        this.combat = new CombatHandler(gameManager, anim, this::repaint);
 
         SpriteRegistry.init();
 
@@ -146,7 +143,7 @@ public class GameScreen extends JPanel
         }
 
         renderer.renderWorld(g2, currentState);
-        renderer.renderOverlays(g2);
+        renderer.renderOverlays(g2, getWidth(), getHeight());
 
         g2.setTransform(baseTransform);
 

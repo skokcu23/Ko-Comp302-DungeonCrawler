@@ -45,9 +45,8 @@ public class StatusContainer {
     @SuppressWarnings("unchecked")
     public <T extends Status> Optional<T> getStatus(Class<T> type) {
         for (Status s : statuses) {
-            if (type.isInstance(s)) {
-                return Optional.of((T) s);
-            }
+            if (type.isInstance(s))
+                return Optional.of(type.cast(s));
         }
         return Optional.empty();
     }

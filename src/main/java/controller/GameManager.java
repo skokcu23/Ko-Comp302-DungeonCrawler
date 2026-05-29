@@ -92,7 +92,8 @@ public class GameManager {
                     playManager.getCurrentMap(),
                     playManager.getHero(),
                     playManager.getEnemies(),
-                    playManager.getClones());
+                    playManager.getClones(),
+                    playManager.getHitboxes()); // NEW
             listener.onRepaint(state);
         }
     }

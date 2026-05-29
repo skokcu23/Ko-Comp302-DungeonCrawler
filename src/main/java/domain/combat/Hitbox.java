@@ -30,13 +30,16 @@ public class Hitbox {
     private double x;
     private double y;
     private double angleRad;
+    private final double initialLifetimeSeconds;
     private double remainingSeconds;
+    private final boolean blockedByWalls;
 
     private boolean expired = false;
 
     public Hitbox(Character attacker, int atk, HitboxShape shape,
             HitboxMotion motion, HitPolicy policy, String kind,
-            double x, double y, double angleRad, double lifetimeSeconds) {
+            double x, double y, double angleRad, double lifetimeSeconds,
+            boolean blockedByWalls) {
         this.attacker = attacker;
         this.atk = atk;
         this.shape = shape;
@@ -46,7 +49,24 @@ public class Hitbox {
         this.x = x;
         this.y = y;
         this.angleRad = angleRad;
+        this.initialLifetimeSeconds = lifetimeSeconds;
         this.remainingSeconds = lifetimeSeconds;
+        this.blockedByWalls = blockedByWalls;
+    }
+
+    // Keep the old constructor for backward compat — defaults to not blocked.
+    public Hitbox(Character attacker, int atk, HitboxShape shape,
+            HitboxMotion motion, HitPolicy policy, String kind,
+            double x, double y, double angleRad, double lifetimeSeconds) {
+        this(attacker, atk, shape, motion, policy, kind,
+                x, y, angleRad, lifetimeSeconds, false);
+    }
+
+    /** 0.0 just spawned → 1.0 about to expire. */
+    public double getProgress() {
+        if (initialLifetimeSeconds <= 0)
+            return 1.0;
+        return 1.0 - (remainingSeconds / initialLifetimeSeconds);
     }
 
     /** Advances motion and decrements lifetime. */
@@ -72,6 +92,10 @@ public class Hitbox {
         if (policy.expireAfterHit(this, target)) {
             expired = true;
         }
+    }
+
+    public boolean isBlockedByWalls() {
+        return blockedByWalls;
     }
 
     public boolean isExpired() {
@@ -121,4 +145,5 @@ public class Hitbox {
     public void setAngleRad(double a) {
         this.angleRad = a;
     }
+
 }

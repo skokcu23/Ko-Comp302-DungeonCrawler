@@ -46,15 +46,15 @@ public class KnightMeleeStrategy implements AIStrategy {
             double moveY = target.getY() - self.getY();
             double length = Math.sqrt(moveX * moveX + moveY * moveY);
 
-            // Adjacent to target → attack instead of moving.
-            int dx = Math.abs(self.getTileX() - target.getTileX());
-            int dy = Math.abs(self.getTileY() - target.getTileY());
-            if (Math.max(dx, dy) <= 1) {
+            // Stop and attack when within the arc's effective reach.
+            // We subtract a small buffer (4px) so the knight stops slightly
+            // inside its arc rather than at the very edge, where rounding
+            // could leave the hero just outside.
+            double attackRange = GameConfig.KNIGHT_ARC_RADIUS - 4;
+            if (length <= attackRange) {
                 self.setVx(0);
                 self.setVy(0);
-
                 attackTarget(self, target, world);
-
                 return;
             }
 
@@ -64,7 +64,6 @@ public class KnightMeleeStrategy implements AIStrategy {
                 self.setVy((moveY / length) * self.getSpeed());
             }
         }
-
     }
 
     private Character pickTarget(Enemy self, World world) {
@@ -128,7 +127,8 @@ public class KnightMeleeStrategy implements AIStrategy {
                 self.getX(),
                 self.getY(),
                 angle,
-                GameConfig.MELEE_HITBOX_LIFETIME_SECONDS);
+                GameConfig.MELEE_HITBOX_LIFETIME_SECONDS,
+                true);
 
         self.getStatusContainer().add(
                 new AttackCooldownStatus(GameConfig.KNIGHT_ATTACK_COOLDOWN_SECONDS));

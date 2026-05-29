@@ -16,7 +16,8 @@ import java.util.List;
 
 /**
  * Handles all painting for the game screen.
- * GameScreen calls render() each paintComponent(); this class owns no Swing state.
+ * GameScreen calls render() each paintComponent(); this class owns no Swing
+ * state.
  */
 public class GameRenderer {
 
@@ -28,8 +29,8 @@ public class GameRenderer {
 
     // Sorcerer bolt timing
     private final java.util.Map<Enemy, Long> lastSorcererBoltTime = new java.util.HashMap<>();
-    private static final long SORCERER_BOLT_VISUAL_INTERVAL_MS =
-            (long)(GameConfig.SORCERER_PROJECTILE_INTERVAL_SECONDS * 1000);
+    private static final long SORCERER_BOLT_VISUAL_INTERVAL_MS = (long) (GameConfig.SORCERER_PROJECTILE_INTERVAL_SECONDS
+            * 1000);
 
     public GameRenderer(AnimationManager anim) {
         this.anim = anim;
@@ -38,19 +39,33 @@ public class GameRenderer {
     // ── Top-level entry point ─────────────────────────────────────────────────
 
     public void renderWorld(Graphics2D g2, GameState state) {
-        Map  map  = state.getMap();
+        Map map = state.getMap();
         Hero hero = state.getHero();
-        if (map == null) return;
+        if (map == null)
+            return;
+
+        // Observe HP changes from this frame's snapshot vs last frame's.
+        // Must run BEFORE we draw anything — registers hit flashes and damage
+        // numbers that the draw calls below will then render.
+        anim.observeHpChanges(state);
 
         drawMap(g2, map);
         drawHero(g2, hero);
         drawEnemies(g2, state);
         drawClones(g2, state);
+
+        // Hitboxes draw on top of characters so the swing/projectile is visible.
+        anim.drawHitboxes(g2, state);
+
+        // Cooldown indicator under hero, after hitboxes so it sits on top.
+        if (hero != null) {
+            anim.drawAttackCooldownIndicator(g2, hero);
+        }
     }
 
-    public void renderOverlays(Graphics2D g2) {
-        anim.drawProjectiles(g2);
+    public void renderOverlays(Graphics2D g2, int screenWidth, int screenHeight) {
         anim.drawDamageNumbers(g2);
+        anim.drawHeroHurtFlash(g2, screenWidth, screenHeight);
     }
 
     public void renderVignette(Graphics2D g2) {
@@ -58,12 +73,13 @@ public class GameRenderer {
     }
 
     public void renderHUD(Graphics2D g2, Hero hero, int hudWidth,
-                          Rectangle saveBtnBounds, boolean saveBtnHovered,
-                          Rectangle mainMenuBtnBounds, boolean mainMenuBtnHovered) {
+            Rectangle saveBtnBounds, boolean saveBtnHovered,
+            Rectangle mainMenuBtnBounds, boolean mainMenuBtnHovered) {
         int x = GameConfig.MAP_PIXEL_WIDTH;
         g2.setColor(new Color(30, 30, 30));
         g2.fillRect(x, 0, hudWidth, GameConfig.MAP_PIXEL_HEIGHT);
-        if (hero == null) return;
+        if (hero == null)
+            return;
 
         drawStats(g2, hero, x);
         drawInventory(g2, hero, x);
@@ -81,7 +97,8 @@ public class GameRenderer {
                 int py = ty * GameConfig.TILE_SIZE;
                 drawFloor(g2, px, py);
                 GameObject obj = grid[tx][ty];
-                if (obj != null) drawObject(g2, obj, px, py);
+                if (obj != null)
+                    drawObject(g2, obj, px, py);
             }
         }
     }
@@ -102,7 +119,7 @@ public class GameRenderer {
 
         if (obj instanceof Obstacle && "candle".equals(obj.getType())) {
             if (SpriteRegistry.CANDLE_FRAMES != null && SpriteRegistry.CANDLE_BASE_FRAMES != null) {
-                int frame = (int)((System.currentTimeMillis() / 180) % SpriteRegistry.CANDLE_FRAMES.length);
+                int frame = (int) ((System.currentTimeMillis() / 180) % SpriteRegistry.CANDLE_FRAMES.length);
                 g2.drawImage(SpriteRegistry.CANDLE_BASE_FRAMES[frame], px, py,
                         GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
                 g2.drawImage(SpriteRegistry.CANDLE_FRAMES[frame], px, py - GameConfig.TILE_SIZE,
@@ -121,8 +138,10 @@ public class GameRenderer {
             }
         } else if (obj instanceof Chest chest) {
             BufferedImage chestSprite = chest.getItems().isEmpty()
-                    ? SpriteRegistry.CHEST_OPEN : SpriteRegistry.CHEST_CLOSED;
-            if (chestSprite == null) chestSprite = SpriteRegistry.CHEST;
+                    ? SpriteRegistry.CHEST_OPEN
+                    : SpriteRegistry.CHEST_CLOSED;
+            if (chestSprite == null)
+                chestSprite = SpriteRegistry.CHEST;
             if (chestSprite != null) {
                 g2.drawImage(chestSprite, px, py, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
             } else {
@@ -130,7 +149,7 @@ public class GameRenderer {
                 g2.fillRect(px + m, py + m, s, s);
             }
         } else if (obj instanceof Item item) {
-            int bob = (int)(Math.sin(System.currentTimeMillis() / 400.0 + px * 0.3) * 3);
+            int bob = (int) (Math.sin(System.currentTimeMillis() / 400.0 + px * 0.3) * 3);
             BufferedImage itemSprite = getItemSprite(item.getType());
             if (itemSprite != null) {
                 g2.drawImage(itemSprite, px, py + bob, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
@@ -144,25 +163,30 @@ public class GameRenderer {
     // ── Hero ──────────────────────────────────────────────────────────────────
 
     private void drawHero(Graphics2D g2, Hero hero) {
-        if (hero == null) return;
+        if (hero == null)
+            return;
 
         int drawX = (int) hero.getX() - GameConfig.TILE_SIZE / 2;
         int drawY = (int) hero.getY() - GameConfig.TILE_SIZE / 2;
-        int w     = GameConfig.TILE_SIZE;
-        int h     = GameConfig.TILE_SIZE;
+        int w = GameConfig.TILE_SIZE;
+        int h = GameConfig.TILE_SIZE;
 
         drawCharacterShadow(g2, (int) hero.getX(), drawY);
 
-        if (hero.getVx() < 0)      heroFacingLeft = true;
-        else if (hero.getVx() > 0) heroFacingLeft = false;
+        if (hero.getVx() < 0)
+            heroFacingLeft = true;
+        else if (hero.getVx() > 0)
+            heroFacingLeft = false;
         boolean facingLeft = heroFacingLeft;
 
         boolean isIdle = hero.getVx() == 0 && hero.getVy() == 0;
         if (SpriteRegistry.HERO != null) {
             BufferedImage frame = isIdle ? SpriteRegistry.HERO[0]
-                                         : SpriteRegistry.HERO[anim.getAnimationFrame()];
-            if (facingLeft) g2.drawImage(frame, drawX + w, drawY, -w, h, null);
-            else            g2.drawImage(frame, drawX, drawY, w, h, null);
+                    : SpriteRegistry.HERO[anim.getAnimationFrame()];
+            if (facingLeft)
+                g2.drawImage(frame, drawX + w, drawY, -w, h, null);
+            else
+                g2.drawImage(frame, drawX, drawY, w, h, null);
         } else {
             g2.setColor(new Color(50, 120, 220));
             g2.fillOval(drawX, drawY, w, h);
@@ -173,36 +197,41 @@ public class GameRenderer {
     }
 
     private void drawWeaponInHand(Graphics2D g2, Hero hero,
-                                   int drawX, int drawY, int w, int h, boolean facingLeft) {
+            int drawX, int drawY, int w, int h, boolean facingLeft) {
         Weapon equipped = hero.getEquippedWeapon();
-        if (equipped == null) return;
+        if (equipped == null)
+            return;
         BufferedImage weapSprite = getItemSprite(equipped.getType());
-        if (weapSprite == null) return;
+        if (weapSprite == null)
+            return;
 
         int weapSize = 20;
         int handOffX = facingLeft ? -weapSize + 2 : w - 1;
         int handOffY = h / 2 - weapSize / 2;
         boolean isRanged = "bow".equals(equipped.getType());
         double tilt = isRanged ? (facingLeft ? Math.PI : 0)
-                               : (facingLeft ? -0.4 : 0.4);
+                : (facingLeft ? -0.4 : 0.4);
 
         int pivotX = drawX + handOffX + weapSize / 2;
         int pivotY = drawY + handOffY + weapSize / 2;
         AffineTransform saved = g2.getTransform();
         g2.translate(pivotX, pivotY);
         g2.rotate(tilt);
-        if (facingLeft) g2.drawImage(weapSprite, -weapSize, -weapSize / 2, weapSize, weapSize, null);
-        else            g2.drawImage(weapSprite,  0,         -weapSize / 2, weapSize, weapSize, null);
+        if (facingLeft)
+            g2.drawImage(weapSprite, -weapSize, -weapSize / 2, weapSize, weapSize, null);
+        else
+            g2.drawImage(weapSprite, 0, -weapSize / 2, weapSize, weapSize, null);
         g2.setTransform(saved);
     }
 
     private BufferedImage getEquippedWeaponSprite(Hero hero) {
         Weapon w = hero.getEquippedWeapon();
-        if (w == null) return SpriteRegistry.SWORD;
+        if (w == null)
+            return SpriteRegistry.SWORD;
         return switch (w.getType()) {
-            case "bow"   -> SpriteRegistry.BOW;
+            case "bow" -> SpriteRegistry.BOW;
             case "sword" -> SpriteRegistry.SWORD;
-            default      -> SpriteRegistry.SWORD;
+            default -> SpriteRegistry.SWORD;
         };
     }
 
@@ -210,9 +239,10 @@ public class GameRenderer {
 
     private void drawEnemies(Graphics2D g2, GameState state) {
         List<Enemy> enemies = state.getEnemies();
-        if (enemies == null) return;
+        if (enemies == null)
+            return;
         Hero hero = state.getHero();
-        long now  = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
 
         for (Enemy enemy : enemies) {
             int ex = (int) enemy.getX() - GameConfig.TILE_SIZE / 2;
@@ -225,17 +255,22 @@ public class GameRenderer {
                     ? SpriteRegistry.SORCERER[anim.getAnimationFrame()]
                     : SpriteRegistry.KNIGHT[anim.getAnimationFrame()];
 
-            if (enemy.getVx() < 0)      enemyFacingLeft.put(enemy, true);
-            else if (enemy.getVx() > 0) enemyFacingLeft.put(enemy, false);
+            if (enemy.getVx() < 0)
+                enemyFacingLeft.put(enemy, true);
+            else if (enemy.getVx() > 0)
+                enemyFacingLeft.put(enemy, false);
             boolean facingLeft = enemyFacingLeft.getOrDefault(enemy, false);
 
-            if (!isSorcerer) drawEnemyWeapon(g2, enemy, ex, ey, facingLeft);
+            if (!isSorcerer)
+                drawEnemyWeapon(g2, enemy, ex, ey, facingLeft);
 
             if (sprite != null) {
-                if (facingLeft) g2.drawImage(sprite, ex + GameConfig.TILE_SIZE, ey,
-                        -GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
-                else            g2.drawImage(sprite, ex, ey,
-                        GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                if (facingLeft)
+                    g2.drawImage(sprite, ex + GameConfig.TILE_SIZE, ey,
+                            -GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
+                else
+                    g2.drawImage(sprite, ex, ey,
+                            GameConfig.TILE_SIZE, GameConfig.TILE_SIZE, null);
             } else {
                 g2.setColor(anim.isFlashing(enemy) ? new Color(255, 80, 80) : new Color(200, 50, 50));
                 g2.fillOval(ex, ey, GameConfig.TILE_SIZE, GameConfig.TILE_SIZE);
@@ -251,7 +286,7 @@ public class GameRenderer {
                     lastSorcererBoltTime.put(enemy, now);
                     anim.spawnProjectile(
                             enemy.getX(), enemy.getY(),
-                            hero.getX(),  hero.getY(),
+                            hero.getX(), hero.getY(),
                             300, 2000,
                             GameConfig.SORCERER_ATTACK_RANGE * GameConfig.TILE_SIZE,
                             SpriteRegistry.MAGIC_STAFF, null, 16);
@@ -262,7 +297,8 @@ public class GameRenderer {
 
     private void drawEnemyWeapon(Graphics2D g2, Enemy enemy, int ex, int ey, boolean facingLeft) {
         BufferedImage weapSprite = SpriteRegistry.SWORD_DARK;
-        if (weapSprite == null) return;
+        if (weapSprite == null)
+            return;
         int weapSize = 18;
         int handOffX = facingLeft ? -weapSize + 2 : GameConfig.TILE_SIZE - 2;
         int handOffY = GameConfig.TILE_SIZE / 2 - weapSize / 2;
@@ -272,14 +308,17 @@ public class GameRenderer {
         int pivotY = ey + handOffY + weapSize / 2;
         g2.translate(pivotX, pivotY);
         g2.rotate(facingLeft ? -0.4 : 0.4);
-        if (facingLeft) g2.drawImage(weapSprite, -weapSize, -weapSize / 2, weapSize, weapSize, null);
-        else            g2.drawImage(weapSprite,  0,         -weapSize / 2, weapSize, weapSize, null);
+        if (facingLeft)
+            g2.drawImage(weapSprite, -weapSize, -weapSize / 2, weapSize, weapSize, null);
+        else
+            g2.drawImage(weapSprite, 0, -weapSize / 2, weapSize, weapSize, null);
         g2.setTransform(saved);
     }
 
     private void drawHpBar(Graphics2D g2, Enemy enemy, int ex, int ey) {
-        int maxHp     = "sorcerer".equals(enemy.getType())
-                ? GameConfig.SORCERER_STARTING_HP : GameConfig.KNIGHT_STARTING_HP;
+        int maxHp = "sorcerer".equals(enemy.getType())
+                ? GameConfig.SORCERER_STARTING_HP
+                : GameConfig.KNIGHT_STARTING_HP;
         int currentHp = Math.max(0, enemy.getStats().getHp());
 
         int barW = GameConfig.TILE_SIZE, barH = 4;
@@ -290,17 +329,18 @@ public class GameRenderer {
 
         double ratio = Math.min(1.0, (double) currentHp / maxHp);
         Color barColor = ratio > 0.5 ? new Color(50, 200, 50)
-                : ratio > 0.25       ? new Color(220, 180, 0)
-                                     : new Color(220, 50, 50);
+                : ratio > 0.25 ? new Color(220, 180, 0)
+                        : new Color(220, 50, 50);
         g2.setColor(barColor);
-        g2.fillRect(barX, barY, (int)(barW * ratio), barH);
+        g2.fillRect(barX, barY, (int) (barW * ratio), barH);
     }
 
     // ── Shadow clones ─────────────────────────────────────────────────────────
 
     private void drawClones(Graphics2D g2, GameState state) {
         List<ShadowClone> clones = state.getClones();
-        if (clones == null) return;
+        if (clones == null)
+            return;
         for (ShadowClone clone : clones) {
             int cx = (int) clone.getX() - GameConfig.TILE_SIZE / 2;
             int cy = (int) clone.getY() - GameConfig.TILE_SIZE / 2;
@@ -334,8 +374,8 @@ public class GameRenderer {
         int w = GameConfig.MAP_PIXEL_WIDTH, h = GameConfig.MAP_PIXEL_HEIGHT;
         java.awt.RadialGradientPaint vignette = new java.awt.RadialGradientPaint(
                 w / 2f, h / 2f, Math.max(w, h) * 0.72f,
-                new float[]{ 0.45f, 1.0f },
-                new Color[]{ new Color(0, 0, 0, 0), new Color(15, 8, 4, 190) });
+                new float[] { 0.45f, 1.0f },
+                new Color[] { new Color(0, 0, 0, 0), new Color(15, 8, 4, 190) });
         Composite prev = g2.getComposite();
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
         g2.setPaint(vignette);
@@ -362,8 +402,8 @@ public class GameRenderer {
         g2.setFont(new Font("Monospaced", Font.PLAIN, 11));
         g2.setColor(Color.LIGHT_GRAY);
         g2.drawString("MANA:   " + stats.getMana(), x + 10, 75);
-        g2.drawString("STR:    " + stats.getStr(),  x + 10, 90);
-        g2.drawString("DEF:    " + stats.getDef(),  x + 10, 105);
+        g2.drawString("STR:    " + stats.getStr(), x + 10, 90);
+        g2.drawString("DEF:    " + stats.getDef(), x + 10, 105);
     }
 
     private void drawInventory(Graphics2D g2, Hero hero, int hudX) {
@@ -391,24 +431,27 @@ public class GameRenderer {
         g2.drawString("EQUIPPED", hudX + 10, equipY - 4);
 
         drawEquipSlot(g2, eq1X, equipY, bigSlot, hero.getEquippedWeapon(), "WPN", new Color(180, 130, 60));
-        drawEquipSlot(g2, eq2X, equipY, bigSlot, hero.getEquippedArmor(),  "ARM", new Color(80, 120, 180));
-        drawEquipSlot(g2, eq3X, equipY, bigSlot, hero.getEquippedRing(),   "RNG", new Color(180, 80, 180));
+        drawEquipSlot(g2, eq2X, equipY, bigSlot, hero.getEquippedArmor(), "ARM", new Color(80, 120, 180));
+        drawEquipSlot(g2, eq3X, equipY, bigSlot, hero.getEquippedRing(), "RNG", new Color(180, 80, 180));
 
         g2.setFont(new Font("Monospaced", Font.PLAIN, 9));
         g2.setColor(new Color(160, 160, 160));
-        g2.drawString("Weapon", eq1X + 2,  equipY + bigSlot + 11);
-        g2.drawString("Armor",  eq2X + 5,  equipY + bigSlot + 11);
-        g2.drawString("Ring",   eq3X + 8,  equipY + bigSlot + 11);
+        g2.drawString("Weapon", eq1X + 2, equipY + bigSlot + 11);
+        g2.drawString("Armor", eq2X + 5, equipY + bigSlot + 11);
+        g2.drawString("Ring", eq3X + 8, equipY + bigSlot + 11);
 
         int bonusY = equipY + bigSlot + 28;
         g2.setFont(new Font("Monospaced", Font.PLAIN, 11));
         g2.setColor(new Color(200, 200, 160));
         Weapon w = hero.getEquippedWeapon();
-        Armor  a = hero.getEquippedArmor();
-        Ring   r = hero.getEquippedRing();
-        if (w != null) g2.drawString("+" + w.getAtk()      + " ATK  (" + w.getType() + ")", hudX + 10, bonusY);
-        if (a != null) g2.drawString("+" + a.getDefBonus() + " DEF  (" + a.getType() + ")", hudX + 10, bonusY + 16);
-        if (r != null) g2.drawString("+" + r.getStrBonus() + " STR  (" + r.getType() + ")", hudX + 10, bonusY + 32);
+        Armor a = hero.getEquippedArmor();
+        Ring r = hero.getEquippedRing();
+        if (w != null)
+            g2.drawString("+" + w.getAtk() + " ATK  (" + w.getType() + ")", hudX + 10, bonusY);
+        if (a != null)
+            g2.drawString("+" + a.getDefBonus() + " DEF  (" + a.getType() + ")", hudX + 10, bonusY + 16);
+        if (r != null)
+            g2.drawString("+" + r.getStrBonus() + " STR  (" + r.getType() + ")", hudX + 10, bonusY + 32);
     }
 
     private void drawSlot(Graphics2D g2, int sx, int sy, int size, Item item, boolean highlight) {
@@ -416,7 +459,8 @@ public class GameRenderer {
         g2.fillRect(sx, sy, size - 2, size - 2);
         g2.setColor(highlight ? new Color(180, 160, 80) : Color.GRAY);
         g2.drawRect(sx, sy, size - 2, size - 2);
-        if (item == null) return;
+        if (item == null)
+            return;
 
         BufferedImage sprite = getItemSprite(item.getType());
         if (sprite != null) {
@@ -431,7 +475,7 @@ public class GameRenderer {
     }
 
     private void drawEquipSlot(Graphics2D g2, int sx, int sy, int size,
-                                Item item, String emptyLabel, Color accentColor) {
+            Item item, String emptyLabel, Color accentColor) {
         g2.setColor(item != null ? new Color(50, 55, 70) : new Color(40, 40, 50));
         g2.fillRect(sx, sy, size, size);
         g2.setColor(accentColor);
@@ -462,8 +506,8 @@ public class GameRenderer {
     }
 
     private void drawHudButtons(Graphics2D g2, int x, int hudWidth,
-                                 Rectangle saveBtnBounds, boolean saveBtnHovered,
-                                 Rectangle mainMenuBtnBounds, boolean mainMenuBtnHovered) {
+            Rectangle saveBtnBounds, boolean saveBtnHovered,
+            Rectangle mainMenuBtnBounds, boolean mainMenuBtnHovered) {
         int btnW = 160, btnH = 36;
         int btnX = x + (hudWidth - btnW) / 2;
         int btnY = GameConfig.MAP_PIXEL_HEIGHT - btnH - 120;
@@ -480,7 +524,7 @@ public class GameRenderer {
     }
 
     private void drawHudBtn(Graphics2D g2, String label,
-                             int bx, int by, int bw, int bh, boolean hovered) {
+            int bx, int by, int bw, int bh, boolean hovered) {
         g2.setColor(hovered ? new Color(80, 80, 100) : new Color(60, 60, 75));
         g2.fillRect(bx, by, bw, bh);
         g2.setColor(new Color(100, 100, 120));
@@ -494,8 +538,8 @@ public class GameRenderer {
     }
 
     private void drawStatBar(Graphics2D g2, int x, int y, int w, int h,
-                              int current, int max,
-                              Color emptyColor, Color fillColor, String label) {
+            int current, int max,
+            Color emptyColor, Color fillColor, String label) {
         g2.setFont(new Font("Monospaced", Font.BOLD, 10));
         g2.setColor(Color.LIGHT_GRAY);
         g2.drawString(label, x, y + h - 1);
@@ -506,7 +550,7 @@ public class GameRenderer {
         g2.setColor(emptyColor);
         g2.fillRoundRect(barX, y, barW, h, 4, 4);
         g2.setColor(fillColor);
-        g2.fillRoundRect(barX, y, (int)(barW * ratio), h, 4, 4);
+        g2.fillRoundRect(barX, y, (int) (barW * ratio), h, 4, 4);
         g2.setColor(new Color(0, 0, 0, 120));
         g2.drawRoundRect(barX, y, barW, h, 4, 4);
 
@@ -520,34 +564,36 @@ public class GameRenderer {
     // ── Sprite / colour helpers ───────────────────────────────────────────────
 
     public BufferedImage getItemSprite(String type) {
-        if (type == null) return null;
+        if (type == null)
+            return null;
         return switch (type) {
-            case "key"    -> SpriteRegistry.KEY;
+            case "key" -> SpriteRegistry.KEY;
             case "potion" -> SpriteRegistry.POTION_RED;
             case "scroll" -> SpriteRegistry.SCROLL;
-            case "sword"  -> SpriteRegistry.SWORD;
-            case "bow"    -> SpriteRegistry.BOW;
-            case "gem"    -> SpriteRegistry.GEM;
-            case "ring"   -> SpriteRegistry.RING;
-            case "armor"  -> SpriteRegistry.SWORD_FANCY;
-            case "food"   -> SpriteRegistry.FOOD_BAG;
-            default       -> null;
+            case "sword" -> SpriteRegistry.SWORD;
+            case "bow" -> SpriteRegistry.BOW;
+            case "gem" -> SpriteRegistry.GEM;
+            case "ring" -> SpriteRegistry.RING;
+            case "armor" -> SpriteRegistry.SWORD_FANCY;
+            case "food" -> SpriteRegistry.FOOD_BAG;
+            default -> null;
         };
     }
 
     public Color itemColor(String type) {
-        if (type == null) return Color.GRAY;
+        if (type == null)
+            return Color.GRAY;
         return switch (type) {
-            case "potion" -> new Color(200, 50,  50);
-            case "sword"  -> new Color(180, 180, 220);
-            case "bow"    -> new Color(180, 130, 60);
-            case "scroll" -> new Color(140, 80,  200);
-            case "key"    -> new Color(220, 200, 60);
-            case "gem"    -> new Color(60,  200, 200);
-            case "ring"   -> new Color(200, 160, 60);
-            case "armor"  -> new Color(100, 150, 200);
-            case "food"   -> new Color(180, 120, 60);
-            default       -> new Color(80, 200, 100);
+            case "potion" -> new Color(200, 50, 50);
+            case "sword" -> new Color(180, 180, 220);
+            case "bow" -> new Color(180, 130, 60);
+            case "scroll" -> new Color(140, 80, 200);
+            case "key" -> new Color(220, 200, 60);
+            case "gem" -> new Color(60, 200, 200);
+            case "ring" -> new Color(200, 160, 60);
+            case "armor" -> new Color(100, 150, 200);
+            case "food" -> new Color(180, 120, 60);
+            default -> new Color(80, 200, 100);
         };
     }
 }
@@ -1113,7 +1159,6 @@ import domain.character.Character;
 import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
 import UI.AnimationManager;
-import UI.CombatHandler;
 import UI.GameListener;
 import UI.GameRenderer;
 import UI.SpriteRegistry;
@@ -1124,6 +1169,8 @@ import domain.world.Targetable;
 import domain.world.World;
 import config.GameConfig;
 import controller.GameManager;
+import controller.PlayManager;
+
 import javax.swing.*;
 
 import java.util.List;
@@ -1146,7 +1193,6 @@ public class GameScreen extends JPanel
 
     private final AnimationManager anim = new AnimationManager();
     private final GameRenderer renderer = new GameRenderer(anim);
-    private final CombatHandler combat;
 
     // Screen shake
     private long shakeStartTime = 0;
@@ -1157,7 +1203,6 @@ public class GameScreen extends JPanel
     public GameScreen(ScreenManager screenManager, GameManager gameManager) {
         this.screenManager = screenManager;
         this.gameManager = gameManager;
-        this.combat = new CombatHandler(gameManager, anim, this::repaint);
 
         SpriteRegistry.init();
 
@@ -1237,7 +1282,6 @@ public class GameScreen extends JPanel
             return;
 
         anim.tick();
-        combat.checkProjectileHits();
 
         // Screen shake
         java.awt.geom.AffineTransform baseTransform = g2.getTransform();
@@ -1250,7 +1294,7 @@ public class GameScreen extends JPanel
         }
 
         renderer.renderWorld(g2, currentState);
-        renderer.renderOverlays(g2);
+        renderer.renderOverlays(g2, getWidth(), getHeight());
 
         g2.setTransform(baseTransform);
 
@@ -1347,9 +1391,12 @@ public class GameScreen extends JPanel
             return;
         }
 
-        // Map click — swing/shoot toward the clicked pixel, then show action menu if
-        // applicable
-        combat.attackToward(mx, my);
+        // Map click — attempt attack first (the attack effect handles its own
+        // precondition checks and is a no-op if not ready or hero isn't armed
+        // enough to want it). Then resolve the click for action menu on
+        // non-character targets.
+        // IMPORTANT : ADD CHECK ITEMS UNDER THE CURSOR HERE
+        gameManager.getPlayManager().heroAttackToward(mx, my);
 
         ClickResult result = gameManager.mouseClicked(mx, my);
         if (result.isValid() && !(result.getTarget() instanceof Character)) {
@@ -1370,7 +1417,8 @@ public class GameScreen extends JPanel
 
             String label = action.getActionName();
 
-            if (target instanceof Chest chest && chest.getLockId() == null && action.getActionName().equals("unlock")) continue;
+            if (target instanceof Chest chest && chest.getLockId() == null && action.getActionName().equals("unlock"))
+                continue;
 
             if (target instanceof GameObject go)
                 label = label + " " + go.getName();
@@ -1442,223 +1490,15 @@ public class GameScreen extends JPanel
 package UI;
 
 import config.GameConfig;
-import controller.GameManager;
-import domain.action.Action;
-import domain.action.ActionContext;
 import domain.character.Hero;
-import domain.character.StatType;
 import domain.character.enemy.Enemy;
+import domain.combat.Hitbox;
+import domain.combat.shape.ArcShape;
 import domain.gameobjects.Weapon;
 import domain.status.AttackCooldownStatus;
-import domain.world.Targetable;
+import domain.world.GameState;
 import domain.world.World;
-import domain.action.Actions;
-
-import java.util.List;
-
-/**
- * Handles all combat logic triggered from GameScreen:
- *  - click-to-attack (melee swing or bow shot)
- *  - per-frame projectile hit detection against all enemies
- *  - autoExecuteFirstAction for action-menu targets
- */
-public class CombatHandler {
-
-    /** Called by CombatHandler to ask GameScreen to repaint after an async hit. */
-    public interface RepaintCallback {
-        void repaint();
-    }
-
-    private final GameManager      gameManager;
-    private final AnimationManager anim;
-    private final RepaintCallback  repaint;
-
-    public CombatHandler(GameManager gameManager, AnimationManager anim, RepaintCallback repaint) {
-        this.gameManager = gameManager;
-        this.anim        = anim;
-        this.repaint     = repaint;
-    }
-
-    // ── Per-frame projectile → enemy collision ─────────────────────────────────
-
-    /**
-     * Called every paint tick (after anim.tick()).
-     * Tests every live projectile against every live enemy; the first enemy
-     * within hit radius takes damage and the projectile dies.
-     * Any enemy that walks into the arrow's path will be hit.
-     */
-    public void checkProjectileHits() {
-        World world = gameManager.getPlayManager();
-        Hero  hero  = gameManager.getPlayManager().getHero();
-        if (hero == null) return;
-
-        double hitRadius = GameConfig.TILE_SIZE * 0.6;
-
-        for (AnimationManager.Projectile p : anim.getProjectiles()) {
-            if (p.dead) continue;
-
-            for (Enemy enemy : world.getEnemies()) {
-                if (enemy.getStats().getHp() <= 0) continue;
-
-                double dx = p.x - enemy.getX();
-                double dy = p.y - enemy.getY();
-                if (dx * dx + dy * dy <= hitRadius * hitRadius) {
-                    p.dead = true;
-
-                    Weapon equipped = hero.getEquippedWeapon();
-                    int atk    = (equipped != null) ? equipped.getAtk() : GameConfig.UNARMED_ATK;
-                    int def    = Math.max(0, enemy.getStats().getDef());
-                    int damage = Math.max(1, atk - def);
-
-                    enemy.getStats().modifyBy(StatType.HP, -damage);
-                    anim.registerHit(enemy);
-                    anim.spawnDamageNumber(
-                            (int) enemy.getX(),
-                            (int) enemy.getY() - GameConfig.TILE_SIZE / 2,
-                            "-" + damage);
-                    if (enemy.getStats().getHp() <= 0) world.removeEntity(enemy);
-                    break; // arrow hits one enemy then dies
-                }
-            }
-        }
-    }
-
-    // ── Click-to-attack ────────────────────────────────────────────────────────
-
-    /**
-     * Fires when the player clicks on the map.
-     * Melee: instant damage if an enemy is within 2 tiles in the clicked direction.
-     * Bow:   spawns a projectile; checkProjectileHits() handles damage on arrival.
-     */
-    public void attackToward(int mx, int my) {
-        World world = gameManager.getPlayManager();
-        Hero  hero  = gameManager.getPlayManager().getHero();
-        if (hero == null) return;
-
-        double hx = hero.getX();
-        double hy = hero.getY();
-
-        Weapon  equipped = hero.getEquippedWeapon();
-        boolean isBow    = equipped != null && "bow".equals(equipped.getType());
-        double  rangePx  = (isBow ? 8 : 2) * GameConfig.TILE_SIZE;
-
-        // Closest enemy in the clicked direction (within 90° cone)
-        Enemy  best     = null;
-        double bestDist = Double.MAX_VALUE;
-        for (Enemy enemy : world.getEnemies()) {
-            double ex   = enemy.getX();
-            double ey   = enemy.getY();
-            double dist = Math.sqrt((ex - hx) * (ex - hx) + (ey - hy) * (ey - hy));
-            if (dist > rangePx) continue;
-
-            double toEnemy   = Math.atan2(ey - hy, ex - hx);
-            double toClick   = Math.atan2(my - hy, mx - hx);
-            double angleDiff = Math.abs(toEnemy - toClick);
-            if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
-            if (angleDiff > Math.PI / 2) continue;
-
-            if (dist < bestDist) { best = enemy; bestDist = dist; }
-        }
-
-        if (isBow) {
-            // Spawn arrow — always fires along the click direction regardless of enemies.
-            // checkProjectileHits() deals damage to any enemy that crosses the path.
-            boolean onCooldown = hero.getStatusContainer().hasStatus(AttackCooldownStatus.class);
-            boolean hasEnergy  = hero.getStats().getEnergy() >= GameConfig.ATTACK_ENERGY_COST;
-
-            if (!onCooldown && hasEnergy) {
-                hero.getStats().modifyBy(StatType.ENERGY, -GameConfig.ATTACK_ENERGY_COST);
-                hero.getStatusContainer().add(new AttackCooldownStatus(equipped.getCooldownSeconds()));
-            }
-
-            // Project the click direction out to max range to get a far target point —
-            // this gives the arrow a straight flight path, not a snap-to-enemy trajectory.
-            double maxRange = 8 * GameConfig.TILE_SIZE;
-            double dx = mx - hx, dy = my - hy;
-            double len = Math.sqrt(dx * dx + dy * dy);
-            if (len < 1) len = 1;
-            double farX = hx + dx / len * maxRange;
-            double farY = hy + dy / len * maxRange;
-
-            anim.getProjectiles().add(new AnimationManager.Projectile(
-                    hx, hy, farX, farY,
-                    520, 1200, maxRange,
-                    SpriteRegistry.ARROW, null, 18));
-
-        } else {
-            // Melee swing
-            anim.startAttack(hx, hy, mx, my);
-            if (best != null) {
-                Action        attackAction = Actions.HERO_ATTACK;
-                ActionContext ctx          = new ActionContext(best, hero, world);
-                if (attackAction.canExecute(ctx)) {
-                    int hpBefore = best.getStats().getHp();
-                    attackAction.execute(ctx);
-                    int damage = hpBefore - Math.max(0, best.getStats().getHp());
-                    anim.registerHit(best);
-                    if (damage > 0) {
-                        anim.spawnDamageNumber(
-                                (int) best.getX(),
-                                (int) best.getY() - GameConfig.TILE_SIZE / 2,
-                                "-" + damage);
-                    }
-                }
-            }
-        }
-
-        repaint.repaint();
-    }
-
-    // ── Action-menu auto-execute ───────────────────────────────────────────────
-
-    /**
-     * For Character targets clicked via the action menu — executes the first
-     * available action and triggers visual feedback.
-     */
-    public void autoExecuteFirstAction(Targetable target, List<Action> actions) {
-        if (actions == null || actions.isEmpty()) return;
-        Action        action = actions.get(0);
-        World         world  = gameManager.getPlayManager();
-        Hero          hero   = gameManager.getPlayManager().getHero();
-        ActionContext ctx    = new ActionContext(target, hero, world);
-
-        if (!action.canExecute(ctx)) return;
-
-        int hpBefore = (target instanceof domain.character.Character c) ? c.getStats().getHp() : 0;
-        action.execute(ctx);
-
-        if (target instanceof Enemy enemy) {
-            int damage = hpBefore - Math.max(0, enemy.getStats().getHp());
-            anim.registerHit(enemy);
-            if (damage > 0) {
-                anim.spawnDamageNumber(
-                        (int) enemy.getX(),
-                        (int) enemy.getY() - GameConfig.TILE_SIZE / 2,
-                        "-" + damage);
-            }
-
-            Weapon  equipped = hero.getEquippedWeapon();
-            boolean isBow    = equipped != null && "bow".equals(equipped.getType());
-
-            if (isBow) {
-                anim.spawnProjectile(
-                        hero.getX(), hero.getY(),
-                        enemy.getX(), enemy.getY(),
-                        520, 800, 8 * GameConfig.TILE_SIZE,
-                        SpriteRegistry.ARROW, null, 18);
-            } else {
-                anim.startAttack(hero.getX(), hero.getY(), enemy.getX(), enemy.getY());
-            }
-        }
-
-        repaint.repaint();
-    }
-}
-package UI;
-
-import config.GameConfig;
-import domain.character.enemy.Enemy;
-
+import domain.character.Character;
 import java.awt.*;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
@@ -1673,44 +1513,48 @@ import java.util.Map;
  * screen so that GameScreen only paints — it never mutates animation state.
  *
  * Responsibilities:
- *  - Walk-cycle frame counter (shared across all characters)
- *  - Melee attack slash animation (origin → direction → arc)
- *  - Hit-flash overlay per enemy
- *  - Floating damage number particles
+ * - Walk-cycle frame counter (shared across all characters)
+ * - Melee attack slash animation (origin → direction → arc)
+ * - Hit-flash overlay per enemy
+ * - Floating damage number particles
  *
-*/
+ */
 public class AnimationManager {
 
     // ── Walk cycle ────────────────────────────────────────────────────────────
-    private int  animationFrame    = 0;
+    private int animationFrame = 0;
     private long lastAnimationTime = System.currentTimeMillis();
     private static final int ANIM_INTERVAL_MS = 120; // ms per frame
 
     // ── Melee attack slash ────────────────────────────────────────────────────
-    private boolean isAttacking          = false;
-    private long    attackStartTime      = 0;
-    private double  attackAngle          = 0;          // radians toward target
-    private double  attackOriginX        = 0;
-    private double  attackOriginY        = 0;
+    private boolean isAttacking = false;
+    private long attackStartTime = 0;
+    private double attackAngle = 0; // radians toward target
+    private double attackOriginX = 0;
+    private double attackOriginY = 0;
     private static final long ATTACK_DURATION_MS = 250;
 
     // ── Hit flash ────────────────────────────────────────────────────────────
-    private final Map<Enemy, Long> hitFlashMap    = new HashMap<>();
-    private static final long HIT_FLASH_MS        = 200;
+    private final Map<Enemy, Long> hitFlashMap = new HashMap<>();
+    private static final long HIT_FLASH_MS = 200;
 
     // ── Damage numbers ────────────────────────────────────────────────────────
-    private static final long  DAMAGE_NUMBER_LIFETIME_MS = 800;
+    private static final long DAMAGE_NUMBER_LIFETIME_MS = 800;
+
+    private final Map<Character, Integer> lastHpSnapshot = new HashMap<>();
+    private long heroHurtFlashEndMs = 0;
+    private static final long HERO_HURT_FLASH_DURATION_MS = 250;
 
     private static class DamageNumber {
-        final int    x;
-        final int    y;
+        final int x;
+        final int y;
         final String text;
-        final long   spawnTime;
+        final long spawnTime;
 
         DamageNumber(int x, int y, String text) {
-            this.x         = x;
-            this.y         = y;
-            this.text      = text;
+            this.x = x;
+            this.y = y;
+            this.text = text;
             this.spawnTime = System.currentTimeMillis();
         }
     }
@@ -1724,38 +1568,41 @@ public class AnimationManager {
         public final double startX, startY;
         public final double vx, vy;
         public final double angle;
-        public final long   spawnTime;
-        public final long   lifetimeMs;
-        public final double maxRangePx;     // stops when travelled this far
+        public final long spawnTime;
+        public final long lifetimeMs;
+        public final double maxRangePx; // stops when travelled this far
         public final BufferedImage sprite;
-        public final int    size;
-        public boolean dead = false;        // set true to kill immediately (e.g. on hit)
+        public final int size;
+        public boolean dead = false; // set true to kill immediately (e.g. on hit)
 
         public Projectile(double x, double y, double targetX, double targetY,
-                          double speedPxPerSec, long lifetimeMs, double maxRangePx,
-                          BufferedImage sprite, Color glowColor, int size) {
-            this.x          = x;
-            this.y          = y;
-            this.startX     = x;
-            this.startY     = y;
-            this.spawnTime  = System.currentTimeMillis();
+                double speedPxPerSec, long lifetimeMs, double maxRangePx,
+                BufferedImage sprite, Color glowColor, int size) {
+            this.x = x;
+            this.y = y;
+            this.startX = x;
+            this.startY = y;
+            this.spawnTime = System.currentTimeMillis();
             this.lifetimeMs = lifetimeMs;
             this.maxRangePx = maxRangePx;
-            this.sprite     = sprite;
-            this.size       = size;
+            this.sprite = sprite;
+            this.size = size;
             double dx = targetX - x;
             double dy = targetY - y;
             double len = Math.sqrt(dx * dx + dy * dy);
-            if (len < 1) len = 1;
+            if (len < 1)
+                len = 1;
             double spd = speedPxPerSec / 1000.0;
-            this.vx    = dx / len * spd;
-            this.vy    = dy / len * spd;
+            this.vx = dx / len * spd;
+            this.vy = dy / len * spd;
             this.angle = Math.atan2(dy, dx);
         }
 
         public boolean isAlive() {
-            if (dead) return false;
-            if (System.currentTimeMillis() - spawnTime >= lifetimeMs) return false;
+            if (dead)
+                return false;
+            if (System.currentTimeMillis() - spawnTime >= lifetimeMs)
+                return false;
             double travelled = Math.sqrt((x - startX) * (x - startX) + (y - startY) * (y - startY));
             return travelled <= maxRangePx;
         }
@@ -1780,14 +1627,15 @@ public class AnimationManager {
     public void tick() {
         long now = System.currentTimeMillis();
         if (now - lastAnimationTime >= ANIM_INTERVAL_MS) {
-            animationFrame    = (animationFrame + 1) % 4;
+            animationFrame = (animationFrame + 1) % 4;
             lastAnimationTime = now;
         }
 
         // Advance projectiles
         long deltMs = now - lastProjectileUpdate;
         lastProjectileUpdate = now;
-        for (Projectile p : projectiles) p.update(deltMs);
+        for (Projectile p : projectiles)
+            p.update(deltMs);
         projectiles.removeIf(p -> !p.isAlive());
     }
 
@@ -1799,15 +1647,16 @@ public class AnimationManager {
     // ── Attack ────────────────────────────────────────────────────────────────
 
     /**
-     * Starts a melee slash animation from (originX, originY) aimed at (targetX, targetY).
+     * Starts a melee slash animation from (originX, originY) aimed at (targetX,
+     * targetY).
      */
     public void startAttack(double originX, double originY,
-                            double targetX, double targetY) {
-        isAttacking     = true;
+            double targetX, double targetY) {
+        isAttacking = true;
         attackStartTime = System.currentTimeMillis();
-        attackOriginX   = originX;
-        attackOriginY   = originY;
-        attackAngle     = Math.atan2(targetY - originY, targetX - originX);
+        attackOriginX = originX;
+        attackOriginY = originY;
+        attackAngle = Math.atan2(targetY - originY, targetX - originX);
     }
 
     /** Returns true while the slash animation is still playing. */
@@ -1819,8 +1668,8 @@ public class AnimationManager {
      * Draws the sword slash arc. Call this after the hero sprite so the
      * sword renders on top of the character.
      *
-     * @param g2     graphics context (transform will be restored on exit)
-     * @param sword  the sword BufferedImage from SpriteRegistry
+     * @param g2    graphics context (transform will be restored on exit)
+     * @param sword the sword BufferedImage from SpriteRegistry
      */
     public void drawAttackAnimation(Graphics2D g2, BufferedImage weaponSprite) {
         if (!isAttacking()) {
@@ -1828,13 +1677,13 @@ public class AnimationManager {
             return;
         }
 
-        long  age      = System.currentTimeMillis() - attackStartTime;
+        long age = System.currentTimeMillis() - attackStartTime;
         float progress = (float) age / ATTACK_DURATION_MS; // 0→1
-        float alpha    = 1.0f - progress;                   // fades out
+        float alpha = 1.0f - progress; // fades out
 
         double reach = GameConfig.TILE_SIZE * 1.4;
-        int    tipX  = (int)(attackOriginX + Math.cos(attackAngle) * reach);
-        int    tipY  = (int)(attackOriginY + Math.sin(attackAngle) * reach);
+        int tipX = (int) (attackOriginX + Math.cos(attackAngle) * reach);
+        int tipY = (int) (attackOriginY + Math.sin(attackAngle) * reach);
 
         Composite prev = g2.getComposite();
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
@@ -1880,7 +1729,8 @@ public class AnimationManager {
      * if the enemy is currently flashing. Safe to call unconditionally.
      */
     public void drawHitFlash(Graphics2D g2, Enemy enemy, int px, int py) {
-        if (!isFlashing(enemy)) return;
+        if (!isFlashing(enemy))
+            return;
         Composite prev = g2.getComposite();
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.5f));
         g2.setColor(new Color(255, 0, 0));
@@ -1906,18 +1756,21 @@ public class AnimationManager {
      * Call this last so numbers render above everything else.
      */
     public void drawDamageNumbers(Graphics2D g2) {
-        long now  = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
         Font font = new Font("Monospaced", Font.BOLD, 14);
         g2.setFont(font);
 
         Iterator<DamageNumber> it = damageNumbers.iterator();
         while (it.hasNext()) {
-            DamageNumber dn  = it.next();
-            long         age = now - dn.spawnTime;
-            if (age > DAMAGE_NUMBER_LIFETIME_MS) { it.remove(); continue; }
+            DamageNumber dn = it.next();
+            long age = now - dn.spawnTime;
+            if (age > DAMAGE_NUMBER_LIFETIME_MS) {
+                it.remove();
+                continue;
+            }
 
-            float alpha  = 1.0f - (age / (float) DAMAGE_NUMBER_LIFETIME_MS);
-            int   floatY = dn.y - (int) (age / 20.0); // float upward
+            float alpha = 1.0f - (age / (float) DAMAGE_NUMBER_LIFETIME_MS);
+            int floatY = dn.y - (int) (age / 20.0); // float upward
 
             Composite prev = g2.getComposite();
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
@@ -1942,14 +1795,17 @@ public class AnimationManager {
      * @param maxRangePx projectile is killed when it has travelled this many pixels
      */
     public void spawnProjectile(double originX, double originY,
-                                double targetX, double targetY,
-                                double speedPxPerSec, long lifetimeMs, double maxRangePx,
-                                BufferedImage sprite, Color glowColor, int size) {
+            double targetX, double targetY,
+            double speedPxPerSec, long lifetimeMs, double maxRangePx,
+            BufferedImage sprite, Color glowColor, int size) {
         projectiles.add(new Projectile(originX, originY, targetX, targetY,
-                                       speedPxPerSec, lifetimeMs, maxRangePx, sprite, glowColor, size));
+                speedPxPerSec, lifetimeMs, maxRangePx, sprite, glowColor, size));
     }
 
-    /** Kills all projectiles that are within hitRadiusPx of (x, y). Call after dealing damage. */
+    /**
+     * Kills all projectiles that are within hitRadiusPx of (x, y). Call after
+     * dealing damage.
+     */
     public void killProjectilesNear(double x, double y, double hitRadiusPx) {
         for (Projectile p : projectiles) {
             double dx = p.x - x;
@@ -1960,7 +1816,10 @@ public class AnimationManager {
         }
     }
 
-    /** Returns a snapshot of live projectiles (for collision detection in GameManager). */
+    /**
+     * Returns a snapshot of live projectiles (for collision detection in
+     * GameManager).
+     */
     public List<Projectile> getProjectiles() {
         return projectiles;
     }
@@ -1989,6 +1848,190 @@ public class AnimationManager {
             g2.setTransform(saved);
         }
     }
+
+    public void observeHpChanges(GameState state) {
+        Hero hero = state.getHero();
+        if (hero != null) {
+            int currentHp = hero.getStats().getHp();
+            Integer prev = lastHpSnapshot.get(hero);
+            if (prev != null && currentHp < prev) {
+                int damage = prev - currentHp;
+                spawnDamageNumber(
+                        (int) hero.getX(),
+                        (int) hero.getY() - GameConfig.TILE_SIZE / 2,
+                        "-" + damage);
+                heroHurtFlashEndMs = System.currentTimeMillis() + HERO_HURT_FLASH_DURATION_MS;
+            }
+            lastHpSnapshot.put(hero, currentHp);
+        }
+
+        for (Enemy enemy : state.getEnemies()) {
+            int currentHp = enemy.getStats().getHp();
+            Integer prev = lastHpSnapshot.get(enemy);
+            if (prev != null && currentHp < prev) {
+                int damage = prev - currentHp;
+                registerHit(enemy);
+                spawnDamageNumber(
+                        (int) enemy.getX(),
+                        (int) enemy.getY() - GameConfig.TILE_SIZE / 2,
+                        "-" + damage);
+            }
+            lastHpSnapshot.put(enemy, currentHp);
+        }
+
+        lastHpSnapshot.keySet().removeIf(c -> c != hero && !state.getEnemies().contains(c));
+    }
+
+    /**
+     * Renders every hitbox in the world as its visual representation.
+     * Sprite selection is keyed on the hitbox's "kind" string.
+     */
+    public void drawHitboxes(Graphics2D g2, GameState state) {
+        for (Hitbox h : state.getHitboxes()) {
+            drawHitbox(g2, h);
+        }
+    }
+
+    private void drawHitbox(Graphics2D g2, Hitbox h) {
+        String kind = h.getKind();
+
+        if (kind.startsWith("projectile:")) {
+            // Draw the arrow sprite oriented toward its motion direction.
+            BufferedImage sprite = getProjectileSprite(kind);
+            if (sprite != null) {
+                drawRotatedSprite(g2, sprite, h.getX(), h.getY(), h.getAngleRad(), 24);
+            } else {
+                // Fallback: small dot.
+                g2.setColor(Color.YELLOW);
+                g2.fillOval((int) h.getX() - 4, (int) h.getY() - 4, 8, 8);
+            }
+        } else if (kind.startsWith("melee_arc:") || kind.equals("knight_swing") || kind.equals("unarmed")) {
+            // Draw a fading translucent arc to convey the swing.
+            drawArcEffect(g2, h);
+        }
+        // Other kinds — extend here for new weapon types.
+    }
+
+    private void drawArcEffect(Graphics2D g2, Hitbox h) {
+        if (!(h.getShape() instanceof ArcShape arc))
+            return;
+
+        BufferedImage sprite = getMeleeWeaponSprite(h);
+        if (sprite == null) {
+            // No sprite available — fall back to thin colored arc so combat
+            // is still readable. Better than rendering nothing.
+            g2.setColor(new Color(255, 230, 100, 80));
+            int diameter = (int) (arc.getRadius() * 2);
+            int x = (int) (h.getX() - arc.getRadius());
+            int y = (int) (h.getY() - arc.getRadius());
+            int startDeg = (int) Math.toDegrees(-h.getAngleRad() - arc.getHalfAngleRad());
+            int extentDeg = (int) Math.toDegrees(arc.getHalfAngleRad() * 2);
+            g2.fillArc(x, y, diameter, diameter, startDeg, extentDeg);
+            return;
+        }
+
+        // Sword sprite swings from -halfAngle to +halfAngle of the base angle
+        // over the hitbox's lifetime.
+        double progress = h.getProgress(); // 0.0 → 1.0
+        double startOffset = -arc.getHalfAngleRad();
+        double endOffset = arc.getHalfAngleRad();
+        double currentOffset = startOffset + (endOffset - startOffset) * progress;
+        double swingAngle = h.getAngleRad() + currentOffset;
+
+        // Distance from the pivot (attacker) to where the sword's center
+        // should sit. Roughly the middle of the arc reach.
+        double pivotDistance = arc.getRadius() * 0.55;
+
+        double centerX = h.getX() + Math.cos(swingAngle) * pivotDistance;
+        double centerY = h.getY() + Math.sin(swingAngle) * pivotDistance;
+
+        // The sword sprite's natural orientation is "pointing up." We want
+        // it pointing in the swing direction, so rotate by swingAngle + 90°.
+        // (If the sprite's natural direction differs, adjust this offset.)
+        double renderAngle = swingAngle + Math.PI / 2;
+
+        int spriteSize = (int) (arc.getRadius() * 0.9);
+
+        AffineTransform old = g2.getTransform();
+        g2.translate(centerX, centerY);
+        g2.rotate(renderAngle);
+        g2.drawImage(sprite, -spriteSize / 2, -spriteSize / 2, spriteSize, spriteSize, null);
+        g2.setTransform(old);
+    }
+
+    /**
+     * Returns the sprite to render for a melee hitbox. Reads the attacker's
+     * equipped weapon if it's a hero; otherwise uses a default sword sprite.
+     */
+    private BufferedImage getMeleeWeaponSprite(Hitbox h) {
+        Character attacker = h.getAttacker();
+        if (attacker instanceof Hero hero) {
+            Weapon equipped = hero.getEquippedWeapon();
+            if (equipped != null) {
+                return SpriteRegistry.weaponSprite(equipped.getType());
+            }
+            return null; // unarmed: no sprite to render
+        }
+        // Non-hero attacker (e.g. Knight) — use a generic sword sprite.
+        return SpriteRegistry.SWORD;
+    }
+
+    private BufferedImage getProjectileSprite(String kind) {
+        // kind format: "projectile:bow"
+        String weaponType = kind.substring("projectile:".length());
+        switch (weaponType) {
+            case "bow":
+                return SpriteRegistry.ARROW;
+            default:
+                return null;
+        }
+    }
+
+    private void drawRotatedSprite(Graphics2D g2, BufferedImage sprite,
+            double x, double y, double angleRad, int size) {
+        AffineTransform old = g2.getTransform();
+        g2.translate(x, y);
+        g2.rotate(angleRad);
+        g2.drawImage(sprite, -size / 2, -size / 2, size, size, null);
+        g2.setTransform(old);
+    }
+
+    /**
+     * Draws a red overlay across the screen when the hero recently took
+     * damage. Fades out over HERO_HURT_FLASH_DURATION_MS.
+     */
+    public void drawHeroHurtFlash(Graphics2D g2, int screenWidth, int screenHeight) {
+        long now = System.currentTimeMillis();
+        if (now >= heroHurtFlashEndMs)
+            return;
+
+        long remaining = heroHurtFlashEndMs - now;
+        float intensity = remaining / (float) HERO_HURT_FLASH_DURATION_MS;
+        int alpha = (int) (100 * intensity);
+
+        g2.setColor(new Color(200, 0, 0, alpha));
+        g2.fillRect(0, 0, screenWidth, screenHeight);
+    }
+
+    public void drawAttackCooldownIndicator(Graphics2D g2, Hero hero) {
+        AttackCooldownStatus cooldown = hero.getStatusContainer()
+                .getStatus(AttackCooldownStatus.class)
+                .orElse(null);
+        if (cooldown == null)
+            return;
+
+        // Draw a small arc below the hero showing remaining cooldown.
+        double progress = cooldown.getProgress(); // 0.0 (just started) to 1.0 (ready)
+        int size = 18;
+        int x = (int) hero.getX() - size / 2;
+        int y = (int) hero.getY() + GameConfig.TILE_SIZE / 2 + 2;
+
+        g2.setColor(new Color(0, 0, 0, 140));
+        g2.fillOval(x, y, size, size);
+
+        g2.setColor(new Color(255, 200, 80, 220));
+        g2.fillArc(x + 2, y + 2, size - 4, size - 4, 90, -(int) (360 * progress));
+    }
 }
 package UI;
 
@@ -2016,11 +2059,14 @@ import java.io.InputStream;
  * Call SpriteRegistry.init() once at startup (GameScreen constructor).
  *
  * Sheet layout (all x2 = 32px tiles):
- *   characters x2.png  — 4-frame walk cycle rows: knight=row3(y88), hero=row5(y152), sorcerer=row7(y216)
- *   items x2.png       — 6 cols × 4 rows: keys(r0), potions+rings(r1), coins(r2), scrolls(r3)
- *   weapons x2.png     — 10 cols × 10 rows: various swords, axes, staves, bow
- *   containers x2.png  — 4 cols × 6 rows: chests closed/open, crate, food bag, potion bag
- *   walls x2.png       — 30 cols × 8 rows: stone walls, floor tile, candle
+ * characters x2.png — 4-frame walk cycle rows: knight=row3(y88),
+ * hero=row5(y152), sorcerer=row7(y216)
+ * items x2.png — 6 cols × 4 rows: keys(r0), potions+rings(r1), coins(r2),
+ * scrolls(r3)
+ * weapons x2.png — 10 cols × 10 rows: various swords, axes, staves, bow
+ * containers x2.png — 4 cols × 6 rows: chests closed/open, crate, food bag,
+ * potion bag
+ * walls x2.png — 30 cols × 8 rows: stone walls, floor tile, candle
  */
 public class SpriteRegistry {
 
@@ -2030,42 +2076,42 @@ public class SpriteRegistry {
     public static BufferedImage[] SORCERER;
 
     // ── Items ─────────────────────────────────────────────────────────────────
-    public static BufferedImage KEY;           // items [0,0]  — iron key
-    public static BufferedImage KEY_GOLD;      // items [2,0]  — gold key
-    public static BufferedImage POTION_RED;    // items [0,1]  — health potion
-    public static BufferedImage POTION_BLUE;   // items [1,1]  — mana potion
-    public static BufferedImage POTION_GREEN;  // items [2,1]  — energy potion
-    public static BufferedImage RING;          // items [3,1]  — ring
-    public static BufferedImage RING_BLUE;     // items [4,1]  — ring (blue gem)
-    public static BufferedImage GEM;           // items [5,1]  — gem
-    public static BufferedImage SCROLL;        // items [1,3]  — book/scroll (red book)
-    public static BufferedImage SCROLL_ALT;    // items [2,3]  — rune scroll
+    public static BufferedImage KEY; // items [0,0] — iron key
+    public static BufferedImage KEY_GOLD; // items [2,0] — gold key
+    public static BufferedImage POTION_RED; // items [0,1] — health potion
+    public static BufferedImage POTION_BLUE; // items [1,1] — mana potion
+    public static BufferedImage POTION_GREEN; // items [2,1] — energy potion
+    public static BufferedImage RING; // items [3,1] — ring
+    public static BufferedImage RING_BLUE; // items [4,1] — ring (blue gem)
+    public static BufferedImage GEM; // items [5,1] — gem
+    public static BufferedImage SCROLL; // items [1,3] — book/scroll (red book)
+    public static BufferedImage SCROLL_ALT; // items [2,3] — rune scroll
 
     // ── Weapons ───────────────────────────────────────────────────────────────
-    public static BufferedImage SWORD;         // weapons [1,1] — classic sword
-    public static BufferedImage SWORD_FANCY;   // weapons [4,1] — fancy gold sword
-    public static BufferedImage SWORD_DARK;    // weapons [4,3] — dark sword
-    public static BufferedImage AXE;           // weapons [3,2] — axe
-    public static BufferedImage BOW;           // weapons [5,9] — bow
-    public static BufferedImage STAFF;         // weapons [1,5] — wooden staff
-    public static BufferedImage DAGGER;        // weapons [4,4] — dagger
-    public static BufferedImage SPEAR;         // weapons [0,7] — spear
-    public static BufferedImage HAMMER;        // weapons [2,4] — hammer / mace
-    public static BufferedImage SHIELD;        // weapons [8,1] — shield
-    public static BufferedImage CROSSBOW;      // weapons [9,7] — crossbow
-    public static BufferedImage MAGIC_STAFF;   // weapons [5,5] — magic staff (sorcerer)
+    public static BufferedImage SWORD; // weapons [1,1] — classic sword
+    public static BufferedImage SWORD_FANCY; // weapons [4,1] — fancy gold sword
+    public static BufferedImage SWORD_DARK; // weapons [4,3] — dark sword
+    public static BufferedImage AXE; // weapons [3,2] — axe
+    public static BufferedImage BOW; // weapons [5,9] — bow
+    public static BufferedImage STAFF; // weapons [1,5] — wooden staff
+    public static BufferedImage DAGGER; // weapons [4,4] — dagger
+    public static BufferedImage SPEAR; // weapons [0,7] — spear
+    public static BufferedImage HAMMER; // weapons [2,4] — hammer / mace
+    public static BufferedImage SHIELD; // weapons [8,1] — shield
+    public static BufferedImage CROSSBOW; // weapons [9,7] — crossbow
+    public static BufferedImage MAGIC_STAFF; // weapons [5,5] — magic staff (sorcerer)
 
     // ── Containers & Objects ──────────────────────────────────────────────────
-    public static BufferedImage CHEST_CLOSED;  // containers [0,0] — chest closed
-    public static BufferedImage CHEST_OPEN;    // containers [0,2] — chest open (loot visible)
-    public static BufferedImage CRATE;         // containers [2,0] — wooden crate
-    public static BufferedImage FOOD_BAG;      // containers [3,4] — food/meat bag
-    public static BufferedImage POTION_BAG;    // containers [3,5] — potion bag
+    public static BufferedImage CHEST_CLOSED; // containers [0,0] — chest closed
+    public static BufferedImage CHEST_OPEN; // containers [0,2] — chest open (loot visible)
+    public static BufferedImage CRATE; // containers [2,0] — wooden crate
+    public static BufferedImage FOOD_BAG; // containers [3,4] — food/meat bag
+    public static BufferedImage POTION_BAG; // containers [3,5] — potion bag
 
     // ── Tiles ─────────────────────────────────────────────────────────────────
-    public static BufferedImage FLOOR_STONE;   // walls [0,4]  — dark stone floor tile
-    public static BufferedImage WALL_STONE;    // walls [0,1]  — brick wall tile
-    public static BufferedImage CANDLE;        // walls [1,6]  — lit candle (static alias)
+    public static BufferedImage FLOOR_STONE; // walls [0,4] — dark stone floor tile
+    public static BufferedImage WALL_STONE; // walls [0,1] — brick wall tile
+    public static BufferedImage CANDLE; // walls [1,6] — lit candle (static alias)
 
     /** 8-frame candle flame animation (cols 1-8, row 6 of walls sheet). */
     public static BufferedImage[] CANDLE_FRAMES;
@@ -2082,41 +2128,43 @@ public class SpriteRegistry {
     public static BufferedImage BAG;
 
     // ─────────────────────────────────────────────────────────────────────────
-    
+
     public static void init() {
         BufferedImage characters = load("Graphics Asset Pack/characters x2.png");
-        BufferedImage items      = load("Graphics Asset Pack/items x2.png");
-        BufferedImage weapons    = load("Graphics Asset Pack/weapons x2.png");
+        BufferedImage items = load("Graphics Asset Pack/items x2.png");
+        BufferedImage weapons = load("Graphics Asset Pack/weapons x2.png");
         BufferedImage containers = load("Graphics Asset Pack/containers x2.png");
-        BufferedImage walls      = load("Graphics Asset Pack/walls and statics x2.png");
-        // BufferedImage bagSheet = load("Graphics Asset Pack/bag - empty.png"); // image removed — re-enable when asset is back
-        // Characters — each row has 4 walk frames at 32×32; heads extend 8px into row above
+        BufferedImage walls = load("Graphics Asset Pack/walls and statics x2.png");
+        // BufferedImage bagSheet = load("Graphics Asset Pack/bag - empty.png"); //
+        // image removed — re-enable when asset is back
+        // Characters — each row has 4 walk frames at 32×32; heads extend 8px into row
+        // above
         if (characters != null) {
-            HERO     = new BufferedImage[4];
-            KNIGHT   = new BufferedImage[4];
+            HERO = new BufferedImage[4];
+            KNIGHT = new BufferedImage[4];
             SORCERER = new BufferedImage[4];
             for (int i = 0; i < 4; i++) {
-                KNIGHT[i]   = cropPixel(characters, i * 32, 88,  32, 40);
-                HERO[i]     = cropPixel(characters, i * 32, 152, 32, 40);
+                KNIGHT[i] = cropPixel(characters, i * 32, 88, 32, 40);
+                HERO[i] = cropPixel(characters, i * 32, 152, 32, 40);
                 SORCERER[i] = cropPixel(characters, i * 32, 216, 32, 40);
             }
         }
         // if (bagSheet != null) {
-        //     BAG = bagSheet;   // use the whole image — it's already one sprite
+        // BAG = bagSheet; // use the whole image — it's already one sprite
         // }
 
         // Items sheet — 32×32 grid
         if (items != null) {
-            KEY          = crop(items, 0, 0);
-            KEY_GOLD     = crop(items, 2, 0);
-            POTION_RED   = crop(items, 0, 1);
-            POTION_BLUE  = crop(items, 1, 1);
+            KEY = crop(items, 0, 0);
+            KEY_GOLD = crop(items, 2, 0);
+            POTION_RED = crop(items, 0, 1);
+            POTION_BLUE = crop(items, 1, 1);
             POTION_GREEN = crop(items, 2, 1);
-            RING         = crop(items, 3, 1);
-            RING_BLUE    = crop(items, 4, 1);
-            GEM          = crop(items, 5, 1);
-            SCROLL       = crop(items, 1, 3);
-            SCROLL_ALT   = crop(items, 2, 3);
+            RING = crop(items, 3, 1);
+            RING_BLUE = crop(items, 4, 1);
+            GEM = crop(items, 5, 1);
+            SCROLL = crop(items, 1, 3);
+            SCROLL_ALT = crop(items, 2, 3);
 
             // Legacy aliases
             POTION = POTION_RED;
@@ -2124,27 +2172,27 @@ public class SpriteRegistry {
 
         // Weapons sheet — 32×32 grid
         if (weapons != null) {
-            SWORD       = crop(weapons, 1, 1);
+            SWORD = crop(weapons, 1, 1);
             SWORD_FANCY = crop(weapons, 4, 1);
-            SWORD_DARK  = crop(weapons, 4, 3);
-            AXE         = crop(weapons, 3, 2);
-            BOW         = cropPixel(weapons,6*32,8*32,32,64); // bow: col 5, row 9
-            STAFF       = crop(weapons, 1, 5);
-            DAGGER      = crop(weapons, 4, 4);
-            SPEAR       = crop(weapons, 0, 7);
-            HAMMER      = crop(weapons, 2, 4);
-            SHIELD      = crop(weapons, 8, 1);
-            CROSSBOW    = crop(weapons, 9, 7);
+            SWORD_DARK = crop(weapons, 4, 3);
+            AXE = crop(weapons, 3, 2);
+            BOW = cropPixel(weapons, 6 * 32, 8 * 32, 32, 64); // bow: col 5, row 9
+            STAFF = crop(weapons, 1, 5);
+            DAGGER = crop(weapons, 4, 4);
+            SPEAR = crop(weapons, 0, 7);
+            HAMMER = crop(weapons, 2, 4);
+            SHIELD = crop(weapons, 8, 1);
+            CROSSBOW = crop(weapons, 9, 7);
             MAGIC_STAFF = crop(weapons, 5, 5);
         }
 
         // Containers sheet — 32×32 grid
         if (containers != null) {
             CHEST_CLOSED = crop(containers, 0, 0);
-            CHEST_OPEN   = crop(containers, 0, 2);
-            CRATE        = crop(containers, 2, 0);
-            FOOD_BAG     = crop(containers, 3, 4);
-            POTION_BAG   = crop(containers, 3, 5);
+            CHEST_OPEN = crop(containers, 0, 2);
+            CRATE = crop(containers, 2, 0);
+            FOOD_BAG = crop(containers, 3, 4);
+            POTION_BAG = crop(containers, 3, 5);
 
             // Legacy alias
             CHEST = CHEST_CLOSED;
@@ -2152,9 +2200,9 @@ public class SpriteRegistry {
 
         // Walls sheet — 32×32 grid
         if (walls != null) {
-            WALL_STONE  = crop(walls, 0, 1);
+            WALL_STONE = crop(walls, 0, 1);
             FLOOR_STONE = crop(walls, 0, 4);
-            CANDLE      = cropPixel(walls, 1*32, 6*32, 32, 32); // single static frame (col 1, row 6)
+            CANDLE = cropPixel(walls, 1 * 32, 6 * 32, 32, 32); // single static frame (col 1, row 6)
 
             // Candle flame animation — cols 1-8, row 6 (8 frames)
             CANDLE_FRAMES = new BufferedImage[8];
@@ -2170,7 +2218,19 @@ public class SpriteRegistry {
         }
 
         if (weapons != null) {
-            ARROW = cropPixel(weapons,5*32,8*32,32,64);
+            ARROW = cropPixel(weapons, 5 * 32, 8 * 32, 32, 64);
+        }
+    }
+
+    public static BufferedImage weaponSprite(String type) {
+        switch (type) {
+            case "sword":
+                return SWORD;
+            case "bow":
+                return BOW;
+            // add other weapons as you introduce them
+            default:
+                return SWORD;
         }
     }
 
@@ -2199,6 +2259,7 @@ public class SpriteRegistry {
     public static BufferedImage cropPixel(BufferedImage sheet, int x, int y, int w, int h) {
         return sheet.getSubimage(x, y, w, h);
     }
+
 }
 package controller;
 
@@ -2248,10 +2309,13 @@ import java.util.List;
 import java.util.Set;
 
 import config.GameConfig;
+import domain.action.ActionContext;
+import domain.action.Actions;
 import domain.action.ClickResult;
 import domain.character.Hero;
 import domain.character.ShadowClone;
 import domain.character.enemy.Enemy;
+import domain.combat.Hitbox;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.Item;
 import domain.world.Map;
@@ -2272,6 +2336,7 @@ public class PlayManager implements World {
     private List<Enemy> enemies = new ArrayList<>();
     private InputHandler inputHandler;
     private List<ShadowClone> clones = new ArrayList<>(); // NEW
+    private final List<Hitbox> hitboxes = new ArrayList<>();
 
     // ========================
     // CONSTRUCTOR
@@ -2351,25 +2416,25 @@ public class PlayManager implements World {
         int tileX = Map.pixelToTile(mouseX);
         int tileY = Map.pixelToTile(mouseY);
 
-        // Map hit first.
         GameObject object = currentMap.getObject(tileX, tileY);
-        if (object != null) {
-            if (!isWithinInteractionRange(tileX, tileY)) {
-                return new ClickResult(null, null);
-            }
-            return new ClickResult(object, object.getInteractions());
+        if (object == null) {
+            return new ClickResult(null, null);
         }
-
-        // No map hit — check for a character at this tile.
-        Character clickedCharacter = findCharacterAt(tileX, tileY);
-        if (clickedCharacter != null) {
-            if (!isWithinInteractionRange(tileX, tileY)) {
-                return new ClickResult(null, null);
-            }
-            return new ClickResult(clickedCharacter, clickedCharacter.getInteractions());
+        if (!isWithinInteractionRange(tileX, tileY)) {
+            return new ClickResult(null, null);
         }
+        return new ClickResult(object, object.getInteractions());
+    }
 
-        return new ClickResult(null, null);
+    public void heroAttackToward(int mouseX, int mouseY) {
+
+        if (hero == null)
+            return;
+        ActionContext ctx = new ActionContext(null, hero, this, mouseX, mouseY);
+        if (Actions.HERO_ATTACK.canExecute(ctx)) {
+            Actions.HERO_ATTACK.execute(ctx);
+        }
+        // If can't execute (cooldown/energy), silently ignore.
     }
 
     private boolean isWithinInteractionRange(int tileX, int tileY) {
@@ -2507,8 +2572,87 @@ public class PlayManager implements World {
         targets.addAll(clones);
         return targets;
     }
+
+    @Override
+    public List<Hitbox> getHitboxes() {
+        return hitboxes;
+    }
+
+    @Override
+    public void spawnHitbox(Hitbox hitbox) {
+        hitboxes.add(hitbox);
+    }
+
+    @Override
+    public List<Character> getAllCharacters() {
+        List<Character> all = new ArrayList<>();
+        if (hero != null)
+            all.add(hero);
+        all.addAll(enemies);
+        all.addAll(clones);
+        return all;
+    }
 }
 package controller;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+import domain.character.Character;
+import domain.combat.DamageCalculator;
+import domain.combat.Hitbox;
+import domain.character.StatType;
+import domain.world.World;
+
+/**
+ * Per-frame system that advances every hitbox in the world, checks for
+ * collisions with characters, applies damage, and removes expired
+ * hitboxes.
+ *
+ * The system is the only place where hitbox→character damage
+ * resolution happens. The hitbox carries the inputs (attacker, atk);
+ * DamageCalculator produces the damage value; the system applies it.
+ */
+public class HitboxCollisionSystem {
+
+    private final DamageCalculator damageCalculator = new DamageCalculator();
+
+    public void update(double deltaTime, World world) {
+        List<Hitbox> snapshot = new ArrayList<>(world.getHitboxes());
+
+        for (Hitbox h : snapshot) {
+            h.tick(deltaTime);
+            if (h.isExpired())
+                continue;
+
+            // Test against every character. Hitbox.canHit handles
+            // friendly fire, clone immunity, and shape/policy filtering.
+            for (Character c : world.getAllCharacters()) {
+                if (h.isExpired())
+                    break;
+                if (!h.canHit(c))
+                    continue;
+
+                int damage = damageCalculator.calculateDamage(h.getAttacker(), h.getAtk(), c);
+                c.getStats().modifyBy(StatType.HP, -damage);
+
+                if (c.getStats().getHp() <= 0) {
+                    world.removeEntity(c);
+                }
+
+                h.registerHit(c); // policy decides whether to expire
+            }
+        }
+
+        // Reap expired hitboxes.
+        Iterator<Hitbox> it = world.getHitboxes().iterator();
+        while (it.hasNext()) {
+            if (it.next().isExpired())
+                it.remove();
+        }
+    }
+}package controller;
 
 import java.util.List;
 
@@ -2723,6 +2867,7 @@ public class GameManager {
     private boolean isSessionInitialized = false;
     private StatusTickSystem statusTickSystem;
     private ScreenManager screenManager;
+    private final HitboxCollisionSystem hitboxSystem = new HitboxCollisionSystem();
 
     public GameManager(PlayManager playManager, StatusTickSystem statusTickSystem, ScreenManager screenManager) {
         this.playManager = playManager;
@@ -2740,7 +2885,7 @@ public class GameManager {
     // === Game lifecycle ===
 
     public void startGame() {
-        
+
         isSessionInitialized = true; // ← Mark session as active
         playManager.startGame("maps/test_map.json");
         startLoop();
@@ -2775,6 +2920,7 @@ public class GameManager {
             playManager.spawnEnemy();
             spawnTimer = 0;
         }
+        hitboxSystem.update(deltaTime, playManager);
 
         // Check hero death — for now just print and stop the loop.
         // When the game-over UI exists, this will trigger a screen change.
@@ -2790,7 +2936,8 @@ public class GameManager {
                     playManager.getCurrentMap(),
                     playManager.getHero(),
                     playManager.getEnemies(),
-                    playManager.getClones());
+                    playManager.getClones(),
+                    playManager.getHitboxes()); // NEW
             listener.onRepaint(state);
         }
     }
@@ -3000,6 +3147,7 @@ import domain.gameobjects.GenericItem;
 import domain.gameobjects.Key;
 import domain.gameobjects.MeleeWeapon;
 import domain.gameobjects.Obstacle;
+import domain.gameobjects.RangedWeapon;
 import domain.gameobjects.Ring;
 import domain.gameobjects.Scroll;
 import domain.gameobjects.Storage;
@@ -3098,13 +3246,12 @@ public class GameObjectFactory {
             }
 
             case "bow": {
-                // Bow is technically a ranged weapon, but until we have
-                // the ranged combat machinery it's modeled as a melee
-                // weapon. When RangedWeapon is added, change this line.
-                MeleeWeapon bow = new MeleeWeapon(
+                RangedWeapon bow = new RangedWeapon(
                         type,
                         GameConfig.BOW_ATK,
-                        GameConfig.BOW_COOLDOWN_SECONDS);
+                        GameConfig.BOW_COOLDOWN_SECONDS,
+                        GameConfig.BOW_PROJECTILE_SPEED,
+                        GameConfig.BOW_MAX_RANGE);
                 bow.addAction(Actions.TAKE);
                 bow.addAction(Actions.EQUIP);
                 object = bow;
@@ -3662,44 +3809,6 @@ public class Character implements Targetable {
     public void addAction(Action action) {
         actions.add(action);
     }
-}package domain.character.combat;
-
-import config.GameConfig;
-import domain.character.Character;
-
-/**
- * Computes melee damage from attacker stats and weapon ATK against
- * target defense. Stateless utility — every call computes fresh from
- * current values, no caching.
- *
- * Formula (placeholder — spec says "more sophisticated than summing"):
- * raw = attacker.STR + atk
- * final = max(1, raw - target.DEF)
- *
- * Floor at 1 so attacks always do *something*. A sufficiently armored
- * target shouldn't be invincible against a weak attacker; chip damage
- * is more fun than zero damage.
- *
- * The atk parameter is the attacker's effective ATK contribution:
- * - Hero with sword: weapon.getAtk()
- * - Hero unarmed: GameConfig.UNARMED_ATK
- * - Knight (NPC): GameConfig.KNIGHT_BASE_ATK
- * - Future Sorcerer: spell base power, etc.
- *
- * Callers determine the right atk value before calling; the calculator
- * doesn't introspect the attacker's equipped weapon. This keeps the
- * function pure and the responsibility for "what's my ATK" with the
- * code that knows the answer.
- */
-public class DamageCalculator {
-
-    public int calculateDamage(Character attacker, int atk, Character target) {
-        int str = attacker.getStats().getStr();
-        int def = target.getStats().getDef();
-        int raw = str + atk;
-        int reduced = raw - def;
-        return Math.max(1, reduced);
-    }
 }package domain.character;
 
 import domain.motion.MotionObserver;
@@ -4211,10 +4320,14 @@ import config.GameConfig;
 import domain.action.Action;
 import domain.action.ActionContext;
 import domain.action.CompositeAction;
-import domain.action.effects.MeleeAttackEffect;
 import domain.character.Character;
 import domain.character.ShadowClone;
 import domain.character.enemy.Enemy;
+import domain.combat.Hitbox;
+import domain.combat.motion.StaticMotion;
+import domain.combat.policy.HitEachOncePolicy;
+import domain.combat.shape.ArcShape;
+import domain.status.AttackCooldownStatus;
 import domain.world.World;
 
 /**
@@ -4246,16 +4359,15 @@ public class KnightMeleeStrategy implements AIStrategy {
             double moveY = target.getY() - self.getY();
             double length = Math.sqrt(moveX * moveX + moveY * moveY);
 
-            // Adjacent to target → attack instead of moving.
-            int dx = Math.abs(self.getTileX() - target.getTileX());
-            int dy = Math.abs(self.getTileY() - target.getTileY());
-            if (Math.max(dx, dy) <= 1) {
+            // Stop and attack when within the arc's effective reach.
+            // We subtract a small buffer (4px) so the knight stops slightly
+            // inside its arc rather than at the very edge, where rounding
+            // could leave the hero just outside.
+            double attackRange = GameConfig.KNIGHT_ARC_RADIUS - 4;
+            if (length <= attackRange) {
                 self.setVx(0);
                 self.setVy(0);
-                if (!(target instanceof ShadowClone)) {
-                    attackTarget(self, target, world);
-                }
-
+                attackTarget(self, target, world);
                 return;
             }
 
@@ -4265,7 +4377,6 @@ public class KnightMeleeStrategy implements AIStrategy {
                 self.setVy((moveY / length) * self.getSpeed());
             }
         }
-
     }
 
     private Character pickTarget(Enemy self, World world) {
@@ -4309,18 +4420,33 @@ public class KnightMeleeStrategy implements AIStrategy {
     }
 
     private void attackTarget(Enemy self, Character target, World world) {
-        ActionContext ctx = new ActionContext(target, self, world);
-        if (KNIGHT_ATTACK_ACTION.canExecute(ctx)) {
-            KNIGHT_ATTACK_ACTION.execute(ctx);
-        }
+        // Cooldown check at the entity level — same shape as AttackEffect
+        // but on AI side, no action ceremony needed.
+        if (self.getStatusContainer().hasStatus(AttackCooldownStatus.class))
+            return;
+
+        double angle = Math.atan2(target.getY() - self.getY(),
+                target.getX() - self.getX());
+
+        Hitbox hitbox = new Hitbox(
+                self,
+                GameConfig.KNIGHT_BASE_ATK,
+                new ArcShape(
+                        GameConfig.KNIGHT_ARC_RADIUS,
+                        Math.toRadians(GameConfig.MELEE_ARC_HALF_ANGLE_DEG)),
+                new StaticMotion(),
+                new HitEachOncePolicy(),
+                "knight_swing",
+                self.getX(),
+                self.getY(),
+                angle,
+                GameConfig.MELEE_HITBOX_LIFETIME_SECONDS);
+
+        self.getStatusContainer().add(
+                new AttackCooldownStatus(GameConfig.KNIGHT_ATTACK_COOLDOWN_SECONDS));
+        world.spawnHitbox(hitbox);
     }
 
-    // Action attached to all knights — shared instance.
-    private static final Action KNIGHT_ATTACK_ACTION = new CompositeAction(
-            "attack",
-            List.of(new MeleeAttackEffect(
-                    GameConfig.KNIGHT_BASE_ATK,
-                    GameConfig.KNIGHT_ATTACK_COOLDOWN_SECONDS)));
 }package domain.character.enemy;
 
 import config.GameConfig;
@@ -4402,7 +4528,515 @@ public interface MotionObserver {
      */
     void onHeroMotion(double Vx, double Vy, double deltaTime);
 }
-package domain.action.effects;
+package domain.combat.motion;
+
+import domain.combat.Hitbox;
+
+/**
+ * Constant-velocity motion in a fixed direction. Use for projectiles
+ * (arrows, magic bolts) that fly in a straight line at fixed speed.
+ *
+ * Direction is fixed at construction; speed in pixels per second.
+ */
+public class LinearMotion implements HitboxMotion {
+
+    private final double velX;
+    private final double velY;
+
+    public LinearMotion(double angleRad, double speed) {
+        this.velX = Math.cos(angleRad) * speed;
+        this.velY = Math.sin(angleRad) * speed;
+    }
+
+    @Override
+    public void tick(double deltaTime, Hitbox hitbox) {
+        hitbox.setX(hitbox.getX() + velX * deltaTime);
+        hitbox.setY(hitbox.getY() + velY * deltaTime);
+    }
+}package domain.combat.motion;
+
+import domain.combat.Hitbox;
+
+/**
+ * Updates a hitbox's position over time. Decoupled from the hitbox
+ * itself so motion behaviors can be mixed with any shape.
+ *
+ * Implementations should mutate the hitbox's position fields directly.
+ * Do not read or change damage, shape, or lifetime — those are
+ * managed elsewhere.
+ */
+public interface HitboxMotion {
+
+    void tick(double deltaTime, Hitbox hitbox);
+}package domain.combat.motion;
+
+import domain.character.Character;
+import domain.combat.Hitbox;
+
+/**
+ * Keeps the hitbox glued to its attacker's position each frame. Use for
+ * melee swings that should track the attacker if they move during the
+ * swing window — the arc stays in front of you as you reposition.
+ *
+ * Offset from attacker (relative to attacker's facing) is fixed at
+ * construction; useful for hitboxes that should appear slightly ahead
+ * of the attacker rather than centered on them.
+ */
+public class FollowAttackerMotion implements HitboxMotion {
+
+    private final Character attacker;
+    private final double offsetForward;
+
+    public FollowAttackerMotion(Character attacker, double offsetForward) {
+        this.attacker = attacker;
+        this.offsetForward = offsetForward;
+    }
+
+    @Override
+    public void tick(double deltaTime, Hitbox hitbox) {
+        double cos = Math.cos(hitbox.getAngleRad());
+        double sin = Math.sin(hitbox.getAngleRad());
+        hitbox.setX(attacker.getX() + cos * offsetForward);
+        hitbox.setY(attacker.getY() + sin * offsetForward);
+    }
+}package domain.combat.motion;
+
+import domain.combat.Hitbox;
+
+/**
+ * Motion strategy that doesn't move. The hitbox stays where it was
+ * spawned for its entire lifetime.
+ *
+ * Use for melee swings (arc appears in place during swing window),
+ * area effects (poison cloud lingering on a tile), traps.
+ */
+public class StaticMotion implements HitboxMotion {
+
+    @Override
+    public void tick(double deltaTime, Hitbox hitbox) {
+        // Intentionally empty.
+    }
+}package domain.combat.shape;
+
+import domain.character.Character;
+
+/**
+ * Geometry of an attack hitbox. Implementations define the spatial
+ * footprint of an attack: circle for projectiles, arc for sword swings,
+ * rectangle for spear thrusts, and so on.
+ *
+ * Shapes are positioned at the hitbox's current (x, y) coordinates and
+ * may have orientation (encoded as an angle in radians) for shapes that
+ * care about direction.
+ *
+ * Pure geometry — no game state, no damage logic. The collision system
+ * uses overlaps() to decide who to hit; the hitbox handles damage.
+ */
+public interface HitboxShape {
+
+    /**
+     * Returns true if the given character's position falls within this
+     * shape, given the shape's anchor coordinates and orientation.
+     *
+     * @param anchorX  shape's center x in pixels
+     * @param anchorY  shape's center y in pixels
+     * @param angleRad shape's orientation; ignored by direction-agnostic shapes
+     * @param target   character to test against
+     */
+    boolean overlaps(double anchorX, double anchorY, double angleRad, Character target);
+}package domain.combat.shape;
+
+import domain.character.Character;
+
+/**
+ * A directed rectangle: length forward of the anchor, width
+ * perpendicular. Use for thrust attacks (spear, lance) where the hit
+ * area extends in a line.
+ *
+ * The rectangle's "long axis" points along the orientation angle; the
+ * "short axis" is perpendicular.
+ */
+public class RectangleShape implements HitboxShape {
+
+    private final double length;
+    private final double width;
+
+    public RectangleShape(double length, double width) {
+        this.length = length;
+        this.width = width;
+    }
+
+    @Override
+    public boolean overlaps(double anchorX, double anchorY, double angleRad, Character target) {
+        // Translate target into the shape's local frame and check
+        // against an axis-aligned box.
+        double dx = target.getX() - anchorX;
+        double dy = target.getY() - anchorY;
+        double cos = Math.cos(-angleRad);
+        double sin = Math.sin(-angleRad);
+        double localX = dx * cos - dy * sin;
+        double localY = dx * sin + dy * cos;
+
+        return localX >= 0 && localX <= length
+                && localY >= -width / 2 && localY <= width / 2;
+    }
+
+    public double getLength() {
+        return length;
+    }
+
+    public double getWidth() {
+        return width;
+    }
+}package domain.combat.shape;
+
+import domain.character.Character;
+
+/**
+ * A simple radius-based hit area. Use for projectiles (arrows, magic
+ * bolts) where direction is irrelevant — anything within the radius
+ * counts as a hit.
+ */
+public class CircleShape implements HitboxShape {
+
+    private final double radius;
+
+    public CircleShape(double radius) {
+        this.radius = radius;
+    }
+
+    @Override
+    public boolean overlaps(double anchorX, double anchorY, double angleRad, Character target) {
+        double dx = target.getX() - anchorX;
+        double dy = target.getY() - anchorY;
+        return (dx * dx + dy * dy) <= (radius * radius);
+    }
+
+    public double getRadius() {
+        return radius;
+    }
+}package domain.combat.shape;
+
+import domain.character.Character;
+
+/**
+ * A wedge-shaped hit area: a sector of a circle. Defined by a radius
+ * and a half-angle. The shape is oriented by the hitbox's angle; a
+ * target is inside if it's within the radius AND within ±halfAngle of
+ * the orientation direction.
+ *
+ * Use for melee swings: the sword sweeps in front of the attacker,
+ * covering a range of angles within reach.
+ */
+public class ArcShape implements HitboxShape {
+
+    private final double radius;
+    private final double halfAngleRad;
+
+    public ArcShape(double radius, double halfAngleRad) {
+        this.radius = radius;
+        this.halfAngleRad = halfAngleRad;
+    }
+
+    @Override
+    public boolean overlaps(double anchorX, double anchorY, double angleRad, Character target) {
+        double dx = target.getX() - anchorX;
+        double dy = target.getY() - anchorY;
+        double distSq = dx * dx + dy * dy;
+        if (distSq > radius * radius)
+            return false;
+
+        double angleToTarget = Math.atan2(dy, dx);
+        double diff = Math.abs(normalizeAngle(angleToTarget - angleRad));
+        return diff <= halfAngleRad;
+    }
+
+    /** Returns angle in range (-PI, PI]. */
+    private double normalizeAngle(double a) {
+        while (a > Math.PI)
+            a -= 2 * Math.PI;
+        while (a <= -Math.PI)
+            a += 2 * Math.PI;
+        return a;
+    }
+
+    public double getRadius() {
+        return radius;
+    }
+
+    public double getHalfAngleRad() {
+        return halfAngleRad;
+    }
+}package domain.combat;
+
+import domain.character.Character;
+import domain.combat.motion.HitboxMotion;
+import domain.combat.policy.HitPolicy;
+import domain.combat.shape.HitboxShape;
+
+/**
+ * A temporary damaging entity in the world, composed from three
+ * orthogonal strategies: a shape (where it hits), a motion (how it
+ * moves), and a hit policy (what happens after hitting).
+ *
+ * Hitboxes carry their attacker so collision can exclude friendly fire,
+ * and an atk value used by DamageCalculator at impact time. The actual
+ * damage formula lives in the calculator — the hitbox just carries the
+ * inputs.
+ *
+ * Hitboxes are NOT characters and NOT GameObjects. They live in their
+ * own world list, ticked by HitboxCollisionSystem each frame.
+ */
+public class Hitbox {
+
+    private final Character attacker;
+    private final int atk;
+    private final HitboxShape shape;
+    private final HitboxMotion motion;
+    private final HitPolicy policy;
+    private final String kind; // logical identifier for UI rendering ("arrow", "sword_arc")
+
+    private double x;
+    private double y;
+    private double angleRad;
+    private final double initialLifetimeSeconds;
+    private double remainingSeconds;
+
+    private boolean expired = false;
+
+    public Hitbox(Character attacker, int atk, HitboxShape shape,
+            HitboxMotion motion, HitPolicy policy, String kind,
+            double x, double y, double angleRad, double lifetimeSeconds) {
+        this.attacker = attacker;
+        this.atk = atk;
+        this.shape = shape;
+        this.motion = motion;
+        this.policy = policy;
+        this.kind = kind;
+        this.x = x;
+        this.y = y;
+        this.angleRad = angleRad;
+        this.initialLifetimeSeconds = lifetimeSeconds;
+        this.remainingSeconds = lifetimeSeconds;
+    }
+
+    /** 0.0 just spawned → 1.0 about to expire. */
+    public double getProgress() {
+        if (initialLifetimeSeconds <= 0)
+            return 1.0;
+        return 1.0 - (remainingSeconds / initialLifetimeSeconds);
+    }
+
+    /** Advances motion and decrements lifetime. */
+    public void tick(double deltaTime) {
+        motion.tick(deltaTime, this);
+        remainingSeconds -= deltaTime;
+        if (remainingSeconds <= 0) {
+            expired = true;
+        }
+    }
+
+    public boolean canHit(Character target) {
+        // Universal exclusions: don't damage yourself, don't damage clones.
+        if (target == attacker)
+            return false;
+        if (target instanceof domain.character.ShadowClone)
+            return false;
+        return shape.overlaps(x, y, angleRad, target) && policy.shouldDamage(this, target);
+    }
+
+    /** Called by the collision system after a successful hit. */
+    public void registerHit(Character target) {
+        if (policy.expireAfterHit(this, target)) {
+            expired = true;
+        }
+    }
+
+    public boolean isExpired() {
+        return expired;
+    }
+
+    public void markExpired() {
+        this.expired = true;
+    }
+
+    public Character getAttacker() {
+        return attacker;
+    }
+
+    public int getAtk() {
+        return atk;
+    }
+
+    public String getKind() {
+        return kind;
+    }
+
+    public HitboxShape getShape() {
+        return shape;
+    }
+
+    public double getX() {
+        return x;
+    }
+
+    public double getY() {
+        return y;
+    }
+
+    public double getAngleRad() {
+        return angleRad;
+    }
+
+    public void setX(double x) {
+        this.x = x;
+    }
+
+    public void setY(double y) {
+        this.y = y;
+    }
+
+    public void setAngleRad(double a) {
+        this.angleRad = a;
+    }
+}package domain.combat;
+
+import config.GameConfig;
+import domain.character.Character;
+
+/**
+ * Computes melee damage from attacker stats and weapon ATK against
+ * target defense. Stateless utility — every call computes fresh from
+ * current values, no caching.
+ *
+ * Formula (placeholder — spec says "more sophisticated than summing"):
+ * raw = attacker.STR + atk
+ * final = max(1, raw - target.DEF)
+ *
+ * Floor at 1 so attacks always do *something*. A sufficiently armored
+ * target shouldn't be invincible against a weak attacker; chip damage
+ * is more fun than zero damage.
+ *
+ * The atk parameter is the attacker's effective ATK contribution:
+ * - Hero with sword: weapon.getAtk()
+ * - Hero unarmed: GameConfig.UNARMED_ATK
+ * - Knight (NPC): GameConfig.KNIGHT_BASE_ATK
+ * - Future Sorcerer: spell base power, etc.
+ *
+ * Callers determine the right atk value before calling; the calculator
+ * doesn't introspect the attacker's equipped weapon. This keeps the
+ * function pure and the responsibility for "what's my ATK" with the
+ * code that knows the answer.
+ */
+public class DamageCalculator {
+
+    public int calculateDamage(Character attacker, int atk, Character target) {
+        int str = attacker.getStats().getStr();
+        int def = target.getStats().getDef();
+        int raw = str + atk;
+        int reduced = raw - def;
+        return Math.max(1, reduced);
+    }
+}package domain.combat.policy;
+
+import domain.character.Character;
+import domain.combat.Hitbox;
+
+/**
+ * Hits every valid target it touches, multiple times if they linger,
+ * never expires from hits. Use for damage-over-time areas like fire
+ * patches.
+ */
+public class PiercingPolicy implements HitPolicy {
+
+    @Override
+    public boolean shouldDamage(Hitbox hitbox, Character target) {
+        return true;
+    }
+
+    @Override
+    public boolean expireAfterHit(Hitbox hitbox, Character target) {
+        return false;
+    }
+}
+package domain.combat.policy;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import domain.character.Character;
+import domain.combat.Hitbox;
+
+/**
+ * Each target can be hit at most once during the hitbox's lifetime.
+ * Use for swept melee arcs: the hitbox lingers for the swing window
+ * and can damage multiple enemies, but each enemy only takes one hit
+ * per swing.
+ *
+ * Holds per-target state, so a new instance is required per hitbox
+ * (do not share across hitboxes).
+ */
+public class HitEachOncePolicy implements HitPolicy {
+
+    private final Set<Character> alreadyHit = new HashSet<>();
+
+    @Override
+    public boolean shouldDamage(Hitbox hitbox, Character target) {
+        return !alreadyHit.contains(target);
+    }
+
+    @Override
+    public boolean expireAfterHit(Hitbox hitbox, Character target) {
+        alreadyHit.add(target);
+        return false;
+    }
+}package domain.combat.policy;
+
+import domain.character.Character;
+import domain.combat.Hitbox;
+
+/**
+ * Hits one target then expires. The first valid character in the
+ * hitbox's path takes damage; the hitbox dies. Use for arrows and
+ * single-target projectiles.
+ */
+public class SingleHitPolicy implements HitPolicy {
+
+    @Override
+    public boolean shouldDamage(Hitbox hitbox, Character target) {
+        return true; // First valid target hit wins.
+    }
+
+    @Override
+    public boolean expireAfterHit(Hitbox hitbox, Character target) {
+        return true;
+    }
+}package domain.combat.policy;
+
+import domain.character.Character;
+import domain.combat.Hitbox;
+
+/**
+ * Decides what happens to the hitbox after damaging a target.
+ * Implementations track per-target hit state (e.g. "already hit") and
+ * tell the collision system whether the hitbox should expire.
+ */
+public interface HitPolicy {
+
+    /**
+     * Should the given target be damaged by this hitbox right now?
+     * Policies that hit each target once may return false on second
+     * contact with the same target.
+     */
+    boolean shouldDamage(Hitbox hitbox, Character target);
+
+    /**
+     * Should the hitbox die immediately after damaging this target?
+     * Single-hit projectiles (arrows) return true; swept arcs return
+     * false (continue hitting others within the same swing).
+     */
+    boolean expireAfterHit(Hitbox hitbox, Character target);
+}package domain.action.effects;
 
 import domain.action.ActionContext;
 import domain.gameobjects.GameObject;
@@ -4443,122 +5077,6 @@ public class RemoveFromMapEffect implements Effect {
     public void apply(ActionContext ctx) {
         GameObject target = (GameObject) ctx.getTarget();
         ctx.getWorld().removeMapObject(target.getTileX(), target.getTileY());
-    }
-}package domain.action.effects;
-
-import config.GameConfig;
-import domain.action.ActionContext;
-import domain.character.Character;
-import domain.character.Hero;
-import domain.character.StatType;
-import domain.character.combat.DamageCalculator;
-import domain.gameobjects.Weapon;
-import domain.status.AttackCooldownStatus;
-
-/**
- * Applies a melee attack from the source character to the target
- * character. Reads the source's effective ATK (from equipped weapon
- * for the hero, from a fixed fallback otherwise), runs damage
- * calculation, reduces target HP, applies attack cooldown, removes
- * target if dead.
- *
- * Preconditions (canApply):
- * - Target is a Character (not an item or wall).
- * - Source exists.
- * - Source is not on attack cooldown.
- * - Source has enough energy for the attack.
- * - Target is adjacent (3x3 grid around source).
- *
- * State changes (apply):
- * - Target HP reduced by computed damage.
- * - If target HP reaches 0, target removed from world.
- * - AttackCooldownStatus added to source (duration from config).
- * - Source energy reduced by attack cost.
- *
- * Note: the cooldown duration is taken from the configured attack
- * cooldown for the *attacker type*. For the hero, this should come
- * from the equipped weapon's getCooldownSeconds(). For knights, from
- * KNIGHT_ATTACK_COOLDOWN_SECONDS. Currently the effect is constructed
- * with a fixed cooldown — the action wires choose the value at
- * attach time.
- */
-public class MeleeAttackEffect implements Effect {
-
-    private final DamageCalculator damageCalculator = new DamageCalculator();
-
-    private final int fallbackAtk;
-    private final double cooldownSeconds;
-
-    public MeleeAttackEffect(int fallbackAtk, double cooldownSeconds) {
-        this.fallbackAtk = fallbackAtk;
-        this.cooldownSeconds = cooldownSeconds;
-    }
-
-    @Override
-    public boolean canApply(ActionContext ctx) {
-        if (!(ctx.getTarget() instanceof Character))
-            return false;
-        Character source = ctx.getSource();
-        if (source == null)
-            return false;
-
-        if (source.getStatusContainer().hasStatus(AttackCooldownStatus.class)) {
-            return false;
-        }
-        if (source.getStats().getEnergy() < GameConfig.ATTACK_ENERGY_COST && source instanceof Hero) {
-            return false;
-        }
-
-        Character target = (Character) ctx.getTarget();
-        int dx = Math.abs(source.getTileX() - target.getTileX());
-        int dy = Math.abs(source.getTileY() - target.getTileY());
-        if (Math.max(dx, dy) > 2)
-            return false;
-
-        return true;
-    }
-
-    @Override
-    public void apply(ActionContext ctx) {
-        Character source = ctx.getSource();
-        Character target = (Character) ctx.getTarget();
-
-        int atk = resolveAtk(source);
-        int damage = damageCalculator.calculateDamage(source, atk, target);
-
-        target.getStats().modifyBy(StatType.HP, -damage);
-        source.getStats().modifyBy(StatType.ENERGY, -GameConfig.ATTACK_ENERGY_COST);
-        double effectiveCooldown = resolveCooldown(source);
-        source.getStatusContainer().add(new AttackCooldownStatus(effectiveCooldown));
-        if (target.getStats().getHp() <= 0) {
-            ctx.getWorld().removeEntity(target);
-        }
-    }
-
-    /**
-     * Determines the attacker's ATK contribution. Hero with weapon uses
-     * the weapon's ATK; otherwise the fallback configured at construction.
-     */
-    private int resolveAtk(Character source) {
-        if (source instanceof Hero hero) {
-            Weapon w = hero.getEquippedWeapon();
-            if (w != null) {
-                return w.getAtk();
-            }
-            return GameConfig.UNARMED_ATK;
-        }
-        return fallbackAtk;
-    }
-
-    private double resolveCooldown(Character source) {
-        if (source instanceof Hero hero) {
-            Weapon w = hero.getEquippedWeapon();
-            if (w != null) {
-                return w.getCooldownSeconds();
-            }
-            return GameConfig.UNARMED_COOLDOWN_SECONDS;
-        }
-        return cooldownSeconds;
     }
 }package domain.action.effects;
 
@@ -4728,6 +5246,101 @@ public class ConsumeStatBonusEffect implements Effect {
             target.modifyBy(StatType.DEF, bonus.getDef());
         if (bonus.getEnergy() != 0)
             target.modifyBy(StatType.ENERGY, bonus.getEnergy());
+    }
+}package domain.action.effects;
+
+import config.GameConfig;
+import domain.action.ActionContext;
+import domain.character.Character;
+import domain.character.Hero;
+import domain.character.StatType;
+import domain.combat.Hitbox;
+import domain.gameobjects.Weapon;
+import domain.status.AttackCooldownStatus;
+
+/**
+ * The unified attack effect for hero attacks. Polymorphic over weapon
+ * type: the equipped weapon decides what kind of hitbox to spawn (arc,
+ * projectile, etc.). This effect orchestrates the universal pieces:
+ * precondition checks, cooldown application, energy cost, and hitbox
+ * dispatch.
+ *
+ * Preconditions (canApply):
+ * - Source exists and is a Hero (this effect is hero-specific).
+ * - Source is not on attack cooldown.
+ * - Source has enough energy.
+ * - Click coordinates are provided in the context.
+ *
+ * State changes (apply):
+ * - Cooldown status added to source (duration from equipped weapon,
+ * or unarmed default).
+ * - Source energy reduced.
+ * - A hitbox is spawned in the world. The weapon's
+ * createAttackHitbox decides shape/motion/policy; this effect
+ * doesn't care.
+ *
+ * There is no Knight-equivalent effect — knight AI invokes a parallel
+ * helper method on its strategy to spawn knight hitboxes. The system
+ * doesn't need an action wrapper for AI-driven attacks.
+ */
+public class AttackEffect implements Effect {
+
+    @Override
+    public boolean canApply(ActionContext ctx) {
+        if (!(ctx.getSource() instanceof Hero))
+            return false;
+        if (!ctx.hasClickPosition())
+            return false;
+
+        Character source = ctx.getSource();
+        if (source.getStatusContainer().hasStatus(AttackCooldownStatus.class))
+            return false;
+        if (source.getStats().getEnergy() < GameConfig.ATTACK_ENERGY_COST)
+            return false;
+
+        return true;
+    }
+
+    @Override
+    public void apply(ActionContext ctx) {
+        Hero hero = (Hero) ctx.getSource();
+        Weapon equipped = hero.getEquippedWeapon();
+
+        Hitbox hitbox;
+        double cooldownSec;
+
+        if (equipped != null) {
+            hitbox = equipped.createAttackHitbox(hero, ctx.getClickX(), ctx.getClickY());
+            cooldownSec = equipped.getCooldownSeconds();
+        } else {
+            hitbox = createUnarmedHitbox(hero, ctx.getClickX(), ctx.getClickY());
+            cooldownSec = GameConfig.UNARMED_COOLDOWN_SECONDS;
+        }
+
+        hero.getStats().modifyBy(StatType.ENERGY, -GameConfig.ATTACK_ENERGY_COST);
+        hero.getStatusContainer().add(new AttackCooldownStatus(cooldownSec));
+        ctx.getWorld().spawnHitbox(hitbox);
+    }
+
+    /**
+     * Unarmed attack: small arc with weak damage. Defined here rather
+     * than as a "FakeWeapon" because there's no inventory item involved.
+     */
+    private Hitbox createUnarmedHitbox(Hero hero, double clickX, double clickY) {
+        double angle = Math.atan2(clickY - hero.getY(), clickX - hero.getX());
+        return new Hitbox(
+                hero,
+                GameConfig.UNARMED_ATK,
+                new domain.combat.shape.ArcShape(
+                        GameConfig.UNARMED_ARC_RADIUS,
+                        Math.toRadians(GameConfig.MELEE_ARC_HALF_ANGLE_DEG)),
+                new domain.combat.motion.StaticMotion(),
+                new domain.combat.policy.HitEachOncePolicy(),
+                "unarmed",
+                hero.getX(),
+                hero.getY(),
+                angle,
+                GameConfig.MELEE_HITBOX_LIFETIME_SECONDS);
     }
 }package domain.action.effects;
 
@@ -5117,16 +5730,26 @@ import domain.character.Character;
  * through the entire effect chain. Effects must not mutate the context
  * itself — only the world it points at.
  */
-public final class ActionContext {
+
+public class ActionContext {
 
     private final Targetable target;
     private final Character source;
     private final World world;
+    private final double clickX;
+    private final double clickY;
 
     public ActionContext(Targetable target, Character source, World world) {
+        this(target, source, world, Double.NaN, Double.NaN);
+    }
+
+    public ActionContext(Targetable target, Character source, World world,
+            double clickX, double clickY) {
         this.target = target;
         this.source = source;
         this.world = world;
+        this.clickX = clickX;
+        this.clickY = clickY;
     }
 
     public Targetable getTarget() {
@@ -5139,6 +5762,18 @@ public final class ActionContext {
 
     public World getWorld() {
         return world;
+    }
+
+    public double getClickX() {
+        return clickX;
+    }
+
+    public double getClickY() {
+        return clickY;
+    }
+
+    public boolean hasClickPosition() {
+        return !Double.isNaN(clickX) && !Double.isNaN(clickY);
     }
 }package domain.action;
 
@@ -5257,11 +5892,11 @@ import java.util.List;
 
 import config.GameConfig;
 import domain.action.effects.AddToInventoryEffect;
+import domain.action.effects.AttackEffect;
 import domain.action.effects.ConsumeStatBonusEffect;
 import domain.action.effects.EquipArmorEffect;
 import domain.action.effects.EquipRingEffect;
 import domain.action.effects.EquipWeaponEffect;
-import domain.action.effects.MeleeAttackEffect;
 import domain.action.effects.RemoveFromInventoryEffect;
 import domain.action.effects.RemoveFromMapEffect;
 import domain.action.effects.SpawnCloneEffect;
@@ -5333,10 +5968,7 @@ public final class Actions {
 
         public static final Action HERO_ATTACK = new CompositeAction(
                         "attack",
-                        List.of(new MeleeAttackEffect(
-                                        GameConfig.UNARMED_ATK, // fallback if no weapon
-                                        GameConfig.UNARMED_COOLDOWN_SECONDS) // fallback cooldown
-                        ));
+                        List.of(new AttackEffect()));
         // Other actions to be added as their effects become available:
         // DRINK, EQUIP, READ, OPEN, BREAK, SEARCH, DISCARD, USE-with-key.
 
@@ -5436,6 +6068,13 @@ public class SearchableLocation extends GameObject {
 }
 package domain.gameobjects;
 
+import config.GameConfig;
+import domain.combat.Hitbox;
+import domain.combat.motion.StaticMotion;
+import domain.combat.policy.HitEachOncePolicy;
+import domain.combat.shape.ArcShape;
+import domain.character.Character;
+
 /**
  * Weapons used in melee combat: sword, dagger, club, etc. Damage is
  * applied immediately to a target in the 3x3 grid around the attacker.
@@ -5444,6 +6083,78 @@ public class MeleeWeapon extends Weapon {
 
     public MeleeWeapon(String type, int atk, double cooldownSeconds) {
         super(type, atk, cooldownSeconds);
+    }
+
+    @Override
+    public Hitbox createAttackHitbox(Character attacker, double clickX, double clickY) {
+        double angle = Math.atan2(clickY - attacker.getY(), clickX - attacker.getX());
+
+        return new Hitbox(
+                attacker,
+                getAtk(),
+                new ArcShape(
+                        GameConfig.MELEE_ARC_RADIUS,
+                        Math.toRadians(GameConfig.MELEE_ARC_HALF_ANGLE_DEG)),
+                new StaticMotion(),
+                new HitEachOncePolicy(),
+                "melee_arc:" + getType(),
+                attacker.getX(),
+                attacker.getY(),
+                angle,
+                GameConfig.MELEE_HITBOX_LIFETIME_SECONDS);
+    }
+}package domain.gameobjects;
+
+import config.GameConfig;
+import domain.character.Character;
+import domain.combat.Hitbox;
+import domain.combat.motion.LinearMotion;
+import domain.combat.policy.SingleHitPolicy;
+import domain.combat.shape.CircleShape;
+
+/**
+ * Ranged weapons fire a projectile from the attacker in the click
+ * direction. The projectile is a small circle moving at fixed speed,
+ * dies on first hit or at max range.
+ *
+ * Replaces the previous "bow as MeleeWeapon" hack.
+ */
+public class RangedWeapon extends Weapon {
+
+    private final double projectileSpeed;
+    private final double maxRangePx;
+
+    public RangedWeapon(String type, int atk, double cooldownSeconds,
+            double projectileSpeed, double maxRangePx) {
+        super(type, atk, cooldownSeconds);
+        this.projectileSpeed = projectileSpeed;
+        this.maxRangePx = maxRangePx;
+    }
+
+    @Override
+    public Hitbox createAttackHitbox(Character attacker, double clickX, double clickY) {
+        double angle = Math.atan2(clickY - attacker.getY(), clickX - attacker.getX());
+        double lifetime = maxRangePx / projectileSpeed;
+
+        return new Hitbox(
+                attacker,
+                getAtk(),
+                new CircleShape(GameConfig.PROJECTILE_HIT_RADIUS),
+                new LinearMotion(angle, projectileSpeed),
+                new SingleHitPolicy(),
+                "projectile:" + getType(),
+                attacker.getX(),
+                attacker.getY(),
+                angle,
+                lifetime);
+    }
+
+    public double getProjectileSpeed() {
+        return projectileSpeed;
+    }
+
+    public double getMaxRangePx() {
+        return maxRangePx;
     }
 }package domain.gameobjects;
 
@@ -5740,6 +6451,9 @@ public class Armor extends Item {
 }
 package domain.gameobjects;
 
+import domain.combat.Hitbox;
+import domain.character.Character;
+
 /**
  * Abstract base for all weapons. Holds attack power and cooldown,
  * which all weapons share. Concrete subclasses (MeleeWeapon, future
@@ -5766,6 +6480,18 @@ public abstract class Weapon extends Item {
     public double getCooldownSeconds() {
         return cooldownSeconds;
     }
+
+    /**
+     * Constructs the hitbox this weapon produces when its wielder
+     * attacks toward the given click coordinates. The attacker's
+     * position is read from `attacker`; the click coords give the
+     * intended direction.
+     *
+     * Each concrete weapon defines its own attack geometry — arcs,
+     * projectiles, thrusts, etc. — without any special-casing
+     * elsewhere in the codebase.
+     */
+    public abstract Hitbox createAttackHitbox(Character attacker, double clickX, double clickY);
 }package domain.world;
 
 import java.util.List;
@@ -5774,6 +6500,7 @@ import domain.character.Character;
 import domain.character.Hero;
 import domain.character.ShadowClone;
 import domain.character.enemy.Enemy;
+import domain.combat.Hitbox;
 
 /**
  * The mutable game world that statuses and effects act upon.
@@ -5830,6 +6557,17 @@ public interface World {
     List<ShadowClone> getClones();
 
     List<Character> getPursueTargets();
+
+    List<Hitbox> getHitboxes();
+
+    void spawnHitbox(Hitbox hitbox);
+
+    /**
+     * Returns all characters in the world (hero, enemies, clones).
+     * Used by the collision system to test hitbox impacts against every
+     * possible target.
+     */
+    List<Character> getAllCharacters();
 }package domain.world;
 
 import java.util.ArrayList;
@@ -6055,19 +6793,25 @@ import java.util.List;
 import domain.character.Hero;
 import domain.character.ShadowClone;
 import domain.character.enemy.Enemy;
+import domain.combat.Hitbox;
 
 public class GameState {
 
     private final Map map;
     private final Hero hero;
     private final List<Enemy> enemies;
-    private final List<ShadowClone> clones; // NEW
+    private final List<ShadowClone> clones;
+    private final List<Hitbox> hitboxes; // NEW
 
-    public GameState(Map map, Hero hero, List<Enemy> enemies, List<ShadowClone> clones) {
+    public GameState(Map map, Hero hero,
+            List<Enemy> enemies,
+            List<ShadowClone> clones,
+            List<Hitbox> hitboxes) {
         this.map = map;
         this.hero = hero;
         this.enemies = enemies;
         this.clones = clones;
+        this.hitboxes = hitboxes;
     }
 
     public Map getMap() {
@@ -6084,6 +6828,10 @@ public class GameState {
 
     public List<ShadowClone> getClones() {
         return clones;
+    }
+
+    public List<Hitbox> getHitboxes() {
+        return hitboxes;
     } // NEW
 }package domain.status;
 
@@ -6166,9 +6914,8 @@ public class StatusContainer {
     @SuppressWarnings("unchecked")
     public <T extends Status> Optional<T> getStatus(Class<T> type) {
         for (Status s : statuses) {
-            if (type.isInstance(s)) {
-                return Optional.of((T) s);
-            }
+            if (type.isInstance(s))
+                return Optional.of(type.cast(s));
         }
         return Optional.empty();
     }
@@ -6221,12 +6968,19 @@ import domain.world.World;
 public class AttackCooldownStatus implements Status {
 
     private double timeRemaining;
+    private final double initialDuration;
 
     public AttackCooldownStatus(double durationSeconds) {
         if (durationSeconds <= 0) {
             throw new IllegalArgumentException("Cooldown must be positive");
         }
+        this.initialDuration = durationSeconds;
         this.timeRemaining = durationSeconds;
+    }
+
+    /** 0.0 just started → 1.0 about to expire. */
+    public double getProgress() {
+        return 1.0 - (timeRemaining / initialDuration);
     }
 
     @Override
@@ -6526,8 +7280,8 @@ public final class GameConfig {
     public static final int SWORD_ATK = 5;
     public static final int BOW_ATK = 3;
     public static final int FOOD_ENERGY_AMOUNT = 5;
-    public static final int ARMOR_DEF_BONUS = 2;  // DEF added when armor is equipped
-    public static final int RING_STR_BONUS = 2;   // STR added when ring is equipped
+    public static final int ARMOR_DEF_BONUS = 2; // DEF added when armor is equipped
+    public static final int RING_STR_BONUS = 2; // STR added when ring is equipped
 
     // =======================
     // Shadow scroll
@@ -6542,914 +7296,944 @@ public final class GameConfig {
     public static final int ATTACK_ENERGY_COST = 5;
 
     public static final double KNIGHT_ATTACK_COOLDOWN_SECONDS = 3;
-    public static final int KNIGHT_BASE_ATK = 3;
+    public static final int KNIGHT_BASE_ATK = 4;
     public static final double UNARMED_COOLDOWN_SECONDS = 1.0;
 
+    // === Combat hitboxes ===
+    public static final double MELEE_ARC_RADIUS = 1.6 * TILE_SIZE;
+    public static final double MELEE_ARC_HALF_ANGLE_DEG = 50.0;
+    public static final double MELEE_HITBOX_LIFETIME_SECONDS = 0.15;
 
+    public static final double UNARMED_ARC_RADIUS = 1.0 * TILE_SIZE;
+
+    public static final double KNIGHT_ARC_RADIUS = 1.4 * TILE_SIZE;
+
+    public static final double PROJECTILE_HIT_RADIUS = 0.45 * TILE_SIZE;
+    public static final double BOW_PROJECTILE_SPEED = 520.0;
+    public static final double BOW_MAX_RANGE = 8 * TILE_SIZE;
 }
 package controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import config.GameConfig;
-import domain.action.Actions;
-import domain.action.ClickResult;
 import domain.character.Hero;
-import domain.character.ShadowClone;
 import domain.character.Stats;
-import domain.character.enemy.Knight;
-import domain.character.enemy.ai.KnightMeleeStrategy;
-import domain.gameobjects.GameObject;
-import domain.gameobjects.GenericItem;
-import domain.gameobjects.Item;
+import domain.gameobjects.Inventory;
 import domain.gameobjects.MeleeWeapon;
+import domain.status.AttackCooldownStatus;
 import domain.world.Map;
 import factory.CharacterFactory;
 import factory.GameObjectFactory;
 import persistance.PersistenceManager;
 
 /**
- * Tests for PlayManager.clickObject — the entry point for all map and
- * character clicks during gameplay.
+ * Tests that map clicks correctly invoke the hero attack flow:
+ * - spawn a hitbox in the world
+ * - apply attack cooldown to the hero
+ * - charge attack energy cost
+ * - silently no-op when on cooldown or out of energy
  *
- * If the action menu is not appearing for clicks the player thinks
- * should hit, exactly one of these tests should fail and indicate why:
- *
- * - "wrong tile" suspects: clickAtCharacterCenter, clickAtCharacterMidMotion
- * - "tile shadow" suspect: clickEnemyOnSameTileAsItem
- * - "range" suspect: clickEnemyOutsideRange, clickEnemyExactlyAtRangeBoundary
- * - "rounding" suspects: clickEnemyAtTileEdge_*
- *
- * If all pass and the bug still reproduces in-game, the issue is in
- * GameScreen's pixel translation, not in clickObject's logic.
+ * This replaces the older tests that expected clicks to resolve to
+ * enemy targets. Combat no longer goes through the click resolver;
+ * the hitbox system handles damage.
  */
-class PlayManagerClickTest {
+class PlayManagerAttackTest {
 
     private PlayManager playManager;
-    private Map map;
     private Hero hero;
-    private final int TS = GameConfig.TILE_SIZE;
 
     @BeforeEach
     void setUp() {
-        // Real PlayManager — the click code is what we're testing.
-        // We build the cheapest possible setup that exercises the real code.
         GameObjectFactory gof = new GameObjectFactory();
         CharacterFactory cf = new CharacterFactory();
         PersistenceManager pm = new PersistenceManager(gof);
         MovementManager mm = new MovementManager();
         playManager = new PlayManager(cf, pm, mm);
 
-        // Build a simple 20x20 map with no walls, hero at (10,10).
-        map = new Map(20, 20);
+        Map map = new Map(20, 20);
         mm.setMap(map);
 
         hero = new Hero();
+        Stats heroStats = new Stats();
+        heroStats.setStr(10);
+        heroStats.setHp(30);
+        heroStats.setEnergy(50);
+        hero.setStats(heroStats);
         hero.placeAtTile(10, 10);
-        hero.setInventory(new domain.gameobjects.Inventory());
+        hero.setInventory(new Inventory());
 
-        // Use loadGame to install the world state into PlayManager.
+        MeleeWeapon sword = new MeleeWeapon("sword", 5, 0.6);
+        hero.getInventory().addItem(sword);
+        hero.setEquippedWeapon(sword);
+
         playManager.loadGame(map, hero);
     }
 
-    // ============================================================
-    // Map-object clicks (the original behavior)
-    // ============================================================
-
     @Test
-    void click_returnsItem_whenItemAtClickedTileAndAdjacent() {
-        Item potion = (Item) new GameObjectFactory().createObject("potion");
-        potion.setTileX(11);
-        potion.setTileY(10);
-        map.addObject(potion);
+    void heroAttackToward_spawnsHitboxInWorld() {
+        int hitboxesBefore = playManager.getHitboxes().size();
 
-        // Click the center of tile (11, 10). Hero is at (10, 10), so adjacent.
-        int pixelX = 11 * TS + TS / 2;
-        int pixelY = 10 * TS + TS / 2;
+        playManager.heroAttackToward(
+                (int) (hero.getX() + GameConfig.TILE_SIZE),
+                (int) hero.getY());
 
-        ClickResult result = playManager.clickObject(pixelX, pixelY);
-
-        assertNotNull(result.getTarget());
-        assertSame(potion, result.getTarget());
+        assertEquals(hitboxesBefore + 1, playManager.getHitboxes().size(),
+                "Map click with equipped weapon should spawn one hitbox");
+        assertNotNull(playManager.getHitboxes().get(0).getAttacker(),
+                "Hitbox should track its attacker");
+        assertEquals(hero, playManager.getHitboxes().get(0).getAttacker());
     }
 
     @Test
-    void click_returnsNull_whenItemAtClickedTileButOutsideRange() {
-        Item potion = (Item) new GameObjectFactory().createObject("potion");
-        potion.setTileX(15);
-        potion.setTileY(10);
-        map.addObject(potion);
+    void heroAttackToward_appliesAttackCooldown() {
+        playManager.heroAttackToward(
+                (int) (hero.getX() + GameConfig.TILE_SIZE),
+                (int) hero.getY());
 
-        int pixelX = 15 * TS + TS / 2;
-        int pixelY = 10 * TS + TS / 2;
-
-        ClickResult result = playManager.clickObject(pixelX, pixelY);
-
-        assertNull(result.getTarget(), "Item 5 tiles away should be unclickable");
-    }
-
-    // ============================================================
-    // Character clicks — the new behavior, where bugs likely live
-    // ============================================================
-
-    @Test
-    void click_returnsEnemy_whenEnemyAtClickedTileCenter() {
-        // Most basic case: enemy placed exactly at tile center, click center.
-        // If THIS fails, the click flow is fundamentally broken.
-        Knight knight = makeKnight();
-        knight.placeAtTile(11, 10);
-        playManager.spawnEntity(knight);
-
-        int pixelX = 11 * TS + TS / 2;
-        int pixelY = 10 * TS + TS / 2;
-
-        ClickResult result = playManager.clickObject(pixelX, pixelY);
-
-        assertNotNull(result.getTarget(), "Click on enemy at tile center should find it");
-        assertSame(knight, result.getTarget());
-        assertNotNull(result.getActions(), "Enemy should have actions list");
-        assertFalse(result.getActions().isEmpty(),
-                "Enemy should have at least an attack action");
+        assertTrue(hero.getStatusContainer().hasStatus(AttackCooldownStatus.class),
+                "Attack should apply cooldown status to hero");
     }
 
     @Test
-    void click_returnsEnemy_whenClickInTileButNotCenter() {
-        // Click anywhere in the enemy's tile, not just center.
-        // Tests tile-resolution logic.
-        Knight knight = makeKnight();
-        knight.placeAtTile(11, 10);
-        playManager.spawnEntity(knight);
+    void heroAttackToward_chargesEnergy() {
+        int energyBefore = hero.getStats().getEnergy();
 
-        // Click upper-left corner of tile (11, 10).
-        int pixelX = 11 * TS + 1;
-        int pixelY = 10 * TS + 1;
+        playManager.heroAttackToward(
+                (int) (hero.getX() + GameConfig.TILE_SIZE),
+                (int) hero.getY());
 
-        ClickResult result = playManager.clickObject(pixelX, pixelY);
-
-        assertNotNull(result.getTarget(),
-                "Click on any pixel in enemy's tile should find enemy");
+        assertEquals(energyBefore - GameConfig.ATTACK_ENERGY_COST,
+                hero.getStats().getEnergy(),
+                "Attack should deduct ATTACK_ENERGY_COST from hero energy");
     }
 
     @Test
-    void click_returnsEnemy_whenClickAtTileEdgeRight() {
-        // The pixel at x = (tile+1)*TS - 1 is the rightmost pixel of `tile`.
-        // pixel/TS = (tile+1)*TS-1 / TS = tile (integer division). So this
-        // pixel still resolves to `tile`. Test that the enemy is found.
-        Knight knight = makeKnight();
-        knight.placeAtTile(11, 10);
-        playManager.spawnEntity(knight);
+    void heroAttackToward_doesNothing_whenOnCooldown() {
+        // First attack succeeds.
+        playManager.heroAttackToward(
+                (int) (hero.getX() + GameConfig.TILE_SIZE),
+                (int) hero.getY());
 
-        int pixelX = 12 * TS - 1; // rightmost pixel of tile 11
-        int pixelY = 10 * TS + TS / 2;
+        int hitboxCountAfterFirst = playManager.getHitboxes().size();
+        int energyAfterFirst = hero.getStats().getEnergy();
 
-        ClickResult result = playManager.clickObject(pixelX, pixelY);
+        // Second attack while on cooldown — should be a no-op.
+        playManager.heroAttackToward(
+                (int) (hero.getX() + GameConfig.TILE_SIZE),
+                (int) hero.getY());
 
-        assertNotNull(result.getTarget(),
-                "Click on rightmost pixel of enemy's tile should find enemy");
+        assertEquals(hitboxCountAfterFirst, playManager.getHitboxes().size(),
+                "Second attack on cooldown must not spawn another hitbox");
+        assertEquals(energyAfterFirst, hero.getStats().getEnergy(),
+                "Second attack on cooldown must not charge energy");
     }
 
     @Test
-    void click_missesEnemy_whenClickIsOnNextTile() {
-        // The pixel at x = (tile+1)*TS resolves to tile+1, the NEXT tile.
-        // If the enemy is at `tile`, click should miss. This is the
-        // "off by one" boundary check.
-        Knight knight = makeKnight();
-        knight.placeAtTile(11, 10);
-        playManager.spawnEntity(knight);
+    void heroAttackToward_doesNothing_whenOutOfEnergy() {
+        hero.getStats().setEnergy(0);
 
-        int pixelX = 12 * TS; // first pixel of tile 12
-        int pixelY = 10 * TS + TS / 2;
+        int hitboxesBefore = playManager.getHitboxes().size();
+        playManager.heroAttackToward(
+                (int) (hero.getX() + GameConfig.TILE_SIZE),
+                (int) hero.getY());
 
-        ClickResult result = playManager.clickObject(pixelX, pixelY);
-
-        assertNull(result.getTarget(),
-                "Click on tile 12 when enemy is on tile 11 should miss");
+        assertEquals(hitboxesBefore, playManager.getHitboxes().size(),
+                "Attack with no energy must not spawn a hitbox");
     }
+}package domain.combat;
 
-    // ============================================================
-    // SUSPECT 1 + 5: Mid-motion enemies — the most likely real bug
-    // ============================================================
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-    @Test
-    void click_findsEnemy_whenEnemyHasJustEnteredNewTile() {
-        // Enemy was at tile 11 but has moved 1 pixel into tile 12.
-        // Visually, the sprite is mostly still in tile 11 (only 1px into 12).
-        // But getTileX() returns 12 because of int truncation.
-        // Player intuitively clicks on what looks like tile 11.
-        // What happens?
-        Knight knight = makeKnight();
-        // Place at tile 12 + 0.5 (just past the boundary into 12).
-        knight.placeAtTile(12, 10);
-        knight.setX(12.0 * TS + 0.5); // 1 pixel-fraction past the boundary
-        playManager.spawnEntity(knight);
-
-        // Click visually-appropriate pixel (looks like tile 11 sprite area).
-        int pixelXLooksLikeTile11 = 12 * TS - 5; // 5px before tile boundary
-        int pixelY = 10 * TS + TS / 2;
-
-        ClickResult result = playManager.clickObject(pixelXLooksLikeTile11, pixelY);
-
-        // This is EXPECTED to return null with current code, because:
-        // knight.getTileX() == 12
-        // click resolves to tile 11
-        // findCharacterAt(11, 10) returns null
-        // If the player feels "the menu sometimes doesn't appear,"
-        // THIS is the most likely cause.
-        // The test asserts the current (buggy) behavior so when you fix it,
-        // this test will fail and prompt you to update it.
-        assertNull(result.getTarget(),
-                "Documented bug: clicking the visual sprite area of an "
-                        + "enemy mid-motion misses if the click pixel is on a "
-                        + "different tile than the enemy's getTileX.");
-    }
-
-    @Test
-    void click_findsEnemy_whenEnemyHasJustEnteredNewTile_clickInActualTile() {
-        // Sanity check: when you click on the enemy's *actual* current tile
-        // (not where the sprite visually overlaps), it works.
-        Knight knight = makeKnight();
-        knight.placeAtTile(11, 10); // adjacent to hero
-        knight.setX(11.0 * TS + 0.5); // just barely entered tile 11
-        playManager.spawnEntity(knight);
-
-        int pixelX = 11 * TS + 5; // safely in tile 11
-        int pixelY = 10 * TS + TS / 2;
-
-        ClickResult result = playManager.clickObject(pixelX, pixelY);
-
-        assertNotNull(result.getTarget(),
-                "Click on enemy's actual tile should always find it");
-    }
-
-    // ============================================================
-    // SUSPECT 3: Map object shadows character
-    // ============================================================
-
-    @Test
-    void click_returnsItem_whenEnemyAndItemOnSameTile() {
-        // If a knight is standing on a key, clicking that tile should
-        // return... what? Current code returns the map object first,
-        // ignoring the character. Test documents this.
-        Item key = new GenericItem("key");
-        key.setTileX(11);
-        key.setTileY(10);
-        map.addObject(key);
-
-        Knight knight = makeKnight();
-        knight.placeAtTile(11, 10);
-        playManager.spawnEntity(knight);
-
-        int pixelX = 11 * TS + TS / 2;
-        int pixelY = 10 * TS + TS / 2;
-
-        ClickResult result = playManager.clickObject(pixelX, pixelY);
-
-        // Current behavior: map object wins. The enemy is not findable
-        // when standing on an item. This is probably wrong gameplay-wise:
-        // the player can't attack the knight until it moves off the key.
-        assertSame(key, result.getTarget(),
-                "Documented behavior: map object shadows character on same tile. "
-                        + "Player must wait for knight to leave the tile to attack it.");
-    }
-
-    // ============================================================
-    // SUSPECT 4: Range boundary
-    // ============================================================
-
-    @Test
-    void click_findsEnemy_whenEnemyOnAdjacentTile() {
-        // 8 directions of adjacency, all should work.
-        int[][] offsets = {
-                { -1, -1 }, { 0, -1 }, { 1, -1 },
-                { -1, 0 }, { 1, 0 },
-                { -1, 1 }, { 0, 1 }, { 1, 1 }
-        };
-        for (int[] off : offsets) {
-            Knight knight = makeKnight();
-            int tx = 10 + off[0];
-            int ty = 10 + off[1];
-            knight.placeAtTile(tx, ty);
-            playManager.spawnEntity(knight);
-
-            int pixelX = tx * TS + TS / 2;
-            int pixelY = ty * TS + TS / 2;
-            ClickResult result = playManager.clickObject(pixelX, pixelY);
-
-            assertNotNull(result.getTarget(),
-                    "Adjacent enemy at offset (" + off[0] + "," + off[1] + ") should be clickable");
-
-            // Clean up for next iteration.
-            playManager.removeEntity(knight);
-        }
-    }
-
-    @Test
-    void click_missesEnemy_whenEnemyExactlyTwoTilesAway() {
-        Knight knight = makeKnight();
-        knight.placeAtTile(12, 10); // 2 tiles east of hero
-        playManager.spawnEntity(knight);
-
-        int pixelX = 12 * TS + TS / 2;
-        int pixelY = 10 * TS + TS / 2;
-
-        ClickResult result = playManager.clickObject(pixelX, pixelY);
-
-        assertNull(result.getTarget(),
-                "Enemy 2 tiles away should be outside range");
-    }
-
-    // ============================================================
-    // ShadowClone clicks — same machinery, different list
-    // ============================================================
-
-    @Test
-    void click_findsClone_whenCloneAtClickedTile() {
-        ShadowClone clone = new ShadowClone(hero, playManager);
-        clone.placeAtTile(11, 10);
-        playManager.spawnEntity(clone);
-
-        int pixelX = 11 * TS + TS / 2;
-        int pixelY = 10 * TS + TS / 2;
-
-        ClickResult result = playManager.clickObject(pixelX, pixelY);
-
-        // Per spec, clones don't take damage; whether they should be
-        // clickable for actions is undefined. This test documents the
-        // current behavior — finds the clone, returns its (empty)
-        // action list.
-        assertSame(clone, result.getTarget(),
-                "Click on clone tile should find the clone");
-    }
-
-    // ============================================================
-    // helpers
-    // ============================================================
-
-    private Knight makeKnight() {
-        Knight k = new Knight();
-        k.setType("Knight");
-        k.setAIStrategy(new KnightMeleeStrategy());
-        k.addAction(Actions.HERO_ATTACK);
-        Stats s = new Stats();
-        s.setHp(20);
-        k.setStats(s);
-        return k;
-    }
-}package domain;
-
-import static org.junit.jupiter.api.Assertions.*;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import domain.character.StatType;
-import domain.character.Stats;
-
-/**
- * Tests for {@link Stats#modifyBy(StatType, int)}.
- *
- * Method specification (from Stats.java):
- *   REQUIRES: type != null; delta is any integer.
- *   MODIFIES: the single stat field identified by type; no other fields.
- *   EFFECTS:  new_value = max(0, old_value + delta)
- *             – Result is clamped to 0 (never goes negative).
- *             – No upper-bound clamp is enforced here.
- *             – All other stat fields are unchanged.
- *
- * Test strategy:
- *   We partition the input space along three axes and pick
- *   representative values from each partition:
- *
- *   1. Sign of delta:    positive (+), zero (0), negative (-)
- *   2. Clamping:         result above 0, result exactly 0, result below 0
- *   3. Stat field:       HP, MANA, STR, DEF, ENERGY
- *
- *   Additional concern: isolation — modifyBy must not touch sibling fields.
- */
-public class StatsModifyByTest {
-
-    private Stats stats;
-
-    /**
-     * Fresh Stats object before every test.
-     * All fields start at 0 by default (Java initialises int fields to 0).
-     */
-    @BeforeEach
-    public void setUp() {
-        stats = new Stats();
-    }
-
-    // -----------------------------------------------------------------------
-    // Test 1: Positive delta increases the stat (HP example)
-    // Partition: delta > 0, result > 0  (no clamping triggered)
-    // -----------------------------------------------------------------------
-    @Test
-    public void testPositiveDeltaIncreasesHp() {
-        // Arrange
-        stats.set(StatType.HP, 10);
-
-        // Act
-        stats.modifyBy(StatType.HP, 5);
-
-        // Assert
-        assertEquals(15, stats.get(StatType.HP),
-                "HP should increase by the positive delta");
-    }
-
-    // -----------------------------------------------------------------------
-    // Test 2: Negative delta decreases the stat without going below 0 (ENERGY)
-    // Partition: delta < 0, result > 0  (no clamping triggered)
-    // -----------------------------------------------------------------------
-    @Test
-    public void testNegativeDeltaDecreasesEnergy() {
-        // Arrange
-        stats.set(StatType.ENERGY, 100);
-
-        // Act
-        stats.modifyBy(StatType.ENERGY, -30);
-
-        // Assert
-        assertEquals(70, stats.get(StatType.ENERGY),
-                "ENERGY should decrease by the magnitude of the negative delta");
-    }
-
-    // -----------------------------------------------------------------------
-    // Test 3: Result exactly zero — delta brings stat precisely to 0 (MANA)
-    // Partition: delta < 0, result == 0  (boundary of clamping)
-    // -----------------------------------------------------------------------
-    @Test
-    public void testDeltaBringsManaExactlyToZero() {
-        // Arrange
-        stats.set(StatType.MANA, 20);
-
-        // Act
-        stats.modifyBy(StatType.MANA, -20);
-
-        // Assert
-        assertEquals(0, stats.get(StatType.MANA),
-                "MANA should be exactly 0 when delta perfectly cancels the current value");
-    }
-
-    // -----------------------------------------------------------------------
-    // Test 4: Over-drain is clamped to 0 — stat cannot go negative (STR)
-    // Partition: delta < 0, old + delta < 0  (clamping IS triggered)
-    // -----------------------------------------------------------------------
-    @Test
-    public void testClampingPreventsNegativeStat() {
-        // Arrange
-        stats.set(StatType.STR, 5);
-
-        // Act — subtract more than the current value
-        stats.modifyBy(StatType.STR, -50);
-
-        // Assert
-        assertEquals(0, stats.get(StatType.STR),
-                "STR must be clamped to 0 when delta would make it negative");
-    }
-
-    // -----------------------------------------------------------------------
-    // Test 5: Zero delta leaves the stat unchanged (DEF)
-    // Partition: delta == 0  (identity operation)
-    // -----------------------------------------------------------------------
-    @Test
-    public void testZeroDeltaLeavesStatUnchanged() {
-        // Arrange
-        stats.set(StatType.DEF, 8);
-
-        // Act
-        stats.modifyBy(StatType.DEF, 0);
-
-        // Assert
-        assertEquals(8, stats.get(StatType.DEF),
-                "DEF should remain unchanged when delta is 0");
-    }
-
-    // -----------------------------------------------------------------------
-    // Test 6: No upper-bound clamp — large positive delta is stored as-is (HP)
-    // Partition: delta > 0, result >> 0  (verifies absence of upper cap)
-    // -----------------------------------------------------------------------
-    @Test
-    public void testNoUpperBoundClampOnLargePositiveDelta() {
-        // Arrange
-        stats.set(StatType.HP, 100);
-
-        // Act
-        stats.modifyBy(StatType.HP, 9_999);
-
-        // Assert
-        assertEquals(10_099, stats.get(StatType.HP),
-                "HP should not be capped; modifyBy has no upper-bound clamp");
-    }
-
-    // -----------------------------------------------------------------------
-    // Test 7: Isolation — modifying one stat must not affect sibling fields
-    // Partition: side-effect correctness across all five StatType values
-    // -----------------------------------------------------------------------
-    @Test
-    public void testModifyByDoesNotAffectOtherStats() {
-        // Arrange — give every stat a distinct non-zero value
-        stats.set(StatType.HP,     10);
-        stats.set(StatType.MANA,   20);
-        stats.set(StatType.STR,    30);
-        stats.set(StatType.DEF,    40);
-        stats.set(StatType.ENERGY, 50);
-
-        // Act — only modify ENERGY
-        stats.modifyBy(StatType.ENERGY, -10);
-
-        // Assert — ENERGY changed, all others unchanged
-        assertEquals(10, stats.get(StatType.HP),
-                "HP must not be affected by a change to ENERGY");
-        assertEquals(20, stats.get(StatType.MANA),
-                "MANA must not be affected by a change to ENERGY");
-        assertEquals(30, stats.get(StatType.STR),
-                "STR must not be affected by a change to ENERGY");
-        assertEquals(40, stats.get(StatType.DEF),
-                "DEF must not be affected by a change to ENERGY");
-        assertEquals(40, stats.get(StatType.ENERGY),
-                "ENERGY should now be 40 (50 - 10)");
-    }
-}package domain.world;
-import static org.junit.jupiter.api.Assertions.*;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import domain.gameobjects.Chest;
-import domain.gameobjects.GenericItem;
-import domain.gameobjects.Obstacle;
-import domain.gameobjects.Item;
-/** * 
- *   1. In-bounds, empty tile  true
- *   2. x < 0   false
- *   3. x >= width   false
- *   4. y < 0    false
- *   5. y >= height   false
- *   6. Tile holds Obstacle  false
- *   7. Tile holds Chest  false
- *   8. Tile holds item    true
-  */
-public class MapIsWalkableTest {
-private Map map;
-@BeforeEach
-    public void setUp() {
-        // Use a small 5x5 map so coordinates are easy to reason about
-        map = new Map(5, 5);
-    }
-//Test case 1: In-bounds, empty tile should be walkable
-@Test
-    public void testIsWalkable() {
-        assertTrue(map.isWalkable(2, 2), "In-bounds, empty tile should be walkable");
-    }
-//Test case 2: x < 0 
-@Test
-    public void testIsWalkable_OutOfBoundsNegativeX() {
-        assertFalse(map.isWalkable(-1, 2), "x < 0 should not be walkable");
-    }
-//Test case 3: x >= width 
-@Test
-    public void testIsWalkable_OutOfBoundsXTooLarge() {
-        assertFalse(map.isWalkable(6, 2), "x >= width should not be walkable");
-    }
-//Test case 4: y < 0 
-@Test
-    public void testIsWalkable_OutOfBoundsNegativeY() {
-        assertFalse(map.isWalkable(2, -1), "y < 0 should not be walkable");
-    }
-//Test case 5: y >= height 
-@Test
-    public void testIsWalkable_OutOfBoundsYTooLarge() {
-        assertFalse(map.isWalkable(2, 6), "y >= height should not be walkable");
-    }
-//Test case 6: Tile holds Obstacle should not be walkable
-@Test
-    public void testIsWalkable_Obstacle() {
-        map.getGrid()[1][1] = new Obstacle("rock");
-        assertFalse(map.isWalkable(1, 1), "Tile with Obstacle should not be walkable");
-    }
-//Test case 7: Tile holds Chest should not be walkable
-@Test
-    public void testIsWalkable_Chest() {
-        map.getGrid()[3][3] = new Chest("gold chest");
-        assertFalse(map.isWalkable(3, 3), "Tile with Chest should not be walkable");
-    }
-//Test case 8: Tile holds a non-blocking item should be walkable
-@Test
-    public void testIsWalkable_NonBlockingItem() {
-       
-    GenericItem gem = new GenericItem("gem");
-    gem.setTileX(0);
-    gem.setTileY(0);
-    map.addObject(gem);
-    assertTrue(map.isWalkable(0, 0), "Tile with non-blocking item should be walkable");
-    }
-
-
-    
-}
-package domain.world;
-
-import static org.junit.jupiter.api.Assertions.*;
-
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import domain.gameobjects.Obstacle;
-import domain.gameobjects.Chest;
+import config.GameConfig;
+import controller.HitboxCollisionSystem;
+import controller.MovementManager;
+import domain.character.Character;
+import domain.character.Hero;
+import domain.character.ShadowClone;
+import domain.character.Stats;
+import domain.character.enemy.Knight;
+import domain.combat.motion.LinearMotion;
+import domain.combat.motion.StaticMotion;
+import domain.combat.policy.HitEachOncePolicy;
+import domain.combat.policy.SingleHitPolicy;
+import domain.combat.shape.ArcShape;
+import domain.combat.shape.CircleShape;
+import domain.world.FakeWorld;
+import domain.world.Map;
 
 /**
- * Tests for {@link Map#getEmptyTiles()}.
+ * Tests for HitboxCollisionSystem.
  *
- * Method specification (from Map.java):
- *   REQUIRES: Map is initialized with width > 0 and height > 0.
- *   MODIFIES: Nothing.
- *   EFFECTS:  Returns List<int[]> of all (x, y) coordinates where grid[x][y] == null.
- *             Order: x varies first (inner), then y (outer), from (0,0) to (width-1, height-1).
- *             If no empty tiles exist, returns empty list (not null).
+ * The system ticks every hitbox in the world, applies damage on overlap,
+ * removes dead entities, and reaps expired hitboxes.
  *
- * Test strategy:
- *   We partition the test space along these axes:
- *   1. Map fullness: completely empty, partially full, completely full
- *   2. Tile positions and object types for comprehensive coverage
- *   3. Iteration order verification to ensure contract compliance
+ * These tests directly target the bugs reported during playtest:
+ * - knight one-shotted by sword arc (suspected multi-hit per arc)
+ * - knights stuck against clones (separate strategy bug, see
+ * KnightMeleeStrategyTest)
  *
- *   Five (5) test cases covering:
- *   - Test 1: Empty map (baseline)
- *   - Test 2: Full map (boundary condition)
- *   - Test 3: Partially full map with mixed types
- *   - Test 4: Mixed object types (Obstacle and Chest)
- *   - Test 5: Iteration order verification
+ * If HitEachOncePolicy works correctly, a sword arc damages each
+ * enemy AT MOST ONCE per lifetime even though the arc lingers for
+ * many ticks. multipleTicksDoNotMultiplyDamage is the canary.
  */
-public class MapGetEmptyTilesTest {
+class HitboxCollisionSystemTest {
 
-    private Map map;
+    private HitboxCollisionSystem system;
+    private FakeWorld world;
+    private Hero hero;
+    private Knight knight;
+
+    private final int TS = GameConfig.TILE_SIZE;
 
     @BeforeEach
-    public void setUp() {
-        map = new Map(10, 10); // 10x10 map, all empty initially
+    void setUp() {
+        system = new HitboxCollisionSystem();
+
+        world = new FakeWorld();
+        world.setMap(new Map(20, 20));
+
+        hero = new Hero();
+        Stats heroStats = new Stats();
+        heroStats.setStr(10);
+        heroStats.setHp(30);
+        hero.setStats(heroStats);
+        hero.placeAtTile(10, 10);
+        world.setHero(hero);
+
+        knight = new Knight();
+        Stats knightStats = new Stats();
+        knightStats.setHp(GameConfig.KNIGHT_STARTING_HP);
+        knightStats.setDef(GameConfig.KNIGHT_DEF);
+        knight.setStats(knightStats);
+        knight.placeAtTile(11, 10);
+        world.spawnEntity(knight);
     }
 
-    // -----------------------------------------------------------------------
-    // Test 1: Completely empty map → should return all tiles
-    // Partition: empty map, all positions
-    // -----------------------------------------------------------------------
+    // ============================================================
+    // Multi-hit / lifetime tests — the core of the suspected bug
+    // ============================================================
+
     @Test
-    public void testCompletelyEmptyMapReturnsAllTiles() {
-        // Arrange: Map is empty (handled by setUp)
+    void singleTick_damagesEnemyExactlyOnce() {
+        // Spawn an arc hitbox covering the knight's position.
+        Hitbox arc = sweptArcAt(hero, hero.getX(), hero.getY(),
+                Math.atan2(knight.getY() - hero.getY(),
+                        knight.getX() - hero.getX()));
+        world.spawnHitbox(arc);
 
-        // Act
-        List<int[]> result = map.getEmptyTiles();
+        int hpBefore = knight.getStats().getHp();
+        system.update(0.016, world);
 
-        // Assert
-        assertEquals(100, result.size(),
-                "Empty 10x10 map should return 100 empty tiles");
-        
-        // Verify all coordinates are within bounds
-        for (int[] tile : result) {
-            assertTrue(tile[0] >= 0 && tile[0] < 10, "X coordinate out of bounds");
-            assertTrue(tile[1] >= 0 && tile[1] < 10, "Y coordinate out of bounds");
-        }
+        int damageTaken = hpBefore - knight.getStats().getHp();
+        assertTrue(damageTaken > 0, "Knight should take damage");
+        assertTrue(damageTaken <= hpBefore,
+                "Single tick should not deal damage greater than starting HP");
     }
 
-    // -----------------------------------------------------------------------
-    // Test 2: Completely full map (all tiles have objects) → should return empty list
-    // Partition: full map, no empty positions
-    // -----------------------------------------------------------------------
     @Test
-    public void testCompletelyFullMapReturnsEmptyList() {
-        // Arrange: Fill all tiles with Obstacle objects
-        for (int x = 0; x < 10; x++) {
-            for (int y = 0; y < 10; y++) {
-                Obstacle obstacle = new Obstacle("wall");
-                obstacle.setTileX(x);
-                obstacle.setTileY(y);
-                map.addObject(obstacle);
-            }
+    void multipleTicksDoNotMultiplyDamage() {
+        // THIS IS THE BUG CHECK. HitEachOncePolicy should ensure the
+        // arc damages the knight ONCE even though the arc lives for
+        // 0.15s (~9 frames at 60fps). If multi-hit happens, the
+        // knight will be one-shotted.
+        Hitbox arc = sweptArcAt(hero, hero.getX(), hero.getY(),
+                Math.atan2(knight.getY() - hero.getY(),
+                        knight.getX() - hero.getX()));
+        world.spawnHitbox(arc);
+
+        int hpBefore = knight.getStats().getHp();
+
+        // Tick the system many times within the hitbox's lifetime.
+        // Each tick is a fraction of MELEE_HITBOX_LIFETIME_SECONDS,
+        // so the arc remains alive throughout.
+        for (int i = 0; i < 5; i++) {
+            system.update(0.016, world);
         }
 
-        // Act
-        List<int[]> result = map.getEmptyTiles();
+        int totalDamage = hpBefore - knight.getStats().getHp();
 
-        // Assert
-        assertEquals(0, result.size(),
-                "Completely full map should return 0 empty tiles");
-        assertTrue(result.isEmpty(), "Result should be an empty list, not null");
+        // Damage should equal the damage from ONE hit. We don't
+        // hardcode the exact number (depends on RNG'd STR), but we
+        // assert "single-hit-sized" by comparing to what we'd
+        // expect from the formula once.
+        int expectedSingle = Math.max(1,
+                hero.getStats().getStr() + GameConfig.KNIGHT_BASE_ATK
+                /* this is the wrong atk for the test, see note */ - knight.getStats().getDef());
+        // Note: arc was constructed with KNIGHT_BASE_ATK above, which
+        // is wrong semantically (the hero is attacking with their own
+        // weapon's atk). Adjust by using the actual arc atk we
+        // passed in — see sweptArcAt's atk arg.
+        assertEquals(
+                Math.max(1, hero.getStats().getStr() + 5 - knight.getStats().getDef()),
+                totalDamage,
+                "Total damage across multiple ticks must equal a single hit's damage. "
+                        + "If this fails by a multiple, the arc is hitting per-tick instead of per-lifetime.");
     }
 
-    // -----------------------------------------------------------------------
-    // Test 3: Partially full map → should return only empty tiles
-    // Partition: some tiles occupied, some empty
-    // -----------------------------------------------------------------------
     @Test
-    public void testPartiallyFullMapReturnsOnlyEmptyTiles() {
-        // Arrange: Place obstacles at (0,0), (1,1), (2,2)
-        for (int i = 0; i < 3; i++) {
-            Obstacle obstacle = new Obstacle("wall");
-            obstacle.setTileX(i);
-            obstacle.setTileY(i);
-            map.addObject(obstacle);
+    void arcHitsMultipleEnemies_butEachOnce() {
+        // Place a second knight next to the first, both in arc range.
+        Knight knight2 = new Knight();
+        Stats k2Stats = new Stats();
+        k2Stats.setHp(GameConfig.KNIGHT_STARTING_HP);
+        k2Stats.setDef(GameConfig.KNIGHT_DEF);
+        knight2.setStats(k2Stats);
+        knight2.placeAtTile(11, 11); // adjacent diagonal
+        world.spawnEntity(knight2);
+
+        Hitbox arc = sweptArcAt(hero, hero.getX(), hero.getY(), 0); // facing east-ish
+        // Widen the arc so both knights are within it
+        // (we'll use a wider arc constructor below).
+        world.spawnHitbox(wideArcAt(hero, hero.getX(), hero.getY(), 0));
+
+        int hp1Before = knight.getStats().getHp();
+        int hp2Before = knight2.getStats().getHp();
+
+        for (int i = 0; i < 10; i++) {
+            system.update(0.016, world);
         }
 
-        // Act
-        List<int[]> result = map.getEmptyTiles();
+        int dmg1 = hp1Before - knight.getStats().getHp();
+        int dmg2 = hp2Before - knight2.getStats().getHp();
 
-        // Assert
-        assertEquals(97, result.size(),
-                "10x10 map with 3 occupied tiles should return 97 empty tiles");
-        
-        // Verify occupied tiles are NOT in result
-        for (int[] tile : result) {
-            assertFalse(tile[0] == tile[1] && tile[0] < 3,
-                    "Occupied diagonal tiles should not be in empty list");
-        }
+        assertTrue(dmg1 > 0, "First knight should take damage");
+        assertTrue(dmg2 > 0, "Second knight should also take damage");
+        // Both should take single-hit damage, not multiples.
+        assertEquals(dmg1, dmg2, "Both knights should take equal (single-hit) damage");
     }
 
-    // -----------------------------------------------------------------------
-    // Test 4: Mixed object types (Obstacle and Chest) → should exclude both types
-    // Partition: different obstacle types present
-    // -----------------------------------------------------------------------
+    // ============================================================
+    // Single-hit policy (projectiles) — should die on first hit
+    // ============================================================
+
     @Test
-    public void testMixedObjectTypesAreExcluded() {
-        // Arrange: Place Obstacle at (0,0) and Chest at (5,5)
-        Obstacle obstacle = new Obstacle("wall");
-        obstacle.setTileX(0);
-        obstacle.setTileY(0);
-        map.addObject(obstacle);
+    void projectileDiesOnFirstHit() {
+        // Place projectile at knight's position with high speed.
+        // It should hit the knight once and expire.
+        Hitbox arrow = new Hitbox(
+                hero, 5,
+                new CircleShape(GameConfig.PROJECTILE_HIT_RADIUS),
+                new StaticMotion(),
+                new SingleHitPolicy(),
+                "test_arrow",
+                knight.getX(), knight.getY(), 0,
+                1.0); // 1s lifetime
+        world.spawnHitbox(arrow);
 
-        Chest chest = new Chest("chest");
-        chest.setTileX(5);
-        chest.setTileY(5);
-        map.addObject(chest);
+        int hpBefore = knight.getStats().getHp();
 
-        // Act
-        List<int[]> result = map.getEmptyTiles();
+        system.update(0.016, world);
 
-        // Assert
-        assertEquals(98, result.size(),
-                "Map with 1 Obstacle and 1 Chest should have 98 empty tiles");
-        
-        // Verify neither occupied tile is in result
-        for (int[] tile : result) {
-            assertFalse((tile[0] == 0 && tile[1] == 0) || (tile[0] == 5 && tile[1] == 5),
-                    "Occupied tiles should not appear in empty list");
-        }
+        int damage = hpBefore - knight.getStats().getHp();
+        assertTrue(damage > 0, "Projectile should damage knight");
+        assertTrue(arrow.isExpired(),
+                "SingleHitPolicy projectile must expire after first hit");
     }
 
-    // -----------------------------------------------------------------------
-    // Test 5: Order verification → tiles returned in correct iteration order
-    // Partition: verify iteration order of nested loops
-    // -----------------------------------------------------------------------
     @Test
-    public void testEmptyTilesReturnedInCorrectOrder() {
-        // Arrange: Use a small 3x2 map for easy verification (3 columns, 2 rows)
-        Map smallMap = new Map(3, 2);
+    void projectileFlyingPastEnemy_hitsOnce() {
+        // Projectile starts at hero, moves toward and past knight.
+        // It should hit the knight once on the way and then die.
+        double dx = knight.getX() - hero.getX();
+        double dy = knight.getY() - hero.getY();
+        double angle = Math.atan2(dy, dx);
 
-        // Act
-        List<int[]> result = smallMap.getEmptyTiles();
+        Hitbox arrow = new Hitbox(
+                hero, 5,
+                new CircleShape(GameConfig.PROJECTILE_HIT_RADIUS),
+                new LinearMotion(angle, 500),
+                new SingleHitPolicy(),
+                "test_arrow",
+                hero.getX(), hero.getY(), angle,
+                2.0);
+        world.spawnHitbox(arrow);
 
-        // Assert: Expected order based on nested loops:
-        // for (int x = 0; x < 3; x++)         // x: 0, 1, 2
-        //   for (int y = 0; y < 2; y++)       // y: 0, 1
-        // Order: (0,0), (0,1), (1,0), (1,1), (2,0), (2,1)
-        assertEquals(6, result.size(), "3x2 map should have 6 tiles");
-        
-        assertEquals(0, result.get(0)[0]); assertEquals(0, result.get(0)[1]);
-        assertEquals(0, result.get(1)[0]); assertEquals(1, result.get(1)[1]);
-        assertEquals(1, result.get(2)[0]); assertEquals(0, result.get(2)[1]);
-        assertEquals(1, result.get(3)[0]); assertEquals(1, result.get(3)[1]);
-        assertEquals(2, result.get(4)[0]); assertEquals(0, result.get(4)[1]);
-        assertEquals(2, result.get(5)[0]); assertEquals(1, result.get(5)[1]);
+        int hpBefore = knight.getStats().getHp();
+
+        // Tick enough frames for the arrow to cross the knight's position.
+        for (int i = 0; i < 30; i++) {
+            system.update(0.016, world);
+            if (arrow.isExpired())
+                break;
+        }
+
+        int damage = hpBefore - knight.getStats().getHp();
+        assertTrue(damage > 0, "Arrow should damage knight on its way");
+        assertTrue(arrow.isExpired(),
+                "Arrow should have expired by now (either from hit or lifetime)");
     }
-}
 
+    // ============================================================
+    // Friendly-fire and clone exclusions
+    // ============================================================
 
+    @Test
+    void hitbox_doesNotDamageAttacker() {
+        // Place arc centered on the hero, hero is in their own arc.
+        Hitbox selfArc = new Hitbox(
+                hero, 10,
+                new CircleShape(TS * 2), // big enough to overlap hero
+                new StaticMotion(),
+                new HitEachOncePolicy(),
+                "test_arc",
+                hero.getX(), hero.getY(), 0,
+                0.5);
+        world.spawnHitbox(selfArc);
 
+        int hpBefore = hero.getStats().getHp();
+        for (int i = 0; i < 5; i++) {
+            system.update(0.016, world);
+        }
 
+        assertEquals(hpBefore, hero.getStats().getHp(),
+                "Hitbox must not damage its own attacker");
+    }
 
+    @Test
+    void hitbox_doesNotDamageShadowClone() {
+        ShadowClone clone = new ShadowClone(hero, world);
+        Stats cloneStats = new Stats();
+        cloneStats.setHp(10);
+        clone.setStats(cloneStats);
+        clone.placeAtTile(11, 10);
+        world.spawnEntity(clone);
 
+        Hitbox arc = new Hitbox(
+                hero, 10,
+                new CircleShape(TS * 3),
+                new StaticMotion(),
+                new HitEachOncePolicy(),
+                "test_arc",
+                hero.getX(), hero.getY(), 0,
+                0.5);
+        world.spawnHitbox(arc);
 
-package domain.gameObjects;
-import static org.junit.jupiter.api.Assertions.*;
+        int cloneHpBefore = clone.getStats().getHp();
+        for (int i = 0; i < 5; i++) {
+            system.update(0.016, world);
+        }
+
+        assertEquals(cloneHpBefore, clone.getStats().getHp(),
+                "Shadow clones are immune to all hitboxes per spec");
+    }
+
+    // ============================================================
+    // Death handling
+    // ============================================================
+
+    @Test
+    void deadEnemyIsRemovedFromWorld() {
+        // Set knight HP to 1 so any hit kills it.
+        knight.getStats().setHp(1);
+
+        Hitbox arc = sweptArcAt(hero, hero.getX(), hero.getY(),
+                Math.atan2(knight.getY() - hero.getY(),
+                        knight.getX() - hero.getX()));
+        world.spawnHitbox(arc);
+
+        system.update(0.016, world);
+
+        assertTrue(knight.getStats().getHp() <= 0,
+                "Knight HP should be at or below zero");
+        assertFalse(world.getNPCs().contains(knight),
+                "Dead knight should be removed from world entities");
+    }
+
+    @Test
+    void expiredHitbox_isRemovedFromWorldList() {
+        Hitbox shortLived = new Hitbox(
+                hero, 5,
+                new CircleShape(5),
+                new StaticMotion(),
+                new SingleHitPolicy(),
+                "test", 0, 0, 0,
+                0.01); // 10ms lifetime
+        world.spawnHitbox(shortLived);
+
+        system.update(0.05, world); // 50ms passes
+
+        assertTrue(shortLived.isExpired(), "Hitbox should be expired");
+        assertFalse(world.getHitboxes().contains(shortLived),
+                "Expired hitbox should be reaped from world list");
+    }
+
+    // ============================================================
+    // Helpers
+    // ============================================================
+
+    /**
+     * Creates a swept arc hitbox of standard config dimensions,
+     * attacker = hero, atk = 5 (like a sword).
+     */
+    private Hitbox sweptArcAt(Character attacker, double x, double y, double angle) {
+        return new Hitbox(
+                attacker, 5,
+                new ArcShape(
+                        GameConfig.MELEE_ARC_RADIUS,
+                        Math.toRadians(GameConfig.MELEE_ARC_HALF_ANGLE_DEG)),
+                new StaticMotion(),
+                new HitEachOncePolicy(),
+                "test_arc",
+                x, y, angle,
+                GameConfig.MELEE_HITBOX_LIFETIME_SECONDS);
+    }
+
+    /**
+     * Like sweptArcAt but with a wide half-angle so it covers more
+     * area for multi-enemy tests.
+     */
+    private Hitbox wideArcAt(Character attacker, double x, double y, double angle) {
+        return new Hitbox(
+                attacker, 5,
+                new ArcShape(
+                        GameConfig.MELEE_ARC_RADIUS * 2,
+                        Math.toRadians(120)), // very wide
+                new StaticMotion(),
+                new HitEachOncePolicy(),
+                "test_arc_wide",
+                x, y, angle,
+                GameConfig.MELEE_HITBOX_LIFETIME_SECONDS);
+    }
+}package domain.combat.shape;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import config.GameConfig;
-import domain.gameobjects.GenericItem;
-import domain.gameobjects.Inventory;
 
-public class InventoryTest {
-    /**
-     * Test Strategy: 1. Empty inventory satisfies repOk
- *   2. addItem succeeds when not full, returns true
- *   3. addItem fails when full, returns false, size unchanged
- *   4. removeItem removes existing item, returns true
- *   5. removeItem on absent item returns false
- *   6. isFull / isEmpty reflect state correctly
- *   7. getItem returns correct item at index, null for invalid index
- *   8. repOk holds after a sequence of add/remove operations
-     */
-  
+import domain.character.Stats;
+import domain.character.enemy.Knight;
 
-    private Inventory inventory;
-    private GenericItem sword;
-    private GenericItem potion;
+class ShapeTest {
+
+    private Knight target;
 
     @BeforeEach
-    public void setUp() {
-        inventory = new Inventory();
-        sword = new GenericItem("sword");
-        potion = new GenericItem("potion");
-    }
-    
-    // Test 1: Fresh inventory satisfies the rep invariant
-    @Test
-    public void testRepOkOnFreshInventory() {
-        assertTrue(inventory.repOk(),
-                "A newly created Inventory must satisfy the rep invariant");
+    void setUp() {
+        target = new Knight();
+        target.setStats(new Stats());
     }
 
-    // Test 2: addItem returns true and item is retrievable
+    // ============================================================
+    // CircleShape
+    // ============================================================
+
     @Test
-    public void testAddItemSucceeds() {
-        assertTrue(inventory.addItem(sword),
-                "addItem should return true when inventory is not full");
-        assertEquals(sword, inventory.getItem(0),
-                "Added item should be at index 0");
-        assertTrue(inventory.repOk());
+    void circle_overlapsTargetInsideRadius() {
+        CircleShape c = new CircleShape(30);
+        target.setX(10);
+        target.setY(0);
+        assertTrue(c.overlaps(0, 0, 0, target));
     }
 
-    // Test 3: addItem returns false when inventory is full
     @Test
-    public void testAddItemFailsWhenFull() {
-        for (int i = 0; i < GameConfig.INVENTORY_MAX_SIZE; i++) {
-            inventory.addItem(new GenericItem("item" + i));
+    void circle_doesNotOverlapTargetOutsideRadius() {
+        CircleShape c = new CircleShape(30);
+        target.setX(100);
+        target.setY(0);
+        assertFalse(c.overlaps(0, 0, 0, target));
+    }
+
+    @Test
+    void circle_ignoresAngle() {
+        CircleShape c = new CircleShape(30);
+        target.setX(10);
+        target.setY(0);
+        assertTrue(c.overlaps(0, 0, 0, target));
+        assertTrue(c.overlaps(0, 0, Math.PI, target));
+        assertTrue(c.overlaps(0, 0, Math.PI / 2, target));
+    }
+
+    // ============================================================
+    // ArcShape — this is the critical shape for melee
+    // ============================================================
+
+    @Test
+    void arc_overlapsTargetInFront() {
+        // 90-degree wide arc pointing east (angle 0).
+        ArcShape arc = new ArcShape(50, Math.toRadians(45));
+
+        target.setX(40); // directly east, within radius
+        target.setY(0);
+        assertTrue(arc.overlaps(0, 0, 0, target),
+                "Target directly in front should be hit");
+    }
+
+    @Test
+    void arc_doesNotOverlapTargetBehind() {
+        ArcShape arc = new ArcShape(50, Math.toRadians(45));
+
+        target.setX(-40); // directly west — behind for an east-facing arc
+        target.setY(0);
+        assertFalse(arc.overlaps(0, 0, 0, target),
+                "Target behind attacker should not be hit");
+    }
+
+    @Test
+    void arc_doesNotOverlapTargetOutsideAngle() {
+        // 45-degree wide arc (half-angle 22.5).
+        // Target at 60 degrees up is outside the cone.
+        ArcShape arc = new ArcShape(100, Math.toRadians(22.5));
+
+        target.setX(50);
+        target.setY(86.6); // ~60 degrees
+        assertFalse(arc.overlaps(0, 0, 0, target),
+                "Target outside angular range should not be hit");
+    }
+
+    @Test
+    void arc_orientationFollowsAngle() {
+        // Same target position, different arc orientations.
+        ArcShape arc = new ArcShape(50, Math.toRadians(20));
+        target.setX(0);
+        target.setY(40); // due north
+
+        // Arc facing east — should NOT hit.
+        assertFalse(arc.overlaps(0, 0, 0, target),
+                "East-facing arc should not hit due-north target");
+
+        // Arc facing north — SHOULD hit.
+        assertTrue(arc.overlaps(0, 0, Math.PI / 2, target),
+                "North-facing arc should hit due-north target");
+    }
+}package domain.combat.policy;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import domain.character.Hero;
+import domain.character.Stats;
+import domain.character.enemy.Knight;
+import domain.combat.Hitbox;
+import domain.combat.motion.StaticMotion;
+import domain.combat.shape.CircleShape;
+
+/**
+ * Direct unit tests for hit policies. These don't need a World — they
+ * just exercise the policy logic against a stub hitbox and stub targets.
+ */
+class HitPolicyTest {
+
+    private Hitbox dummyHitbox;
+    private Knight target1;
+    private Knight target2;
+
+    @BeforeEach
+    void setUp() {
+        Hero stubAttacker = new Hero();
+        Stats heroStats = new Stats();
+        stubAttacker.setStats(heroStats);
+
+        dummyHitbox = new Hitbox(
+                stubAttacker, 5,
+                new CircleShape(10),
+                new StaticMotion(),
+                new SingleHitPolicy(), // overridden in each test
+                "test", 0, 0, 0, 1.0);
+
+        target1 = new Knight();
+        target1.setStats(new Stats());
+        target2 = new Knight();
+        target2.setStats(new Stats());
+    }
+
+    // ============================================================
+    // SingleHitPolicy
+    // ============================================================
+
+    @Test
+    void singleHit_damagesFirstTarget() {
+        SingleHitPolicy p = new SingleHitPolicy();
+        assertTrue(p.shouldDamage(dummyHitbox, target1),
+                "First target should always take damage");
+    }
+
+    @Test
+    void singleHit_expiresAfterDamaging() {
+        SingleHitPolicy p = new SingleHitPolicy();
+        assertTrue(p.expireAfterHit(dummyHitbox, target1),
+                "SingleHitPolicy must expire after the first hit");
+    }
+
+    // ============================================================
+    // HitEachOncePolicy — the policy involved in the suspected bug
+    // ============================================================
+
+    @Test
+    void hitEachOnce_damagesNewTarget() {
+        HitEachOncePolicy p = new HitEachOncePolicy();
+        assertTrue(p.shouldDamage(dummyHitbox, target1),
+                "New target should be damaged");
+    }
+
+    @Test
+    void hitEachOnce_doesNotDamageSameTargetTwice() {
+        // This is the critical test. If this fails, the policy is
+        // broken and explains the one-shot bug.
+        HitEachOncePolicy p = new HitEachOncePolicy();
+
+        assertTrue(p.shouldDamage(dummyHitbox, target1));
+        p.expireAfterHit(dummyHitbox, target1); // marks as hit
+
+        assertFalse(p.shouldDamage(dummyHitbox, target1),
+                "Target already hit must not be hit again");
+    }
+
+    @Test
+    void hitEachOnce_allowsDifferentTargets() {
+        // After hitting target1, target2 should still be hittable.
+        HitEachOncePolicy p = new HitEachOncePolicy();
+
+        p.expireAfterHit(dummyHitbox, target1);
+
+        assertTrue(p.shouldDamage(dummyHitbox, target2),
+                "Different target should still be hittable");
+    }
+
+    @Test
+    void hitEachOnce_neverExpiresHitbox() {
+        // The policy is "hit each once" — the hitbox keeps living
+        // even after damaging targets, until lifetime runs out.
+        HitEachOncePolicy p = new HitEachOncePolicy();
+
+        assertFalse(p.expireAfterHit(dummyHitbox, target1),
+                "HitEachOncePolicy should NOT expire the hitbox after a hit");
+    }
+
+    // ============================================================
+    // Piercing policy
+    // ============================================================
+
+    @Test
+    void piercing_damagesSameTargetRepeatedly() {
+        PiercingPolicy p = new PiercingPolicy();
+
+        assertTrue(p.shouldDamage(dummyHitbox, target1));
+        p.expireAfterHit(dummyHitbox, target1);
+        assertTrue(p.shouldDamage(dummyHitbox, target1),
+                "PiercingPolicy hits the same target repeatedly");
+    }
+
+    @Test
+    void piercing_neverExpires() {
+        PiercingPolicy p = new PiercingPolicy();
+        assertFalse(p.expireAfterHit(dummyHitbox, target1));
+    }
+}package domain.world;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import controller.MovementManager;
+import domain.character.Character;
+import domain.character.Hero;
+import domain.character.ShadowClone;
+import domain.character.enemy.Enemy;
+import domain.combat.Hitbox;
+import domain.gameobjects.GameObject;
+
+/**
+ * Test double for World. Implements every method on the World interface
+ * with simple in-memory storage. Optionally delegates motion to a real
+ * MovementManager if one is wired in via setMovementManager — this lets
+ * tests that involve collision use the real movement code rather than
+ * reimplementing it in the fake.
+ *
+ * Lives in test/ — production code never imports this.
+ *
+ * Conventions:
+ * - spawnEntity/removeEntity branch by subtype the same way
+ * PlayManager does, so tests exercise the real lifecycle (clone
+ * attach/detach in particular).
+ * - The exposed lists are the real backing collections; tests can
+ * mutate them directly when convenient, but the spawn/remove
+ * methods are preferred so lifecycle hooks fire.
+ * - Helpers prefixed with "fake_" exist purely for test convenience
+ * (e.g., fake_lastSpawnedHitbox) and are not part of the World
+ * interface.
+ */
+public class FakeWorld implements World {
+
+    private Map map;
+    private Hero hero;
+    private final List<Enemy> enemies = new ArrayList<>();
+    private final List<ShadowClone> clones = new ArrayList<>();
+    private final List<Hitbox> hitboxes = new ArrayList<>();
+
+    private MovementManager movementManager;
+
+    // === Test-facing observation hooks ===
+    public int spawnEntityCalls = 0;
+    public int removeEntityCalls = 0;
+    public Character lastSpawnedEntity;
+    public Character lastRemovedEntity;
+    public Hitbox lastSpawnedHitbox;
+
+    // ===========================================================
+    // Test setup helpers (not part of the World interface)
+    // ===========================================================
+
+    public void setMap(Map map) {
+        this.map = map;
+        if (movementManager != null)
+            movementManager.setMap(map);
+    }
+
+    public void setHero(Hero hero) {
+        this.hero = hero;
+    }
+
+    /**
+     * If set, moveCharacter delegates to the real MovementManager so
+     * collision detection actually runs in tests. If null, moveCharacter
+     * is a no-op (use this for tests that don't care about movement).
+     */
+    public void setMovementManager(MovementManager mm) {
+        this.movementManager = mm;
+        if (mm != null && map != null)
+            mm.setMap(map);
+    }
+
+    public void clear() {
+        enemies.clear();
+        clones.clear();
+        hitboxes.clear();
+        hero = null;
+        spawnEntityCalls = 0;
+        removeEntityCalls = 0;
+        lastSpawnedEntity = null;
+        lastRemovedEntity = null;
+        lastSpawnedHitbox = null;
+    }
+
+    // ===========================================================
+    // World interface — read methods
+    // ===========================================================
+
+    @Override
+    public Map getMap() {
+        return map;
+    }
+
+    @Override
+    public Hero getHero() {
+        return hero;
+    }
+
+    @Override
+    public List<Enemy> getEnemies() {
+        return enemies;
+    }
+
+    @Override
+    public List<ShadowClone> getClones() {
+        return clones;
+    }
+
+    /**
+     * Convenience aggregation for tests written against the
+     * (possibly future) unified NPC list. Not strictly required by
+     * the World interface in current code, but useful and harmless.
+     */
+    public List<Character> getNPCs() {
+        List<Character> npcs = new ArrayList<>();
+        npcs.addAll(enemies);
+        npcs.addAll(clones);
+        return npcs;
+    }
+
+    @Override
+    public List<Character> getAllCharacters() {
+        List<Character> all = new ArrayList<>();
+        if (hero != null)
+            all.add(hero);
+        all.addAll(enemies);
+        all.addAll(clones);
+        return all;
+    }
+
+    @Override
+    public List<Character> getPursueTargets() {
+        List<Character> targets = new ArrayList<>();
+        if (hero != null)
+            targets.add(hero);
+        targets.addAll(clones);
+        return targets;
+    }
+
+    @Override
+    public List<Hitbox> getHitboxes() {
+        return hitboxes;
+    }
+
+    // ===========================================================
+    // World interface — mutation methods
+    // ===========================================================
+
+    @Override
+    public void spawnEntity(Character entity) {
+        spawnEntityCalls++;
+        lastSpawnedEntity = entity;
+        if (entity instanceof Enemy e) {
+            enemies.add(e);
+        } else if (entity instanceof ShadowClone c) {
+            c.attach();
+            clones.add(c);
         }
-        assertTrue(inventory.isFull());
-        assertFalse(inventory.addItem(new GenericItem("overflow")),
-                "addItem should return false when inventory is full");
-        assertEquals(GameConfig.INVENTORY_MAX_SIZE, inventory.getItems().size(),
-                "Size must not exceed capacity");
-        assertTrue(inventory.repOk());
+        // Hero is set via setHero, not spawnEntity.
     }
 
-    // Test 4: removeItem removes an existing item and returns true
-    @Test
-    public void testRemoveExistingItem() {
-        inventory.addItem(sword);
-        assertTrue(inventory.removeItem(sword),
-                "removeItem should return true for an item that exists");
-        assertTrue(inventory.isEmpty(),
-                "Inventory should be empty after removing the only item");
-        assertTrue(inventory.repOk());
-    }
-
-    // Test 5: removeItem returns false for an item not in inventory
-    @Test
-    public void testRemoveAbsentItemReturnsFalse() {
-        assertFalse(inventory.removeItem(sword),
-                "removeItem should return false when item is not present");
-        assertTrue(inventory.repOk());
-    }
-
-    // Test 6: isEmpty and isFull reflect state transitions correctly
-    @Test
-    public void testIsEmptyAndIsFull() {
-        assertTrue(inventory.isEmpty(), "New inventory should be empty");
-        assertFalse(inventory.isFull(), "New inventory should not be full");
-
-        for (int i = 0; i < GameConfig.INVENTORY_MAX_SIZE; i++) {
-            inventory.addItem(new GenericItem("item" + i));
+    @Override
+    public void removeEntity(Character entity) {
+        removeEntityCalls++;
+        lastRemovedEntity = entity;
+        if (entity instanceof Enemy e) {
+            enemies.remove(e);
+        } else if (entity instanceof ShadowClone c) {
+            c.detach();
+            clones.remove(c);
         }
-
-        assertFalse(inventory.isEmpty(), "Full inventory should not be empty");
-        assertTrue(inventory.isFull(), "Inventory should be full at max capacity");
+        // Hero death is deliberately a no-op here, mirroring
+        // PlayManager.removeEntity — game-over handling lives in
+        // the game loop.
     }
 
-    // Test 7: getItem returns null for out-of-range indices
-    @Test
-    public void testGetItemInvalidIndex() {
-        inventory.addItem(sword);
-        assertNull(inventory.getItem(-1), "Negative index should return null");
-        assertNull(inventory.getItem(5),  "Out-of-range index should return null");
+    @Override
+    public void spawnHitbox(Hitbox hitbox) {
+        lastSpawnedHitbox = hitbox;
+        hitboxes.add(hitbox);
     }
 
-    // Test 8: repOk holds after a sequence of add and remove operations
-    @Test
-    public void testRepOkAfterMixedOperations() {
-        inventory.addItem(sword);
-        inventory.addItem(potion);
-        inventory.removeItem(sword);
-        inventory.addItem(new GenericItem("gem"));
-        assertTrue(inventory.repOk(),
-                "Rep invariant must hold after mixed add/remove operations");
+    @Override
+    public void removeMapObject(int tileX, int tileY) {
+        if (map != null)
+            map.removeObject(tileX, tileY);
+    }
+
+    @Override
+    public void moveCharacter(Character character, double deltaTime) {
+        if (movementManager != null) {
+            movementManager.moveChar(character, deltaTime);
+        }
+        // Else: no-op. Tests that don't care about real motion can
+        // skip wiring a MovementManager.
     }
 }
-

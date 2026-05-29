@@ -124,7 +124,7 @@ public final class GameConfig {
     public static final int ATTACK_ENERGY_COST = 5;
 
     public static final double KNIGHT_ATTACK_COOLDOWN_SECONDS = 3;
-    public static final int KNIGHT_BASE_ATK = 3;
+    public static final int KNIGHT_BASE_ATK = 4;
     public static final double UNARMED_COOLDOWN_SECONDS = 1.0;
 
     // === Combat hitboxes ===

@@ -6,6 +6,9 @@ import domain.character.Character;
 import domain.character.Hero;
 import domain.character.StatType;
 import domain.combat.Hitbox;
+import domain.combat.motion.StaticMotion;
+import domain.combat.policy.HitEachOncePolicy;
+import domain.combat.shape.ArcShape;
 import domain.gameobjects.Weapon;
 import domain.status.AttackCooldownStatus;
 
@@ -82,15 +85,16 @@ public class AttackEffect implements Effect {
         return new Hitbox(
                 hero,
                 GameConfig.UNARMED_ATK,
-                new domain.combat.shape.ArcShape(
+                new ArcShape(
                         GameConfig.UNARMED_ARC_RADIUS,
                         Math.toRadians(GameConfig.MELEE_ARC_HALF_ANGLE_DEG)),
-                new domain.combat.motion.StaticMotion(),
-                new domain.combat.policy.HitEachOncePolicy(),
+                new StaticMotion(),
+                new HitEachOncePolicy(),
                 "unarmed",
                 hero.getX(),
                 hero.getY(),
                 angle,
-                GameConfig.MELEE_HITBOX_LIFETIME_SECONDS);
+                GameConfig.MELEE_HITBOX_LIFETIME_SECONDS,
+                true); // blocked by walls
     }
 }

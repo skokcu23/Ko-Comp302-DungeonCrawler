@@ -15,12 +15,19 @@ import domain.world.World;
 public class AttackCooldownStatus implements Status {
 
     private double timeRemaining;
+    private final double initialDuration;
 
     public AttackCooldownStatus(double durationSeconds) {
         if (durationSeconds <= 0) {
             throw new IllegalArgumentException("Cooldown must be positive");
         }
+        this.initialDuration = durationSeconds;
         this.timeRemaining = durationSeconds;
+    }
+
+    /** 0.0 just started → 1.0 about to expire. */
+    public double getProgress() {
+        return 1.0 - (timeRemaining / initialDuration);
     }
 
     @Override
