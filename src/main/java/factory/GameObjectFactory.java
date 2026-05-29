@@ -111,6 +111,7 @@ public class GameObjectFactory {
                         GameConfig.SWORD_COOLDOWN_SECONDS);
                 sword.addAction(Actions.TAKE);
                 sword.addAction(Actions.EQUIP);
+                sword.addAction(Actions.UNEQUIP);
                 object = sword;
                 break;
             }
@@ -124,6 +125,7 @@ public class GameObjectFactory {
                         GameConfig.BOW_MAX_RANGE);
                 bow.addAction(Actions.TAKE);
                 bow.addAction(Actions.EQUIP);
+                bow.addAction(Actions.UNEQUIP);
                 object = bow;
                 break;
             }

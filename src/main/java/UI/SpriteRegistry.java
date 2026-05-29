@@ -115,7 +115,7 @@ public class SpriteRegistry {
             RING = crop(items, 3, 1);
             RING_BLUE = crop(items, 4, 1);
             GEM = crop(items, 5, 1);
-            SCROLL = crop(items, 1, 3);
+            SCROLL = crop(items, 5, 3);
             SCROLL_ALT = crop(items, 2, 3);
 
             // Legacy aliases

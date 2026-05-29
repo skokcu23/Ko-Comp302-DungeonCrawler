@@ -12,6 +12,7 @@ import domain.action.effects.EquipWeaponEffect;
 import domain.action.effects.RemoveFromInventoryEffect;
 import domain.action.effects.RemoveFromMapEffect;
 import domain.action.effects.SpawnCloneEffect;
+import domain.action.effects.UnequipEffect;
 
 /**
  * Centralized constants for the standard action types. Each constant is
@@ -77,6 +78,10 @@ public final class Actions {
                         "read",
                         List.of(new SpawnCloneEffect(),
                                         new RemoveFromInventoryEffect()));
+
+        public static final Action UNEQUIP = new CompositeAction(
+                        "unequip",
+                        List.of(new UnequipEffect()));
 
         public static final Action HERO_ATTACK = new CompositeAction(
                         "attack",
