@@ -2,11 +2,13 @@ package UI.Screens;
 
 import domain.action.Action;
 import domain.action.ActionContext;
+import domain.action.Actions;
 import domain.action.ClickResult;
 import domain.character.Hero;
 import domain.character.Character;
 import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
+import domain.gameobjects.Item;
 import UI.interfaces.GameListener;
 import UI.interfaces.Screen;
 import UI.managers.AnimationManager;
@@ -254,69 +256,10 @@ public class GameScreen extends JPanel
     }
 
     private void showActionMenu(int x, int y, Targetable target, List<Action> actions) {
-        JPopupMenu menu = new JPopupMenu();
-        World world = gameManager.getPlayManager();
         Hero hero = gameManager.getPlayManager().getHero();
-
-        for (Action action : actions) {
-            ActionContext ctx = new ActionContext(target, hero, world);
-            boolean enabled = action.canExecute(ctx);
-
-            String label = action.getActionName();
-
-            if (target instanceof Chest chest && chest.getLockId() == null && action.getActionName().equals("unlock"))
-                continue;
-
-            if (target instanceof GameObject go)
-                label = label + " " + go.getName();
-            if (!enabled) {
-                // Show a specific message when a locked chest needs a key
-                if (target instanceof Chest chest && chest.isLocked()
-                        && action.getActionName().equals("open")) {
-                    label = "open chest [locked — need key: " + chest.getLockId() + "]";
-                }
-            }
-
-            JMenuItem item = new JMenuItem(label);
-            item.setEnabled(enabled);
-
-            item.addActionListener(new ActionListener() {
-                @Override
-                public void actionPerformed(ActionEvent e) {
-                    action.execute(ctx);
-
-                    // If the action just opened a chest, show the chest UI
-                    if (ctx.getTarget() instanceof Chest chest && chest.isOpen()) {
-                        JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(GameScreen.this);
-                        gameManager.pauseGame();
-                        ChestDialog dialog = new ChestDialog(frame, chest, hero, world);
-                        dialog.setVisible(true); // blocks here (modal) until closed
-                        gameManager.resumeGame();
-                        SwingUtilities.invokeLater(GameScreen.this::requestFocusInWindow);
-                    }
-
-                    repaint();
-                }
-            });
-
-            menu.add(item);
-        }
-        menu.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
-            @Override
-            public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {
-            }
-
-            @Override
-            public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) {
-                requestFocusInWindow();
-            }
-
-            @Override
-            public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {
-                requestFocusInWindow();
-            }
-        });
-        menu.show(this, x, y);
+        World world = gameManager.getPlayManager();
+        new ActionMenuPresenter(hero, world, this::repaint)
+                .show(this, x, y, target, actions);
     }
 
     @Override
