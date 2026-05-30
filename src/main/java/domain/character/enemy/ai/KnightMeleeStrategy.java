@@ -75,12 +75,57 @@ public class KnightMeleeStrategy implements AIStrategy {
             int dy = Math.abs(self.getTileY() - c.getTileY());
             int distance = Math.max(dx, dy);
 
+            // 1. Is it within vision range and closer than current best?
             if (distance <= GameConfig.KNIGHT_VISION_RANGE && distance < bestDist) {
-                best = c;
-                bestDist = distance;
+
+                // 2. Can the knight actually SEE it?
+                if (hasLineOfSight(world.getMap(), self, c)) {
+                    best = c;
+                    bestDist = distance;
+                }
             }
         }
         return best;
+    }
+
+    /**
+     * Walks from the source character to the target character along a straight
+     * line,
+     * sampling tiles along the way. Returns false if any sampled tile is a wall.
+     */
+    private boolean hasLineOfSight(domain.world.Map map, Character source, Character target) {
+        if (map == null)
+            return true;
+
+        double sx = source.getX();
+        double sy = source.getY();
+        double tx = target.getX();
+        double ty = target.getY();
+
+        double dx = tx - sx;
+        double dy = ty - sy;
+        double dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist < 1)
+            return true;
+
+        // Sample every quarter-tile
+        double step = GameConfig.TILE_SIZE / 4.0;
+        int samples = Math.max(1, (int) (dist / step));
+        double stepX = dx / samples;
+        double stepY = dy / samples;
+
+        for (int i = 1; i < samples; i++) {
+            double px = sx + stepX * i;
+            double py = sy + stepY * i;
+            int tileX = (int) (px / GameConfig.TILE_SIZE);
+            int tileY = (int) (py / GameConfig.TILE_SIZE);
+
+            if (!map.isWalkable(tileX, tileY)) {
+                return false; // Vision is blocked by a wall!
+            }
+        }
+        return true;
     }
 
     private void pickRandomDirection(Enemy self) {
