@@ -1,7 +1,7 @@
 package UI.Screens;
 
-import UI.Screen;
-import UI.ScreenManager;
+import UI.interfaces.Screen;
+import UI.managers.ScreenManager;
 import config.GameConfig;
 
 import javax.swing.*;
