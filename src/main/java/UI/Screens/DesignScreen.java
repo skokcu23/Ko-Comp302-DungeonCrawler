@@ -2,12 +2,14 @@ package UI.Screens;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridLayout;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -16,6 +18,7 @@ import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -75,44 +78,115 @@ public class DesignScreen extends JPanel implements Screen {
     // ─── Layout ───────────────────────────────────────────────────────────
 
     private void buildUI() {
-        add(buildToolbar(), BorderLayout.NORTH);
-        add(buildCenterArea(), BorderLayout.CENTER);
+        add(buildSidePanel(), BorderLayout.WEST);
+        add(buildMapArea(), BorderLayout.CENTER);
     }
 
-    private JPanel buildToolbar() {
-        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
-        toolbar.setBackground(new Color(30, 30, 45));
-        toolbar.setBorder(new EmptyBorder(8, 16, 8, 16));
+    /**
+     * Side panel containing all controls — toolbar buttons stacked
+     * vertically at top, palette grid below. Fixed width so the map
+     * canvas in the center area knows how much horizontal space it has.
+     *
+     * Layout:
+     * ┌─────────────┐
+     * │ TOOLS │ section label
+     * │ [Save] │ buttons stacked
+     * │ [Load] │
+     * │ [Run] │
+     * │ [Random] │
+     * │ [Clear] │
+     * │ ─ ─ ─ │ visual separator
+     * │ [Main Menu] │ destructive nav button, set apart
+     * │ │
+     * │ PALETTE │ section label
+     * │ □ □ □ │ brush slots in a grid
+     * │ □ □ □ │
+     * │ ... │
+     * └─────────────┘
+     */
+    private JPanel buildSidePanel() {
+        JPanel side = new JPanel();
+        side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
+        side.setBackground(new Color(30, 30, 45));
+        side.setBorder(new EmptyBorder(10, 10, 10, 10));
+        side.setPreferredSize(new Dimension(GameConfig.HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
 
-        toolbar.add(toolbarButton("Save", new Color(60, 130, 80), this::onSave));
-        toolbar.add(toolbarButton("Load", new Color(60, 110, 180), this::onLoad));
-        toolbar.add(toolbarButton("Run", new Color(200, 120, 50), this::onRun));
-        toolbar.add(toolbarButton("Random Fill", new Color(120, 80, 160), this::onRandomFill));
-        toolbar.add(toolbarButton("Clear", new Color(140, 50, 50), this::onClear));
-        toolbar.add(Box.createHorizontalStrut(40));
-        toolbar.add(toolbarButton("← Main Menu", new Color(60, 60, 80), this::onBack));
+        side.add(buildSectionLabel("TOOLS"));
+        side.add(Box.createVerticalStrut(6));
+        side.add(buildSideButton("Save", new Color(60, 130, 80), this::onSave));
+        side.add(Box.createVerticalStrut(4));
+        side.add(buildSideButton("Load", new Color(60, 110, 180), this::onLoad));
+        side.add(Box.createVerticalStrut(4));
+        side.add(buildSideButton("Run", new Color(200, 120, 50), this::onRun));
+        side.add(Box.createVerticalStrut(4));
+        side.add(buildSideButton("Random Fill", new Color(120, 80, 160), this::onRandomFill));
+        side.add(Box.createVerticalStrut(4));
+        side.add(buildSideButton("Clear", new Color(140, 50, 50), this::onClear));
 
-        return toolbar;
+        // Visual separation before the "back" action — accidental clicks
+        // discarding the design are expensive.
+        side.add(Box.createVerticalStrut(16));
+        side.add(buildSideButton("← Main Menu", new Color(60, 60, 80), this::onBack));
+
+        side.add(Box.createVerticalStrut(18));
+        side.add(buildSectionLabel("PALETTE"));
+        side.add(Box.createVerticalStrut(6));
+        side.add(buildPaletteGrid());
+
+        // Push everything to the top.
+        side.add(Box.createVerticalGlue());
+
+        return side;
     }
 
-    private JPanel buildCenterArea() {
-        JPanel center = new JPanel(new BorderLayout());
-        center.setBackground(new Color(20, 20, 30));
+    private JLabel buildSectionLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(new Font("Monospaced", Font.BOLD, 12));
+        label.setForeground(new Color(160, 150, 130));
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return label;
+    }
 
-        // Palette strip at top
-        palettePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 4));
-        palettePanel.setBackground(new Color(45, 35, 30));
-        palettePanel.setBorder(new EmptyBorder(6, 12, 6, 12));
+    private JButton buildSideButton(String text, Color color, Runnable action) {
+        JButton btn = new JButton(text);
+        btn.setFont(new Font("Monospaced", Font.BOLD, 13));
+        btn.setBackground(color);
+        btn.setForeground(Color.WHITE);
+        btn.setFocusPainted(false);
+        btn.setBorder(BorderFactory.createLineBorder(color.darker(), 1));
+        btn.setOpaque(true);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btn.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        btn.addActionListener(e -> action.run());
+        return btn;
+    }
+
+    /**
+     * Grid of palette slots. Replaces the old top-FlowLayout palette.
+     * Uses GridLayout so all slots line up evenly regardless of count.
+     */
+    private JPanel buildPaletteGrid() {
+        palettePanel = new JPanel(new GridLayout(0, 3, 4, 4));
+        palettePanel.setOpaque(false);
+        palettePanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        palettePanel.setMaximumSize(new Dimension(
+                GameConfig.HUD_WIDTH - 20,
+                Integer.MAX_VALUE));
         rebuildPalette();
-        center.add(palettePanel, BorderLayout.NORTH);
+        return palettePanel;
+    }
 
-        // Map canvas
+    /**
+     * Map area — just the canvas now. No scroll pane: the canvas's
+     * preferred size fits within the available BorderLayout.CENTER area
+     * because the side panel is fixed at HUD_WIDTH.
+     */
+    private JPanel buildMapArea() {
+        JPanel center = new JPanel(new BorderLayout());
+        center.setBackground(new Color(15, 15, 20));
         mapCanvas = new MapCanvas();
-        JScrollPane scroll = new JScrollPane(mapCanvas);
-        scroll.setBorder(null);
-        scroll.getViewport().setBackground(new Color(15, 15, 20));
-        center.add(scroll, BorderLayout.CENTER);
-
+        center.add(mapCanvas, BorderLayout.CENTER);
         return center;
     }
 
