@@ -24,11 +24,14 @@ public class GameManager {
     private StatusTickSystem statusTickSystem;
     private ScreenManager screenManager;
     private final HitboxCollisionSystem hitboxSystem = new HitboxCollisionSystem();
+    private final LevelEditor levelEditor;
 
-    public GameManager(PlayManager playManager, StatusTickSystem statusTickSystem, ScreenManager screenManager) {
+    public GameManager(PlayManager playManager, StatusTickSystem statusTickSystem, ScreenManager screenManager,
+            LevelEditor levelEditor) {
         this.playManager = playManager;
         this.statusTickSystem = statusTickSystem;
         this.screenManager = screenManager;
+        this.levelEditor = levelEditor;
         this.pressedKeys = new HashSet<>();
     }
 

@@ -17,8 +17,9 @@ public class Main {
         MovementManager movementManager = new MovementManager();
         PersistenceManager persistenceManager = new PersistenceManager(gameObjectFactory);
         PlayManager playManager = new PlayManager(characterFactory, persistenceManager, movementManager);
-        StatusTickSystem statusTickSystem = new StatusTickSystem(); // NEW
-        GameManager gameManager = new GameManager(playManager, statusTickSystem, screenManager);
+        StatusTickSystem statusTickSystem = new StatusTickSystem();
+        LevelEditor levelEditor = new LevelEditor(gameObjectFactory, persistenceManager); // NEW
+        GameManager gameManager = new GameManager(playManager, statusTickSystem, screenManager, levelEditor);
 
         SwingUtilities.invokeLater(() -> {
             GameScreen gameScreen = new GameScreen(screenManager, gameManager);
