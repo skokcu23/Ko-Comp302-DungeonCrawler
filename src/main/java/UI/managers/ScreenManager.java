@@ -1,6 +1,8 @@
-package UI;
+package UI.managers;
 
 import javax.swing.*;
+
+import UI.interfaces.Screen;
 
 import java.awt.*;
 import java.util.HashMap;
@@ -16,8 +18,7 @@ public class ScreenManager {
         MAIN_MENU,
         GAME,
         LOAD_GAME,
-        SETTINGS,
-        ACHIEVEMENTS,
+        DESIGN,
         GAME_OVER
     }
 

@@ -1,4 +1,4 @@
-package UI;
+package UI.interfaces;
 
 public interface Screen {
     void onEnter(); // called when screen becomes active

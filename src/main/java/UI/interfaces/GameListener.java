@@ -1,4 +1,4 @@
-package UI;
+package UI.interfaces;
 
 import domain.world.GameState;
 
