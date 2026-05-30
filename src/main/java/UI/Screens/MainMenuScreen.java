@@ -1,10 +1,10 @@
 package UI.Screens;
 
-import UI.Screen;
 import config.GameConfig;
 import controller.GameManager;
-import UI.ScreenManager;
-import UI.ScreenManager.ScreenType;
+import UI.interfaces.Screen;
+import UI.managers.ScreenManager;
+import UI.managers.ScreenManager.ScreenType;
 
 import java.awt.*;
 import javax.swing.*;
@@ -73,9 +73,7 @@ public class MainMenuScreen extends JPanel implements Screen {
     }
 
     private void startNewGame() {
-        GameScreen gameScreen = (GameScreen) screenManager
-                .getScreen(ScreenType.GAME);
-        screenManager.showScreen(ScreenType.GAME);
+        screenManager.showScreen(ScreenType.DESIGN);
     }
 
     @Override
