@@ -1,6 +1,6 @@
 import UI.Screens.*;
-import UI.ScreenManager;
-import UI.ScreenManager.ScreenType;
+import UI.managers.ScreenManager;
+import UI.managers.ScreenManager.ScreenType;
 import controller.*;
 import factory.CharacterFactory;
 import factory.GameObjectFactory;
@@ -20,11 +20,11 @@ public class Main {
         StatusTickSystem statusTickSystem = new StatusTickSystem();
         LevelEditor levelEditor = new LevelEditor(gameObjectFactory, persistenceManager); // NEW
         GameManager gameManager = new GameManager(playManager, statusTickSystem, screenManager, levelEditor);
-
         SwingUtilities.invokeLater(() -> {
             GameScreen gameScreen = new GameScreen(screenManager, gameManager);
             MainMenuScreen mainMenuScreen = new MainMenuScreen(screenManager, gameManager);
             LoadGameScreen loadGameScreen = new LoadGameScreen(screenManager, gameManager);
+            DesignScreen designScreen = new DesignScreen(screenManager, gameManager);
 
             gameManager.setGameListener(gameScreen);
 
@@ -34,9 +34,7 @@ public class Main {
             screenManager.addScreen(ScreenManager.ScreenType.GAME, gameScreen);
             screenManager.addScreen(ScreenManager.ScreenType.LOAD_GAME, loadGameScreen);
             screenManager.addScreen(ScreenManager.ScreenType.GAME_OVER, gameOverScreen);
-            // sm.addScreen(ScreenManager.ScreenType.SETTINGS, new SettingsScreen());
-            // sm.addScreen(ScreenManager.ScreenType.ACHIEVEMENTS, new
-            // AchievementsScreen());
+            screenManager.addScreen(ScreenManager.ScreenType.DESIGN, designScreen);
 
             screenManager.showScreen(ScreenType.MAIN_MENU);
             screenManager.launch();
