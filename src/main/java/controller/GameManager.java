@@ -5,11 +5,12 @@ import java.util.Set;
 
 import javax.swing.Timer;
 
-import UI.GameListener;
-import UI.ScreenManager;
+import UI.interfaces.GameListener;
+import UI.managers.ScreenManager;
 import config.GameConfig;
 import domain.action.ClickResult;
 import domain.world.GameState;
+import domain.world.Map;
 import persistance.PersistenceManager;
 
 public class GameManager {
@@ -46,7 +47,14 @@ public class GameManager {
     public void startGame() {
 
         isSessionInitialized = true; // ← Mark session as active
-        playManager.startGame("maps/test_map.json");
+        playManager.startGame("test_map.map.json");
+        startLoop();
+    }
+
+    public void startGame(Map map) {
+
+        isSessionInitialized = true; // ← Mark session as active
+        playManager.startGame(map);
         startLoop();
     }
 
@@ -157,6 +165,10 @@ public class GameManager {
 
     public boolean isSessionInitialized() {
         return isSessionInitialized;
+    }
+
+    public LevelEditor getLevelEditor() {
+        return levelEditor;
     }
 
 }

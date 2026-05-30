@@ -65,6 +65,10 @@ public class PlayManager implements World {
         startGameWithMap(loaded);
     }
 
+    public void startGame(Map map) {
+        startGameWithMap(map);
+    }
+
     /**
      * Start a play session using a Map that's already in memory.
      * Used by DesignScreen's "Run in play mode" — no disk roundtrip.
