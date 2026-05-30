@@ -55,6 +55,7 @@ public final class GameConfig {
     // Inventory
     // =====================================================================
     public static final int INVENTORY_MAX_SIZE = 16; // 4 rows x 4 cols
+    public static final int STORAGE_MAX_SIZE = 10;
 
     // =====================================================================
     // Hero Combat — Attack pacing, energy, unarmed
