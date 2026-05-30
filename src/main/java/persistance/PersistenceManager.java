@@ -5,9 +5,11 @@ import com.google.gson.GsonBuilder;
 
 import domain.character.Hero;
 import domain.character.Stats;
+import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.Inventory;
 import domain.gameobjects.Item;
+import domain.gameobjects.Key;
 import domain.world.Map;
 import factory.GameObjectFactory;
 import persistance.SaveDTOs.*;
@@ -90,11 +92,23 @@ public class PersistenceManager {
             return map;
 
         MapDTO dto = gson.fromJson(json, MapDTO.class);
+        return rebuildMapFromDTO(dto);
+    }
+
+    /**
+     * Rebuilds a Map from its DTO. Single source of truth for turning
+     * serialized objects back into live ones — used by both map-design
+     * loads (loadMap) and full game-state loads (loadGame). Restores chest
+     * lock state, chest contents, and key bindings.
+     */
+    private Map rebuildMapFromDTO(MapDTO dto) {
+        Map map = gameObjectFactory.createMap();
+        map.initializeEmptyMap();
         if (dto == null || dto.objects == null)
             return map;
 
         for (GameObjectDTO objDTO : dto.objects) {
-            GameObject obj = gameObjectFactory.createObject(objDTO.type);
+            GameObject obj = buildObject(objDTO);
             if (obj == null)
                 continue;
             obj.setTileX(objDTO.x);
@@ -102,6 +116,32 @@ public class PersistenceManager {
             map.addObject(obj);
         }
         return map;
+    }
+
+    private GameObject buildObject(GameObjectDTO dto) {
+        GameObject obj = gameObjectFactory.createObject(dto.type);
+        if (obj == null)
+            return null;
+        if (dto.name != null)
+            obj.setName(dto.name);
+
+        if (obj instanceof Chest chest) {
+            if (dto.lockId != null && !dto.lockId.isEmpty()) {
+                chest.setLockId(dto.lockId);
+            }
+            if (dto.contents != null) {
+                for (GameObjectDTO itemDTO : dto.contents) {
+                    GameObject inner = buildObject(itemDTO);
+                    if (inner instanceof Item item) {
+                        chest.getItems().add(item);
+                    }
+                }
+            }
+        }
+        if (obj instanceof Key key && dto.unlocks != null && !dto.unlocks.isEmpty()) {
+            key.setUnlocks(dto.unlocks);
+        }
+        return obj;
     }
 
     /** Lists available map designs (just names, no extension or path). */
@@ -224,14 +264,35 @@ public class PersistenceManager {
             for (int y = 0; y < map.getHeight(); y++) {
                 GameObject obj = grid[x][y];
                 if (obj != null) {
-                    GameObjectDTO objDTO = new GameObjectDTO();
-                    objDTO.name = obj.getName();
-                    objDTO.type = obj.getType();
-                    objDTO.x = obj.getTileX();
-                    objDTO.y = obj.getTileY();
-                    dto.objects.add(objDTO);
+                    dto.objects.add(toObjectDTO(obj));
                 }
             }
+        }
+        return dto;
+    }
+
+    /**
+     * Converts a single game object to its DTO. Captures chest lock state
+     * and contents, and key bindings, so a saved map reconstructs exactly.
+     * Recurses for chest contents (items inside a chest are themselves
+     * GameObjectDTOs).
+     */
+    private GameObjectDTO toObjectDTO(GameObject obj) {
+        GameObjectDTO dto = new GameObjectDTO();
+        dto.name = obj.getName();
+        dto.type = obj.getType();
+        dto.x = obj.getTileX();
+        dto.y = obj.getTileY();
+
+        if (obj instanceof Chest chest) {
+            dto.lockId = chest.getLockId(); // null if unlocked — fine
+            dto.contents = new ArrayList<>();
+            for (Item item : chest.getItems()) {
+                dto.contents.add(toObjectDTO(item));
+            }
+        }
+        if (obj instanceof Key key) {
+            dto.unlocks = key.getUnlocks();
         }
         return dto;
     }
@@ -263,19 +324,7 @@ public class PersistenceManager {
     }
 
     private Map buildMap(MapDTO dto) {
-        Map map = gameObjectFactory.createMap();
-        map.initializeEmptyMap();
-        if (dto == null || dto.objects == null)
-            return map;
-        for (GameObjectDTO objDTO : dto.objects) {
-            GameObject obj = gameObjectFactory.createObject(objDTO.type);
-            if (obj == null)
-                continue;
-            obj.setTileX(objDTO.x);
-            obj.setTileY(objDTO.y);
-            map.addObject(obj);
-        }
-        return map;
+        return rebuildMapFromDTO(dto);
     }
 
     private Hero buildHero(HeroDTO dto) {

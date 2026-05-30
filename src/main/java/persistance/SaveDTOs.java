@@ -23,6 +23,13 @@ public class SaveDTOs {
         public String type;
         public int x;
         public int y;
+
+        // Chest-specific (null/empty for non-chests).
+        public String lockId; // null = unlocked
+        public List<GameObjectDTO> contents; // items inside the chest
+
+        // Key-specific (null for non-keys).
+        public String unlocks; // matches a chest's lockId
     }
 
     public static class HeroDTO {

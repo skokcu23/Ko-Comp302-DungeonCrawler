@@ -2,6 +2,7 @@ package factory;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import config.GameConfig;
 import domain.action.Actions;
@@ -14,6 +15,7 @@ import domain.gameobjects.Chest;
 import domain.gameobjects.Consumable;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.GenericItem;
+import domain.gameobjects.Item;
 import domain.gameobjects.Key;
 import domain.gameobjects.MeleeWeapon;
 import domain.gameobjects.Obstacle;
@@ -22,9 +24,15 @@ import domain.gameobjects.Ring;
 import domain.gameobjects.Scroll;
 import domain.gameobjects.Storage;
 import domain.world.Map;
-import domain.action.effects.UnlockChestEffect;
 
 public class GameObjectFactory {
+
+    /**
+     * Generates a unique lock id string. Used to pair a locked chest with
+     * its key. Uniqueness within a game session is sufficient — collisions
+     * across sessions don't matter.
+     */
+    private final AtomicInteger lockIdCounter = new AtomicInteger();
 
     public GameObjectFactory() {
     }
@@ -52,25 +60,17 @@ public class GameObjectFactory {
 
             case "chest": {
                 Chest chest = new Chest(type);
-                // "unlock" fires only when chest is locked AND hero has the right key
-                chest.addAction(new CompositeAction(
-                        "unlock",
-                        List.of(new UnlockChestEffect())));
-                // "open" fires only when chest is NOT locked
-                chest.addAction(new CompositeAction(
-                        "open",
-                        List.of(new OpenContainerEffect())));
+                chest.addAction(Actions.OPEN_CHEST);
                 object = chest;
                 break;
             }
-
             case "crate":
                 object = new Storage(type);
                 break;
 
             case "candle":
                 object = new Obstacle(type); // non-walkable decorative tile
-                break;  
+                break;
 
             case "potion": {
                 Consumable potion = new Consumable(type);
@@ -165,92 +165,23 @@ public class GameObjectFactory {
         return object;
     }
 
-    // From Diagram 3 (Load Map): parses JSON mapData string and creates GameObjects
-    // Reads each object entry from the JSON "objects" array,
-    // extracts name, type, x, y and uses createObject to build the proper subclass
-    public List<GameObject> createObjects(String mapData) {
-        List<GameObject> itemlist = new ArrayList<>();
-
-        // Find the "objects" array in the JSON
-        int objectsStart = mapData.indexOf("\"objects\"");
-        if (objectsStart == -1) {
-            return itemlist;
-        }
-
-        // Extract each object block between { }
-        int searchFrom = objectsStart;
-        while (true) {
-            int blockStart = mapData.indexOf("{", searchFrom + 1);
-            int arrayEnd = mapData.indexOf("]", objectsStart);
-
-            if (blockStart == -1 || blockStart > arrayEnd) {
-                break;
-            }
-
-            int blockEnd = mapData.indexOf("}", blockStart);
-            if (blockEnd == -1) {
-                break;
-            }
-
-            String block = mapData.substring(blockStart + 1, blockEnd);
-
-            String name = extractJsonStringValue(block, "name");
-            String type = extractJsonStringValue(block, "type");
-            int x = extractJsonIntValue(block, "x");
-            int y = extractJsonIntValue(block, "y");
-
-            GameObject obj = createObject(type);
-            obj.setName(name);
-            obj.setTileX(x);
-            obj.setTileY(y);
-
-            // Wire up lockId for chests
-            if (obj instanceof Chest chest) {
-                String lockId = extractJsonStringValue(block, "lockId");
-                if (!lockId.isEmpty())
-                    chest.setLockId(lockId);
-            }
-
-            // Wire up unlocks for keys
-            if (obj instanceof Key key) {
-                String unlocks = extractJsonStringValue(block, "unlocks");
-                if (!unlocks.isEmpty())
-                    key.setUnlocks(unlocks);
-            }
-
-            itemlist.add(obj);
-
-            searchFrom = blockEnd;
-        }
-
-        return itemlist;
+    private String generateLockId() {
+        return "lock_" + lockIdCounter.incrementAndGet();
     }
 
-    // Helper: extracts a string value for a given key from a JSON block
-    private String extractJsonStringValue(String block, String key) {
-        String search = "\"" + key + "\": \"";
-        int start = block.indexOf(search);
-        if (start == -1) {
-            return "";
-        }
-        start += search.length();
-        int end = block.indexOf("\"", start);
-        return block.substring(start, end);
-    }
-
-    // Helper: extracts an integer value for a given key from a JSON block
-    private int extractJsonIntValue(String block, String key) {
-        String search = "\"" + key + "\": ";
-        int start = block.indexOf(search);
-        if (start == -1) {
-            return 0;
-        }
-        start += search.length();
-        int end = start;
-        while (end < block.length() && (java.lang.Character.isDigit(block.charAt(end)) || block.charAt(end) == '-')) {
-            end++;
-        }
-        return Integer.parseInt(block.substring(start, end));
+    /**
+     * Locks the given chest with a freshly-generated lockId and creates the
+     * matching key. The caller is responsible for placing the key on the map
+     * (locked chests are unopenable if the key is never reachable).
+     *
+     * @return the key that unlocks this chest, with its unlocks field set.
+     */
+    public Key lockChestWithKey(Chest chest) {
+        String lockId = generateLockId();
+        chest.setLockId(lockId);
+        Key key = (Key) createObject("key");
+        key.setUnlocks(lockId);
+        return key;
     }
 
     // From Diagram 4 (Randomly Place Items): creates n random items
@@ -268,5 +199,43 @@ public class GameObjectFactory {
         }
 
         return items;
+    }
+
+    /**
+     * Fills a chest with random items using the spec's 8+/10 roll mechanic:
+     * pick a random number 1-10, if it's >= CONTAINER_FILL_THRESHOLD (8) add
+     * an item and roll again; otherwise stop. Same instance is filled
+     * destructively.
+     *
+     * The result is a chest with anywhere from 0 to many items, biased toward
+     * a small count (geometric distribution with p ≈ 0.3 of continuing).
+     */
+    /**
+     * Fills a chest with random loot. Seeds one guaranteed item, then
+     * applies the spec's 8+/10 roll mechanic for bonus items: roll 1-10,
+     * if >= threshold add an item and roll again, else stop.
+     *
+     * The guaranteed seed exists because the pure 8+/10 mechanic leaves
+     * ~70% of chests empty — correct on paper, but an empty chest is a
+     * non-event for the player. One seed guarantees every chest is worth
+     * opening; the bonus rolls add the variety the spec intends.
+     */
+    public void fillChestRandomly(Chest chest) {
+        java.util.Random random = new java.util.Random();
+
+        GameObject seed = createRandomItem(1).get(0);
+        if (seed instanceof Item seedItem) {
+            chest.getItems().add(seedItem);
+        }
+
+        while (true) {
+            int roll = random.nextInt(GameConfig.CONTAINER_FILL_MAX_ROLL) + 1;
+            if (roll < GameConfig.CONTAINER_FILL_THRESHOLD)
+                break;
+            GameObject loot = createRandomItem(1).get(0);
+            if (loot instanceof Item item) {
+                chest.getItems().add(item);
+            }
+        }
     }
 }

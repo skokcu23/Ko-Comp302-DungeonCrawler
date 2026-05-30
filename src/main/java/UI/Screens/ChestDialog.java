@@ -1,157 +1,190 @@
 package UI.Screens;
 
-import domain.action.ActionContext;
+import controller.GameManager;
 import domain.character.Hero;
 import domain.gameobjects.Chest;
 import domain.gameobjects.Item;
 import domain.world.World;
 
-import javax.swing.*;
-import java.awt.*;
-import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
 
+import UI.registeries.SpriteRegistry;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridLayout;
+import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+
+/**
+ * Modal dialog showing the contents of an opened chest. Each item is a
+ * clickable slot that opens the standard action menu — same pipeline as
+ * picking items off the ground. No direct state mutation; all changes
+ * go through Actions, and the dialog just re-reads the chest after each.
+ */
 public class ChestDialog extends JDialog {
 
-    private static final int SLOT_SIZE = 48;
+    private static final int SLOT_SIZE = 72;
     private static final int COLS = 4;
+
+    private static final Color BG = new Color(28, 24, 30);
+    private static final Color PANEL_BG = new Color(40, 34, 40);
+    private static final Color SLOT_BG = new Color(58, 48, 54);
+    private static final Color SLOT_BORDER = new Color(110, 92, 80);
+    private static final Color SLOT_HOVER = new Color(78, 66, 72);
+    private static final Color TEXT = new Color(225, 218, 205);
+    private static final Color ACCENT = new Color(200, 160, 70);
 
     private final Chest chest;
     private final Hero hero;
     private final World world;
-    private JPanel gridPanel;
+    private final ActionMenuPresenter actionMenu;
+    private final JPanel gridPanel;
 
-    public ChestDialog(JFrame parent, Chest chest, Hero hero, World world) {
-        super(parent, "Chest", true); // modal — game stays paused while open
+    public ChestDialog(JFrame parent, Chest chest, GameManager gameManager) {
+        super(parent, "Chest", true);
         this.chest = chest;
-        this.hero = hero;
-        this.world = world;
+        this.hero = gameManager.getPlayManager().getHero();
+        this.world = gameManager.getPlayManager();
+        this.actionMenu = new ActionMenuPresenter(hero, world, this::refresh);
 
-        setLayout(new BorderLayout(8, 8));
-        setBackground(new Color(30, 30, 40));
-        getRootPane().setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setUndecorated(false);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
-        // Title
-        JLabel title = new JLabel("CHEST CONTENTS", SwingConstants.CENTER);
-        title.setFont(new Font("Monospaced", Font.BOLD, 16));
-        title.setForeground(new Color(220, 200, 130));
-        title.setOpaque(false);
-        add(title, BorderLayout.NORTH);
+        JPanel root = new JPanel(new BorderLayout(0, 10));
+        root.setBackground(BG);
+        root.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(ACCENT, 2),
+                BorderFactory.createEmptyBorder(14, 16, 14, 16)));
 
-        // Grid of item slots
+        root.add(buildHeader(), BorderLayout.NORTH);
         gridPanel = new JPanel();
-        gridPanel.setOpaque(false);
-        gridPanel.setLayout(new FlowLayout(FlowLayout.LEFT, 4, 4));
-        add(gridPanel, BorderLayout.CENTER);
+        gridPanel.setBackground(PANEL_BG);
+        gridPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        root.add(gridPanel, BorderLayout.CENTER);
+        root.add(buildFooter(), BorderLayout.SOUTH);
 
-        // Close button
-        JButton closeBtn = new JButton("Close");
-        closeBtn.setFont(new Font("Monospaced", Font.BOLD, 12));
-        closeBtn.setBackground(new Color(60, 60, 75));
-        closeBtn.setForeground(new Color(220, 215, 200));
-        closeBtn.setFocusPainted(false);
-        closeBtn.setBorder(BorderFactory.createLineBorder(new Color(100, 100, 120), 1));
-        closeBtn.setOpaque(true);
-        closeBtn.addActionListener(e -> dispose());
-        JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        south.setOpaque(false);
-        south.add(closeBtn);
-        add(south, BorderLayout.SOUTH);
-
-        refreshGrid();
+        setContentPane(root);
+        refresh();
         pack();
         setLocationRelativeTo(parent);
-        getContentPane().setBackground(new Color(30, 30, 40));
     }
 
-    private void refreshGrid() {
+    private JLabel buildHeader() {
+        JLabel header = new JLabel("✦  TREASURE CHEST  ✦", SwingConstants.CENTER);
+        header.setFont(new Font("Monospaced", Font.BOLD, 18));
+        header.setForeground(ACCENT);
+        return header;
+    }
+
+    private JPanel buildFooter() {
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        footer.setBackground(BG);
+
+        JButton close = new JButton("Close");
+        close.setFont(new Font("Monospaced", Font.BOLD, 13));
+        close.setBackground(new Color(60, 60, 75));
+        close.setForeground(TEXT);
+        close.setFocusPainted(false);
+        close.setBorder(BorderFactory.createLineBorder(new Color(90, 90, 110), 1));
+        close.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        close.addActionListener(e -> dispose());
+
+        footer.add(close);
+        return footer;
+    }
+
+    /**
+     * Rebuilds the item grid from the chest's current contents. Called
+     * after each action. Closes the dialog when the chest is empty.
+     */
+    private void refresh() {
+        if (chest.getItems().isEmpty()) {
+            dispose();
+            return;
+        }
+        int count = chest.getItems().size();
+        int rows = Math.max(1, (int) Math.ceil(count / (double) COLS));
+        gridPanel.setLayout(new GridLayout(rows, COLS, 6, 6));
         gridPanel.removeAll();
-        List<Item> items = chest.getItems();
-
-        for (int i = 0; i < items.size(); i++) {
-            Item item = items.get(i);
-            gridPanel.add(makeSlot(item));
+        for (Item item : chest.getItems()) {
+            gridPanel.add(buildItemSlot(item));
         }
-
-        // Fill remaining slots up to at least one row
-        int minSlots = Math.max(COLS, items.size());
-        for (int i = items.size(); i < minSlots; i++) {
-            gridPanel.add(makeEmptySlot());
+        // Pad with empty slots so the grid stays rectangular.
+        int pad = rows * COLS - count;
+        for (int i = 0; i < pad; i++) {
+            gridPanel.add(buildEmptySlot());
         }
-
         gridPanel.revalidate();
         gridPanel.repaint();
         pack();
     }
 
-    private JPanel makeSlot(Item item) {
-        JPanel slot = new JPanel(new BorderLayout());
-        slot.setPreferredSize(new Dimension(SLOT_SIZE, SLOT_SIZE));
-        slot.setBackground(new Color(55, 50, 70));
-        slot.setBorder(BorderFactory.createLineBorder(new Color(100, 100, 130), 1));
-        slot.setToolTipText(item.getName());
+    private JPanel buildItemSlot(Item item) {
+        JPanel slot = slotBase();
 
-        // Item indicator (colored circle, same style as inventory HUD)
-        JPanel icon = new JPanel() {
-            @Override protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                g.setColor(new Color(80, 200, 100));
-                int m = 6;
-                g.fillOval(m, m, getWidth() - m * 2, getHeight() - m * 2);
-            }
-        };
-        icon.setOpaque(false);
-        slot.add(icon, BorderLayout.CENTER);
+        BufferedImage sprite = SpriteRegistry.spriteFor(item.getType());
+        JLabel preview = new JLabel("", SwingConstants.CENTER);
+        if (sprite != null) {
+            preview.setIcon(new javax.swing.ImageIcon(
+                    sprite.getScaledInstance(44, 44, java.awt.Image.SCALE_FAST)));
+        } else {
+            preview.setText(item.getType().substring(0, 1).toUpperCase());
+            preview.setFont(new Font("Monospaced", Font.BOLD, 22));
+            preview.setForeground(TEXT);
+        }
+        slot.add(preview, BorderLayout.CENTER);
 
-        // Item name label at bottom
-        JLabel nameLabel = new JLabel(item.getName(), SwingConstants.CENTER);
-        nameLabel.setFont(new Font("Monospaced", Font.PLAIN, 8));
-        nameLabel.setForeground(new Color(200, 200, 200));
-        slot.add(nameLabel, BorderLayout.SOUTH);
+        JLabel name = new JLabel(item.getName(), SwingConstants.CENTER);
+        name.setFont(new Font("Monospaced", Font.PLAIN, 9));
+        name.setForeground(new Color(180, 172, 160));
+        slot.add(name, BorderLayout.SOUTH);
 
-        // Right-click or click → Take item into inventory
-        slot.addMouseListener(new java.awt.event.MouseAdapter() {
+        slot.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        slot.addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                tryTakeItem(item);
+            public void mouseEntered(MouseEvent e) {
+                slot.setBackground(SLOT_HOVER);
             }
 
             @Override
-            public void mouseEntered(java.awt.event.MouseEvent e) {
-                slot.setBackground(new Color(75, 70, 95));
+            public void mouseExited(MouseEvent e) {
+                slot.setBackground(SLOT_BG);
             }
 
             @Override
-            public void mouseExited(java.awt.event.MouseEvent e) {
-                slot.setBackground(new Color(55, 50, 70));
+            public void mouseClicked(MouseEvent e) {
+                actionMenu.show(slot, e.getX(), e.getY(), item, item.getInteractions());
             }
         });
-
         return slot;
     }
 
-    private JPanel makeEmptySlot() {
-        JPanel slot = new JPanel();
+    private JPanel buildEmptySlot() {
+        JPanel slot = slotBase();
+        slot.setBackground(new Color(46, 40, 46));
+        return slot;
+    }
+
+    private JPanel slotBase() {
+        JPanel slot = new JPanel(new BorderLayout());
         slot.setPreferredSize(new Dimension(SLOT_SIZE, SLOT_SIZE));
-        slot.setBackground(new Color(40, 38, 52));
-        slot.setBorder(BorderFactory.createLineBorder(new Color(70, 70, 90), 1));
+        slot.setBackground(SLOT_BG);
+        slot.setBorder(BorderFactory.createLineBorder(SLOT_BORDER, 1));
         return slot;
-    }
-
-    private void tryTakeItem(Item item) {
-        if (hero.getInventory().isFull()) {
-            JOptionPane.showMessageDialog(this,
-                    "Inventory is full!", "Can't Take",
-                    JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-        hero.getInventory().addItem(item);
-        chest.getItems().remove(item);
-        refreshGrid();
-
-        // If chest is empty, remove it from the map
-        if (chest.getItems().isEmpty()) {
-            world.removeMapObject(chest.getTileX(), chest.getTileY());
-            dispose(); // close dialog when chest emptied
-        }
     }
 }
