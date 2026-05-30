@@ -61,9 +61,18 @@ public class PlayManager implements World {
     }
 
     public void startGame(String mapName) {
-        reset(); // clear any stale state from a previous session
+        Map loaded = persistenceManager.loadMap(mapName);
+        startGameWithMap(loaded);
+    }
+
+    /**
+     * Start a play session using a Map that's already in memory.
+     * Used by DesignScreen's "Run in play mode" — no disk roundtrip.
+     */
+    public void startGameWithMap(Map map) {
+        reset();
         List<Character> characters = characterFactory.initializeCharacters();
-        this.currentMap = persistenceManager.loadMap(mapName);
+        this.currentMap = map;
         currentMap.placeCharacter(characters);
 
         for (Character character : characters) {

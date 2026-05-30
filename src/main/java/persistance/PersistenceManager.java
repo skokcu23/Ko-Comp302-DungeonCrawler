@@ -3,6 +3,7 @@ package persistance;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
+import config.GameConfig;
 import domain.character.Hero;
 import domain.character.Stats;
 import domain.gameobjects.GameObject;
@@ -193,7 +194,12 @@ public class PersistenceManager {
         Map map = gameObjectFactory.createMap();
         map.initializeEmptyMap();
 
-        String json = readFile(mapName);
+        // If the caller didn't pass a full path, assume it's in maps/ folder.
+        String resolvedPath = mapName.contains(File.separator)
+                ? mapName
+                : "maps" + File.separator + (mapName.endsWith(".json") ? mapName : mapName + ".json");
+
+        String json = readFile(resolvedPath);
         if (json != null) {
             List<GameObject> items = gameObjectFactory.createObjects(json);
             map.placeItems(items);
@@ -202,11 +208,23 @@ public class PersistenceManager {
         return map;
     }
 
-    // PersistenceManager — for LevelEditor (map-only save)
     public void saveMap(Map map) {
+        saveMap(map, GameConfig.DEFAULT_SAVE_FILE_NAME);
+    }
+
+    public void saveMap(Map map, String name) {
         MapDTO dto = toMapDTO(map);
         String json = gson.toJson(dto);
-        String path = "maps" + File.separator + "map_save.json";
+
+        // Ensure the maps folder exists.
+        java.io.File mapsDir = new java.io.File("maps");
+        if (!mapsDir.exists()) {
+            mapsDir.mkdirs();
+        }
+
+        // Append .json if not already present.
+        String filename = name.endsWith(".json") ? name : name + ".json";
+        String path = "maps" + File.separator + filename;
 
         try (FileWriter writer = new FileWriter(path)) {
             writer.write(json);

@@ -108,7 +108,7 @@ public class Map {
     }
 
     // Helper: checks if coordinates are within map boundaries
-    private boolean isWithinBounds(int x, int y) {
+    public boolean isWithinBounds(int x, int y) {
         return x >= 0 && x < width && y >= 0 && y < height;
     }
 
@@ -130,18 +130,20 @@ public class Map {
      * Returns a list of all empty tile coordinates in the map.
      *
      * REQUIRES:
-     *   - Map must be initialized (grid is non-null).
-     *   - width > 0 and height > 0.
+     * - Map must be initialized (grid is non-null).
+     * - width > 0 and height > 0.
      *
      * MODIFIES:
-     *   - Nothing. The map state is not modified.
+     * - Nothing. The map state is not modified.
      *
      * EFFECTS:
-     *   - Returns a List<int[]> containing all (x, y) coordinates where grid[x][y] == null.
-     *   - Coordinates are returned in order: x increases first (inner loop),
-     *     then y increases (outer loop), starting from (0, 0) to (width-1, height-1).
-     *   - If no empty tiles exist, returns an empty list (not null).
-     *   - Each element is a 2-element int array [x, y] representing a tile coordinate.
+     * - Returns a List<int[]> containing all (x, y) coordinates where grid[x][y] ==
+     * null.
+     * - Coordinates are returned in order: x increases first (inner loop),
+     * then y increases (outer loop), starting from (0, 0) to (width-1, height-1).
+     * - If no empty tiles exist, returns an empty list (not null).
+     * - Each element is a 2-element int array [x, y] representing a tile
+     * coordinate.
      */
     public List<int[]> getEmptyTiles() {
         List<int[]> emptyTiles = new ArrayList<>();
@@ -154,18 +156,19 @@ public class Map {
         }
         return emptyTiles;
     }
+
     /**
- * REQUIRES: x and y are integer tilecoordinates (any value accepted;
- *           out-of-bounds is handled).
- *
- * MODIFIES: nothing
- *
- * EFFECTS:  Returns false if (x, y) is outside [0, width) x [0, height).
- *           Returns false if grid[x][y] is an Obstacle.
- *           Returns false if grid[x][y] is a Chest.
- *           Returns true  if the tile is in-bounds and contains anything
- *                         else (another item, or null/empty).
- */
+     * REQUIRES: x and y are integer tilecoordinates (any value accepted;
+     * out-of-bounds is handled).
+     *
+     * MODIFIES: nothing
+     *
+     * EFFECTS: Returns false if (x, y) is outside [0, width) x [0, height).
+     * Returns false if grid[x][y] is an Obstacle.
+     * Returns false if grid[x][y] is a Chest.
+     * Returns true if the tile is in-bounds and contains anything
+     * else (another item, or null/empty).
+     */
     public boolean isWalkable(int x, int y) {
         if (!isWithinBounds(x, y))
             return false;
