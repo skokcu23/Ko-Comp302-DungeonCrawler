@@ -138,9 +138,13 @@ public class LevelEditor {
         persistenceManager.saveMap(currentMap, name);
     }
 
-    /** Backward-compat: save under the default name. */
+    /**
+     * Backwards-compat save using a default name. The DesignScreen should
+     * call saveAs with a user-provided name instead; this is a fallback
+     * only for callers that haven't been updated yet.
+     */
     public void requestSave() {
-        saveAs(GameConfig.DEFAULT_SAVE_FILE_NAME);
+        saveAs("untitled");
     }
 
     /** Loads a previously-saved map design and makes it the current one. */
