@@ -74,4 +74,6 @@ public interface World {
      * possible target.
      */
     List<Character> getAllCharacters();
+
+    Map getCurrentMap();
 }

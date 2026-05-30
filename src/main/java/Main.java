@@ -2,6 +2,7 @@ import UI.Screens.*;
 import UI.managers.ScreenManager;
 import UI.managers.ScreenManager.ScreenType;
 import controller.*;
+import domain.gameobjects.ChestEventBus;
 import factory.CharacterFactory;
 import factory.GameObjectFactory;
 import persistance.PersistenceManager;
@@ -16,12 +17,19 @@ public class Main {
         CharacterFactory characterFactory = new CharacterFactory();
         MovementManager movementManager = new MovementManager();
         PersistenceManager persistenceManager = new PersistenceManager(gameObjectFactory);
-        PlayManager playManager = new PlayManager(characterFactory, persistenceManager, movementManager);
+        PlayManager playManager = new PlayManager(characterFactory, persistenceManager, movementManager,
+                gameObjectFactory);
         StatusTickSystem statusTickSystem = new StatusTickSystem();
         LevelEditor levelEditor = new LevelEditor(gameObjectFactory, persistenceManager); // NEW
         GameManager gameManager = new GameManager(playManager, statusTickSystem, screenManager, levelEditor);
         SwingUtilities.invokeLater(() -> {
             GameScreen gameScreen = new GameScreen(screenManager, gameManager);
+            ChestEventBus.subscribe(chest -> {
+                JFrame parent = screenManager.getFrame();
+                gameManager.pauseGame();
+                new ChestDialog(parent, chest, gameManager).setVisible(true);
+                gameManager.resumeGame();
+            });
             MainMenuScreen mainMenuScreen = new MainMenuScreen(screenManager, gameManager);
             LoadGameScreen loadGameScreen = new LoadGameScreen(screenManager, gameManager);
             DesignScreen designScreen = new DesignScreen(screenManager, gameManager);

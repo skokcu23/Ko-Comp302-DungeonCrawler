@@ -9,8 +9,10 @@ import domain.action.effects.ConsumeStatBonusEffect;
 import domain.action.effects.EquipArmorEffect;
 import domain.action.effects.EquipRingEffect;
 import domain.action.effects.EquipWeaponEffect;
+import domain.action.effects.OpenChestEffect;
 import domain.action.effects.RemoveFromInventoryEffect;
 import domain.action.effects.RemoveFromMapEffect;
+import domain.action.effects.RemoveItemFromWorldEffect;
 import domain.action.effects.SpawnCloneEffect;
 import domain.action.effects.UnequipEffect;
 
@@ -27,9 +29,9 @@ public final class Actions {
 
         public static final Action TAKE = new CompositeAction(
                         "take",
-                        List.of(new AddToInventoryEffect(),
-                                        new RemoveFromMapEffect()));
-
+                        List.of(
+                                        new RemoveItemFromWorldEffect(),
+                                        new AddToInventoryEffect()));
         public static final Action EAT = new CompositeAction(
                         "eat",
                         List.of(new ConsumeStatBonusEffect(),
@@ -74,6 +76,9 @@ public final class Actions {
          * be in the hero's inventory — per spec, scrolls cannot be read
          * directly from the ground.
          */
+        public static final Action OPEN_CHEST = new CompositeAction(
+                        "open",
+                        List.of(new OpenChestEffect()));
         public static final Action READ_SHADOW_SCROLL = new CompositeAction(
                         "read",
                         List.of(new SpawnCloneEffect(),

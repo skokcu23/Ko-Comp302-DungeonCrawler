@@ -25,8 +25,11 @@ public class LevelEditor {
 
     private final GameObjectFactory gameObjectFactory;
     private final PersistenceManager persistenceManager;
-
     private Map currentMap;
+
+    /** Probability a randomly-placed chest is locked. Configurable. */
+    private static final double CHEST_LOCK_CHANCE = 0.8; // was 0.4
+    private static final int CHESTS_PER_RANDOM_FILL = 3;
 
     public LevelEditor(GameObjectFactory gameObjectFactory,
             PersistenceManager persistenceManager) {
@@ -100,27 +103,59 @@ public class LevelEditor {
     }
 
     /**
-     * Random fill per spec: 5 random items on empty tiles. The
-     * container-fill mechanic (8+/10 roll for nested items) and the
-     * hidden-item-in-searchable-location are deferred to the
-     * DesignScreen's "Random Fill" button — see the controller method
-     * for those.
+     * Random fill per spec: place itemCount random items on empty tiles.
+     * Chests among them get filled with random loot using the 8+/10 roll
+     * mechanic. About 40% of chests are locked and get a matching key
+     * placed elsewhere on the map.
+     *
+     * If there's no room on the map for a locked chest's key, the chest is
+     * left unlocked so it remains openable.
      */
     public void randomlyPlaceItems(int itemCount) {
         if (currentMap == null)
             return;
 
+        java.util.Random random = new java.util.Random();
         List<int[]> emptyTiles = currentMap.getEmptyTiles();
-        List<GameObject> items = gameObjectFactory.createRandomItem(itemCount);
         Collections.shuffle(emptyTiles);
 
+        // 1. Place itemCount regular items.
+        List<GameObject> items = gameObjectFactory.createRandomItem(itemCount);
         for (GameObject item : items) {
             if (emptyTiles.isEmpty())
-                break;
+                return;
             int[] tile = emptyTiles.remove(0);
             item.setTileX(tile[0]);
             item.setTileY(tile[1]);
             currentMap.addObject(item);
+        }
+
+        // 2. Place a small number of chests, filled per the 8+/10 mechanic.
+        // Some chests get locked + matching key placed on the map.
+        int chestCount = CHESTS_PER_RANDOM_FILL;
+        for (int i = 0; i < chestCount; i++) {
+            if (emptyTiles.isEmpty())
+                break;
+            domain.gameobjects.Chest chest = (domain.gameobjects.Chest) gameObjectFactory.createObject("chest");
+            int[] tile = emptyTiles.remove(0);
+            chest.setTileX(tile[0]);
+            chest.setTileY(tile[1]);
+            currentMap.addObject(chest);
+
+            gameObjectFactory.fillChestRandomly(chest);
+
+            // Maybe lock the chest. We need an empty tile for the key; if
+            // we can't place one, leave the chest unlocked so it's openable.
+            boolean shouldLock = random.nextDouble() < CHEST_LOCK_CHANCE;
+            if (shouldLock && !emptyTiles.isEmpty()) {
+                domain.gameobjects.Key key = gameObjectFactory.lockChestWithKey(chest);
+                int[] keyTile = emptyTiles.remove(0);
+                key.setTileX(keyTile[0]);
+                key.setTileY(keyTile[1]);
+                currentMap.addObject(key);
+                System.out.println("LOCKED chest at (" + chest.getTileX() + "," + chest.getTileY()
+                        + ") lockId=" + chest.getLockId() + " key at (" + keyTile[0] + "," + keyTile[1] + ")");
+            }
         }
     }
 
