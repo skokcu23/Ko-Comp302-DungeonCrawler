@@ -3,14 +3,13 @@ package UI.Screens;
 import controller.*;
 import config.GameConfig;
 import persistance.PersistenceManager;
-import persistance.PersistenceManager.SaveMetadata;
-import UI.Screen;
-import UI.ScreenManager;
+import UI.interfaces.Screen;
+import UI.managers.ScreenManager;
 
+import java.util.List;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.io.File;
 
 public class LoadGameScreen extends JPanel implements Screen {
 
@@ -76,9 +75,9 @@ public class LoadGameScreen extends JPanel implements Screen {
 
         PersistenceManager pm = gameManager
                 .getPlayManager().getPersistenceManager();
-        File[] files = pm.listSaveFiles();
+        List<String> saveNames = pm.listGameSaves();
 
-        if (files.length == 0) {
+        if (saveNames.isEmpty()) {
             JLabel empty = new JLabel("No save files found in /saves");
             empty.setFont(new Font("Monospaced", Font.ITALIC, 16));
             empty.setForeground(new Color(100, 100, 120));
@@ -87,20 +86,17 @@ public class LoadGameScreen extends JPanel implements Screen {
             saveListPanel.add(empty);
         }
 
-        for (File file : files) {
-            SaveMetadata meta = pm.readMetadata(file);
-            if (meta != null) {
-                saveListPanel.add(saveSlotCard(meta));
-                saveListPanel.add(Box.createVerticalStrut(12));
-            }
+        for (String name : saveNames) {
+            saveListPanel.add(saveSlotCard(name));
+            saveListPanel.add(Box.createVerticalStrut(12));
         }
 
         saveListPanel.revalidate();
         saveListPanel.repaint();
-        statusLabel.setText("Found " + files.length + " save file(s)");
+        statusLabel.setText("Found " + saveNames.size() + " save file(s)");
     }
 
-    private JPanel saveSlotCard(SaveMetadata meta) {
+    private JPanel saveSlotCard(String saveName) {
         JPanel card = new JPanel(new BorderLayout());
         card.setMaximumSize(new Dimension(WIDTH - 80, 80));
         card.setPreferredSize(new Dimension(WIDTH - 80, 80));
@@ -110,16 +106,16 @@ public class LoadGameScreen extends JPanel implements Screen {
                 new EmptyBorder(12, 16, 12, 16)));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Left — save name + timestamp
+        // Left — save name + last-modified time read from the file system.
         JPanel info = new JPanel();
         info.setOpaque(false);
         info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
 
-        JLabel nameLabel = new JLabel(meta.saveName());
+        JLabel nameLabel = new JLabel(saveName);
         nameLabel.setFont(new Font("Monospaced", Font.BOLD, 16));
         nameLabel.setForeground(new Color(220, 215, 200));
 
-        JLabel timeLabel = new JLabel(meta.savedAt());
+        JLabel timeLabel = new JLabel(lastModifiedString(saveName));
         timeLabel.setFont(new Font("Monospaced", Font.PLAIN, 12));
         timeLabel.setForeground(new Color(140, 140, 160));
 
@@ -128,29 +124,53 @@ public class LoadGameScreen extends JPanel implements Screen {
         info.add(timeLabel);
         card.add(info, BorderLayout.WEST);
 
-        // Right — Load button
+        // Right — Load button: resumes the saved play session.
         JButton loadBtn = actionButton("LOAD", new Color(50, 120, 220), () -> {
-            statusLabel.setText("Loading " + meta.saveName() + "...");
+            statusLabel.setText("Loading " + saveName + "...");
             GameScreen gameScreen = (GameScreen) screenManager
                     .getScreen(ScreenManager.ScreenType.GAME);
-            gameManager.loadGame(meta.filePath());
             gameManager.setGameListener(gameScreen);
+            gameManager.loadGame(saveName);
             screenManager.showScreen(ScreenManager.ScreenType.GAME);
         });
         card.add(loadBtn, BorderLayout.EAST);
 
-        // Hover highlight
+        // Hover highlight — preserved from the previous version.
         card.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
             public void mouseEntered(java.awt.event.MouseEvent e) {
                 card.setBackground(new Color(50, 50, 70));
             }
 
+            @Override
             public void mouseExited(java.awt.event.MouseEvent e) {
                 card.setBackground(new Color(40, 40, 55));
             }
         });
 
         return card;
+    }
+
+    /**
+     * Reads the save file's last-modified timestamp and formats it as
+     * "yyyy-MM-dd HH:mm". Falls back to a placeholder if reading fails.
+     */
+    private String lastModifiedString(String saveName) {
+        java.io.File file = new java.io.File(
+                PersistenceManager.SAVES_DIR,
+                saveName + PersistenceManager.SAVE_EXTENSION);
+        try {
+            java.nio.file.attribute.BasicFileAttributes attrs = java.nio.file.Files.readAttributes(
+                    file.toPath(),
+                    java.nio.file.attribute.BasicFileAttributes.class);
+            java.time.LocalDateTime modified = java.time.LocalDateTime.ofInstant(
+                    attrs.lastModifiedTime().toInstant(),
+                    java.time.ZoneId.systemDefault());
+            return modified.format(
+                    java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+        } catch (Exception e) {
+            return "—";
+        }
     }
 
     private JButton actionButton(String text, Color color, Runnable action) {
