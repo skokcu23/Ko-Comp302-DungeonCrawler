@@ -1,5 +1,6 @@
 package controller;
 
+import java.util.Collections;
 import java.util.List;
 
 import config.GameConfig;
@@ -111,6 +112,7 @@ public class LevelEditor {
 
         List<int[]> emptyTiles = currentMap.getEmptyTiles();
         List<GameObject> items = gameObjectFactory.createRandomItem(itemCount);
+        Collections.shuffle(emptyTiles);
 
         for (GameObject item : items) {
             if (emptyTiles.isEmpty())
