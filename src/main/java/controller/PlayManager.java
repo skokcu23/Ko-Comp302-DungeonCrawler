@@ -12,12 +12,14 @@ import domain.character.Hero;
 import domain.character.ShadowClone;
 import domain.character.enemy.Enemy;
 import domain.combat.Hitbox;
+import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.Item;
 import domain.world.Map;
 import domain.world.World;
 import domain.character.Character;
 import factory.CharacterFactory;
+import factory.GameObjectFactory;
 import persistance.PersistenceManager;
 
 public class PlayManager implements World {
@@ -27,6 +29,7 @@ public class PlayManager implements World {
     private CharacterFactory characterFactory;
     private PersistenceManager persistenceManager;
     private MovementManager movementManager;
+    private GameObjectFactory gameObjectFactory;
     private EnemySpawner enemySpawner;
     private EnemyUpdateManager updateManager;
     private List<Enemy> enemies = new ArrayList<>();
@@ -38,11 +41,12 @@ public class PlayManager implements World {
     // CONSTRUCTOR
     // ========================
     public PlayManager(CharacterFactory characterFactory, PersistenceManager persistenceManager,
-            MovementManager movementManager) {
+            MovementManager movementManager, GameObjectFactory gameObjectFactory) {
 
         this.persistenceManager = persistenceManager;
         this.characterFactory = characterFactory;
         this.movementManager = movementManager;
+        this.gameObjectFactory = gameObjectFactory;
     }
 
     private void initializeSubsystems() {
@@ -75,6 +79,7 @@ public class PlayManager implements World {
      */
     public void startGameWithMap(Map map) {
         reset();
+        fillEmptyChests(map); // ensure no chest is a dud
         List<Character> characters = characterFactory.initializeCharacters();
         this.currentMap = map;
         currentMap.placeCharacter(characters);
@@ -87,6 +92,23 @@ public class PlayManager implements World {
         }
 
         initializeSubsystems();
+    }
+
+    /**
+     * Fills any empty chest on the map with random loot. Covers chests the
+     * designer placed by hand (which start empty) so every chest is worth
+     * opening. Chests already containing items (from random-fill or a
+     * loaded save) are left untouched.
+     */
+    private void fillEmptyChests(Map map) {
+        GameObject[][] grid = map.getGrid();
+        for (int x = 0; x < map.getWidth(); x++) {
+            for (int y = 0; y < map.getHeight(); y++) {
+                if (grid[x][y] instanceof Chest chest && chest.getItems().isEmpty()) {
+                    gameObjectFactory.fillChestRandomly(chest);
+                }
+            }
+        }
     }
 
     /**
@@ -164,31 +186,6 @@ public class PlayManager implements World {
                 Math.abs(hero.getTileX() - tileX),
                 Math.abs(hero.getTileY() - tileY));
         return dist <= GameConfig.INTERACTION_TILE_RANGE;
-    }
-
-    private Character findCharacterAt(int tileX, int tileY) {
-
-        int searchStartX = (tileX - 1) * GameConfig.TILE_SIZE;
-        int searchStartY = (tileY - 1) * GameConfig.TILE_SIZE;
-
-        int searchEndX = (tileX + 2) * GameConfig.TILE_SIZE;
-        int searchEndY = (tileY + 2) * GameConfig.TILE_SIZE;
-
-        for (Enemy e : enemies) {
-            if (e.getX() >= searchStartX && e.getX() < searchEndX
-                    && e.getY() >= searchStartY && e.getY() < searchEndY) {
-                return e;
-            }
-        }
-
-        for (ShadowClone c : clones) {
-            if (c.getX() >= searchStartX && c.getX() < searchEndX
-                    && c.getY() >= searchStartY && c.getY() < searchEndY) {
-                return c;
-            }
-        }
-
-        return null;
     }
 
     public ClickResult clickInventoryItem(int index) {
