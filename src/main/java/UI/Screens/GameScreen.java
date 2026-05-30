@@ -7,13 +7,14 @@ import domain.character.Hero;
 import domain.character.Character;
 import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
-import UI.AnimationManager;
-import UI.GameListener;
-import UI.GameRenderer;
-import UI.SpriteRegistry;
+import UI.interfaces.GameListener;
+import UI.interfaces.Screen;
+import UI.managers.AnimationManager;
+import UI.managers.ScreenManager;
+import UI.registeries.SpriteRegistry;
+import UI.renderers.GameRenderer;
+import UI.renderers.HitboxRenderers;
 import domain.world.GameState;
-import UI.Screen;
-import UI.ScreenManager;
 import domain.world.Targetable;
 import domain.world.World;
 import config.GameConfig;
@@ -50,6 +51,7 @@ public class GameScreen extends JPanel
         this.gameManager = gameManager;
 
         SpriteRegistry.init();
+        HitboxRenderers.installDefaults();
 
         setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + GameConfig.HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
         setFocusable(true);
