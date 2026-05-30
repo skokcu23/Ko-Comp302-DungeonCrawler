@@ -43,7 +43,7 @@ public class SpawnCloneEffect implements Effect {
 
         ShadowClone clone = new ShadowClone(hero, ctx.getWorld());
         clone.placeAtTile(spawn[0], spawn[1]);
-        clone.getStatusContainer().add(new LifetimeStatus(GameConfig.LIFETIME_SECONDS));
+        clone.getStatusContainer().add(new LifetimeStatus(GameConfig.SHADOW_CLONE_LIFETIME_SECONDS));
 
         ctx.getWorld().spawnEntity(clone);
     }

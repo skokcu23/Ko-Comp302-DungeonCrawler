@@ -34,8 +34,6 @@ public class GameScreen extends JPanel
     private boolean saveBtnHovered = false;
     private boolean mainMenuBtnHovered = false;
 
-    private static final int HUD_WIDTH = 200;
-
     private GameManager gameManager;
     private ScreenManager screenManager;
     private GameState currentState;
@@ -45,8 +43,6 @@ public class GameScreen extends JPanel
 
     // Screen shake
     private long shakeStartTime = 0;
-    private static final long SHAKE_DURATION_MS = 250;
-    private static final int SHAKE_INTENSITY = 4;
     private final java.util.Random shakeRandom = new java.util.Random();
 
     public GameScreen(ScreenManager screenManager, GameManager gameManager) {
@@ -55,7 +51,7 @@ public class GameScreen extends JPanel
 
         SpriteRegistry.init();
 
-        setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
+        setPreferredSize(new Dimension(GameConfig.MAP_PIXEL_WIDTH + GameConfig.HUD_WIDTH, GameConfig.MAP_PIXEL_HEIGHT));
         setFocusable(true);
         addMouseListener(this);
         addMouseMotionListener(this);
@@ -135,10 +131,12 @@ public class GameScreen extends JPanel
         // Screen shake
         java.awt.geom.AffineTransform baseTransform = g2.getTransform();
         long shakeAge = System.currentTimeMillis() - shakeStartTime;
-        if (shakeAge < SHAKE_DURATION_MS) {
-            float shakeFade = 1f - (float) shakeAge / SHAKE_DURATION_MS;
-            int dx = (int) ((shakeRandom.nextInt(SHAKE_INTENSITY * 2 + 1) - SHAKE_INTENSITY) * shakeFade);
-            int dy = (int) ((shakeRandom.nextInt(SHAKE_INTENSITY * 2 + 1) - SHAKE_INTENSITY) * shakeFade);
+        if (shakeAge < GameConfig.HURT_SHAKE_DURATION_MS) {
+            float shakeFade = 1f - (float) shakeAge / GameConfig.HURT_SHAKE_DURATION_MS;
+            int dx = (int) ((shakeRandom.nextInt(GameConfig.HURT_SHAKE_INTENSITY * 2 + 1)
+                    - GameConfig.HURT_SHAKE_INTENSITY) * shakeFade);
+            int dy = (int) ((shakeRandom.nextInt(
+                    GameConfig.HURT_SHAKE_INTENSITY * 2 + 1) - GameConfig.HURT_SHAKE_INTENSITY) * shakeFade);
             g2.translate(dx, dy);
         }
 
@@ -148,7 +146,8 @@ public class GameScreen extends JPanel
         g2.setTransform(baseTransform);
 
         renderer.renderVignette(g2);
-        renderer.renderHUD(g2, hero, HUD_WIDTH, saveBtnBounds, saveBtnHovered,
+        renderer.renderHUD(g2, hero,
+                GameConfig.HUD_WIDTH, saveBtnBounds, saveBtnHovered,
                 mainMenuBtnBounds, mainMenuBtnHovered);
     }
 
@@ -301,11 +300,17 @@ public class GameScreen extends JPanel
             menu.add(item);
         }
         menu.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
-            @Override public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {}
-            @Override public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) {
+            @Override
+            public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {
+            }
+
+            @Override
+            public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) {
                 requestFocusInWindow();
             }
-            @Override public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {
+
+            @Override
+            public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {
                 requestFocusInWindow();
             }
         });

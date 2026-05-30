@@ -50,7 +50,7 @@ public class KnightMeleeStrategy implements AIStrategy {
             // We subtract a small buffer (4px) so the knight stops slightly
             // inside its arc rather than at the very edge, where rounding
             // could leave the hero just outside.
-            double attackRange = GameConfig.KNIGHT_ARC_RADIUS - 4;
+            double attackRange = GameConfig.KNIGHT_ARC_RADIUS - GameConfig.ATTACK_RANGE_BUFFER_PX;
             if (length <= attackRange) {
                 self.setVx(0);
                 self.setVy(0);

@@ -11,8 +11,7 @@ import javax.swing.*;
 
 public class MainMenuScreen extends JPanel implements Screen {
 
-    private static final int HUD_WIDTH = 200;
-    private static final int WIDTH = GameConfig.MAP_PIXEL_WIDTH + HUD_WIDTH;
+    private static final int WIDTH = GameConfig.MAP_PIXEL_WIDTH + GameConfig.HUD_WIDTH;
     private static final int HEIGHT = GameConfig.MAP_PIXEL_HEIGHT;
 
     ScreenManager screenManager;
