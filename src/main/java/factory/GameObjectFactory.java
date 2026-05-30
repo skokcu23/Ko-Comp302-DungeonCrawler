@@ -70,7 +70,7 @@ public class GameObjectFactory {
 
             case "candle":
                 object = new Obstacle(type); // non-walkable decorative tile
-                break;
+                break;  
 
             case "potion": {
                 Consumable potion = new Consumable(type);
