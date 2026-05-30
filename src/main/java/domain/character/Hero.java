@@ -15,8 +15,8 @@ public class Hero extends Character {
 
     private Inventory inventory;
     private Weapon equippedWeapon;
-    private Armor  equippedArmor;
-    private Ring   equippedRing;
+    private Armor equippedArmor;
+    private Ring equippedRing;
     private final List<MotionObserver> motionObservers = new ArrayList<>();
     private double energyAccumulator = 0.0;
     private double energy_drain_per_sec;
@@ -61,6 +61,14 @@ public class Hero extends Character {
         boolean removed = inventory.removeItem(item);
         if (removed && item == equippedWeapon) {
             equippedWeapon = null;
+        }
+        if (removed && item == equippedArmor) {
+            equippedArmor = null;
+
+        }
+        if (removed && item == equippedRing) {
+            equippedRing = null;
+
         }
         return removed;
     }

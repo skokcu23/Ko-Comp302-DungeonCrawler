@@ -6,50 +6,59 @@ import domain.character.StatType;
 import domain.gameobjects.Ring;
 
 /**
- * Equips a Ring onto the hero.
+ * Equips a ring on the hero, granting its STR bonus immediately. If
+ * the hero already has a ring equipped, that ring is unequipped first
+ * (its bonus reverted) and the new one's bonus is applied. The result
+ * is exactly one equipped ring at any time.
  *
- * Same swap model as EquipArmorEffect:
- *  - Ring stays in inventory (not consumed).
- *  - If a different ring is already equipped, its STR bonus is removed
- *    before the new one is applied.
- *  - Re-equipping the same ring is blocked.
+ * Both rings remain in inventory regardless of equip state — the
+ * "equipped" status is just a pointer on the hero. The same pattern
+ * the weapon equip uses.
  *
- * Preconditions (canApply):
- *  - Target is a Ring instance.
- *  - Hero exists.
- *  - Ring is in the hero's inventory.
- *  - Ring is not already the equipped ring.
+ * Preconditions:
+ * - Target is a Ring.
+ * - Ring is in the hero's inventory.
+ * - Ring is not already the equipped ring (re-equipping the same
+ * ring is a no-op, no point showing the action).
  *
- * State changes (apply):
- *  - Old ring's STR bonus subtracted from hero STR (if any).
- *  - New ring's STR bonus added to hero STR.
- *  - hero.equippedRing set to the new ring.
+ * State changes:
+ * - If a different ring is currently equipped, revert its STR bonus.
+ * - Apply the new ring's STR bonus to the hero.
+ * - Set hero.equippedRing to the new ring.
  */
 public class EquipRingEffect implements Effect {
 
     @Override
     public boolean canApply(ActionContext ctx) {
-        if (!(ctx.getTarget() instanceof Ring)) return false;
+        if (!(ctx.getTarget() instanceof Ring)) {
+            return false;
+        }
         Hero hero = ctx.getWorld().getHero();
-        if (hero == null) return false;
+        if (hero == null) {
+            return false;
+        }
         Ring target = (Ring) ctx.getTarget();
-        if (!hero.getInventory().getItems().contains(target)) return false;
-        if (target == hero.getEquippedRing()) return false;
+        if (!hero.getInventory().getItems().contains(target)) {
+            return false;
+        }
+        if (target == hero.getEquippedRing()) {
+            return false; // already equipped — nothing to do
+        }
         return true;
     }
 
     @Override
     public void apply(ActionContext ctx) {
-        Hero hero    = ctx.getWorld().getHero();
+        Hero hero = ctx.getWorld().getHero();
         Ring newRing = (Ring) ctx.getTarget();
 
-        // Remove old ring's bonus first
-        Ring old = hero.getEquippedRing();
-        if (old != null) {
-            hero.getStats().modifyBy(StatType.STR, -old.getStrBonus());
+        // Revert the currently-equipped ring's bonus, if any.
+        Ring oldRing = hero.getEquippedRing();
+        if (oldRing != null) {
+            hero.getStats().modifyBy(StatType.STR, -oldRing.getStrBonus());
         }
 
-        // Apply new ring's bonus and update the slot
+        // Apply the new ring's bonus and update the equipped pointer.
         hero.getStats().modifyBy(StatType.STR, newRing.getStrBonus());
         hero.setEquippedRing(newRing);
     }

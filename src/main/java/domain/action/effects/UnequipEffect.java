@@ -16,11 +16,15 @@ public class UnequipEffect implements Effect {
     @Override
     public boolean canApply(ActionContext ctx) {
         Hero hero = ctx.getWorld().getHero();
-        if (hero == null) return false;
+        if (hero == null)
+            return false;
         Object target = ctx.getTarget();
-        if (target instanceof Weapon w)   return w == hero.getEquippedWeapon();
-        if (target instanceof Armor a)    return a == hero.getEquippedArmor();
-        if (target instanceof Ring r)     return r == hero.getEquippedRing();
+        if (target instanceof Weapon w)
+            return w == hero.getEquippedWeapon();
+        if (target instanceof Armor a)
+            return a == hero.getEquippedArmor();
+        if (target instanceof Ring r)
+            return r == hero.getEquippedRing();
         return false;
     }
 

@@ -141,8 +141,7 @@ public class GameObjectFactory {
             }
 
             case "ring": {
-                // Ring stays in inventory when equipped; swapping removes old STR bonus.
-                Ring ring = new Ring(type, GameConfig.RING_STR_BONUS);
+                Ring ring = new Ring(type);
                 ring.addAction(Actions.TAKE);
                 ring.addAction(Actions.EQUIP_RING);
                 ring.addAction(Actions.UNEQUIP);

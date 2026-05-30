@@ -1,20 +1,25 @@
 package domain.gameobjects;
 
+import config.GameConfig;
+
 /**
- * Wearable ring. Stays in inventory when equipped.
- * Equipping adds strBonus to the hero's STR; replacing removes the old
- * bonus first (same swap model as Weapon / Armor).
+ * Equipment item that grants a STR bonus while worn. Equipped via the
+ * WEAR action — see EquipRingEffect for the equip/unequip logic.
+ *
+ * Currently all rings grant a fixed STR bonus from GameConfig. Future
+ * rings could carry per-instance bonus values (a "Ring of Great Strength"
+ * with +5 STR vs a regular ring with +2), which would be a constructor
+ * parameter then.
  */
 public class Ring extends Item {
 
     private final int strBonus;
 
-    public Ring(String type, int strBonus) {
+    public Ring(String type) {
         super(type);
-        this.strBonus = strBonus;
+        this.strBonus = GameConfig.RING_STR_BONUS;
     }
 
-    /** STR points added to the hero when this ring is equipped. */
     public int getStrBonus() {
         return strBonus;
     }
