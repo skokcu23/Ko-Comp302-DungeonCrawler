@@ -14,6 +14,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 
 import UI.registeries.SpriteRegistry;
@@ -24,6 +25,8 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Image;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -84,14 +87,132 @@ public final class ActionMenuPresenter {
         JPanel content = new JPanel();
         content.setLayout(new javax.swing.BoxLayout(content, javax.swing.BoxLayout.Y_AXIS));
         content.setBackground(MENU_BG);
-
         content.add(buildHeader(target));
+
+        // Collect enabled rows so keyboard nav skips disabled ones.
+        List<ActionRow> rows = new java.util.ArrayList<>();
         for (Action action : actions) {
-            content.add(buildActionRow(menu, action, target));
+            ActionContext ctx = new ActionContext(target, hero, world);
+            boolean enabled = action.canExecute(ctx);
+            ActionRow row = new ActionRow(action, target, ctx, enabled);
+            content.add(row.panel);
+            if (enabled)
+                rows.add(row);
         }
 
         menu.add(content);
+
+        // Keyboard selection state — start on the first enabled row.
+        final int[] selected = { rows.isEmpty() ? -1 : 0 };
+        highlight(rows, selected[0]);
+
+        content.setFocusable(true);
+        content.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (rows.isEmpty()) {
+                    if (e.getKeyCode() == KeyEvent.VK_ESCAPE)
+                        menu.setVisible(false);
+                    return;
+                }
+                switch (e.getKeyCode()) {
+                    case KeyEvent.VK_DOWN -> {
+                        selected[0] = (selected[0] + 1) % rows.size();
+                        highlight(rows, selected[0]);
+                    }
+                    case KeyEvent.VK_UP -> {
+                        selected[0] = (selected[0] - 1 + rows.size()) % rows.size();
+                        highlight(rows, selected[0]);
+                    }
+                    case KeyEvent.VK_ENTER -> {
+                        rows.get(selected[0]).activate();
+                        menu.setVisible(false);
+                    }
+                    case KeyEvent.VK_ESCAPE -> menu.setVisible(false);
+                    default -> {
+                    }
+                }
+            }
+        });
+
+        // Rows close the menu when activated by mouse.
+        for (ActionRow row : rows) {
+            row.onActivate = () -> menu.setVisible(false);
+        }
+
         menu.show(parent, x, y);
+        SwingUtilities.invokeLater(content::requestFocusInWindow);
+    }
+
+    /** Applies the selection highlight to row `index`, clears the rest. */
+    private void highlight(List<ActionRow> rows, int index) {
+        for (int i = 0; i < rows.size(); i++) {
+            rows.get(i).panel.setBackground(i == index ? ROW_HOVER : ROW_BG);
+        }
+    }
+
+    /** One selectable action row, tying together its panel and its action. */
+    private class ActionRow {
+        final JPanel panel;
+        final Action action;
+        final ActionContext ctx;
+        final boolean enabled;
+        Runnable onActivate = () -> {
+        }; // set by show() to close the menu
+
+        ActionRow(Action action, Targetable target, ActionContext ctx, boolean enabled) {
+            this.action = action;
+            this.ctx = ctx;
+            this.enabled = enabled;
+            this.panel = buildPanel(target);
+        }
+
+        private JPanel buildPanel(Targetable target) {
+            JPanel row = new JPanel(new BorderLayout(8, 0));
+            row.setBackground(enabled ? ROW_BG : ROW_DISABLED);
+            row.setBorder(new EmptyBorder(0, 12, 0, 12));
+            row.setMaximumSize(new Dimension(MENU_WIDTH, ROW_HEIGHT));
+            row.setPreferredSize(new Dimension(MENU_WIDTH, ROW_HEIGHT));
+
+            JLabel label = new JLabel(buildLabel(action, target, enabled));
+            label.setFont(new Font("Monospaced", enabled ? Font.BOLD : Font.PLAIN, 12));
+            label.setForeground(enabled ? TEXT : TEXT_DIM);
+            row.add(label, BorderLayout.CENTER);
+
+            if (enabled) {
+                JLabel chevron = new JLabel("▸");
+                chevron.setFont(new Font("Monospaced", Font.BOLD, 13));
+                chevron.setForeground(ACCENT);
+                row.add(chevron, BorderLayout.EAST);
+
+                row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                row.addMouseListener(new MouseAdapter() {
+                    @Override
+                    public void mouseEntered(MouseEvent e) {
+                        row.setBackground(ROW_HOVER);
+                    }
+
+                    @Override
+                    public void mouseExited(MouseEvent e) {
+                        row.setBackground(ROW_BG);
+                    }
+
+                    @Override
+                    public void mouseClicked(MouseEvent e) {
+                        activate();
+                    }
+                });
+            }
+            return row;
+        }
+
+        void activate() {
+            if (!enabled)
+                return;
+            action.execute(ctx);
+            onActivate.run();
+            afterAction.run();
+        }
     }
 
     // ─── Header row (target name + sprite) ─────────────────────────────────
