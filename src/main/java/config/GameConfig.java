@@ -233,6 +233,8 @@ public final class GameConfig {
     // Random item types — used by GameObjectFactory for random map fills
     // =====================================================================
     public static final String[] ITEM_TYPES = {
-            "potion", "key", "gem", "sword", "armor", "ring", "scroll", "bow", "food"
+            "potion", "food", "key", "gem", "sword", "bow",
+            "armor", "ring", "scroll", "column", "sword_fancy", "sword_dark", "axe", "hammer", "staff", "dagger",
+            "spear", "magic_staff", "potion_blue", "potion_green", "ring_blue"
     };
 }
