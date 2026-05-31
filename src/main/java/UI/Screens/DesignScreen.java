@@ -5,7 +5,6 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -21,9 +20,7 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.border.EmptyBorder;
 
 import UI.interfaces.Screen;
@@ -243,36 +240,17 @@ public class DesignScreen extends JPanel implements Screen {
         return slot;
     }
 
-    private JButton toolbarButton(String text, Color color, Runnable action) {
-        JButton btn = new JButton(text);
-        btn.setFont(new Font("Monospaced", Font.BOLD, 13));
-        btn.setBackground(color);
-        btn.setForeground(Color.WHITE);
-        btn.setFocusPainted(false);
-        btn.setBorder(BorderFactory.createLineBorder(color.darker(), 1));
-        btn.setOpaque(true);
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setPreferredSize(new Dimension(110, 32));
-        btn.addActionListener(e -> action.run());
-        return btn;
-    }
-
     // ─── Toolbar actions ──────────────────────────────────────────────────
 
     private void onSave() {
-        String name = JOptionPane.showInputDialog(this,
-                "Save map as:", "Save Map", JOptionPane.PLAIN_MESSAGE);
-        if (name == null || name.isBlank())
+        String name = DungeonDialogs.prompt(this, "Save Map", "Enter a name for this map:");
+        if (name == null)
             return;
         try {
-            editor.saveAs(name.trim());
-            JOptionPane.showMessageDialog(this,
-                    "Map saved as \"" + name.trim() + "\".",
-                    "Save", JOptionPane.INFORMATION_MESSAGE);
+            editor.saveAs(name);
+            DungeonDialogs.info(this, "Save", "Map saved as \"" + name + "\".");
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this,
-                    "Save failed: " + ex.getMessage(),
-                    "Save", JOptionPane.ERROR_MESSAGE);
+            DungeonDialogs.info(this, "Save Failed", ex.getMessage());
         }
     }
 
@@ -280,27 +258,38 @@ public class DesignScreen extends JPanel implements Screen {
         List<String> available = gameManager.getPlayManager()
                 .getPersistenceManager().listMapDesigns();
         if (available.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                    "No saved map designs in /maps.",
-                    "Load", JOptionPane.INFORMATION_MESSAGE);
+            DungeonDialogs.info(this, "Load", "No saved map designs found.");
             return;
         }
-        String pick = (String) JOptionPane.showInputDialog(this,
-                "Choose a map to load:", "Load Map",
-                JOptionPane.PLAIN_MESSAGE, null,
-                available.toArray(), available.get(0));
+        String pick = DungeonDialogs.choose(this, "Load Map",
+                "Choose a map to load:", available);
         if (pick == null)
             return;
-
         editor.loadMap(pick);
         mapCanvas.repaint();
+    }
+
+    private void onClear() {
+        boolean ok = DungeonDialogs.confirm(this, "Clear Map",
+                "Remove all objects from the map?");
+        if (!ok)
+            return;
+        editor.clearMap();
+        mapCanvas.repaint();
+    }
+
+    private void onBack() {
+        boolean ok = DungeonDialogs.confirm(this, "Main Menu", "Clear the map");
+        if (ok) {
+            editor.clearMap();
+        }
+        screenManager.showScreen(ScreenManager.ScreenType.MAIN_MENU);
     }
 
     private void onRun() {
         Map current = editor.getCurrentMap();
         if (current == null) {
-            JOptionPane.showMessageDialog(this,
-                    "No map to play.", "Run", JOptionPane.WARNING_MESSAGE);
+            DungeonDialogs.info(this, "Run", "No map to play.");
             return;
         }
         GameScreen gameScreen = (GameScreen) screenManager
@@ -313,20 +302,6 @@ public class DesignScreen extends JPanel implements Screen {
     private void onRandomFill() {
         editor.randomlyPlaceItems(5);
         mapCanvas.repaint();
-    }
-
-    private void onClear() {
-        int choice = JOptionPane.showConfirmDialog(this,
-                "Clear all objects from the map?",
-                "Clear", JOptionPane.YES_NO_OPTION);
-        if (choice != JOptionPane.YES_OPTION)
-            return;
-        editor.clearMap();
-        mapCanvas.repaint();
-    }
-
-    private void onBack() {
-        screenManager.showScreen(ScreenManager.ScreenType.MAIN_MENU);
     }
 
     // ─── Screen lifecycle ─────────────────────────────────────────────────
