@@ -14,13 +14,23 @@ import config.GameConfig;
 public class Ring extends Item {
 
     private final int strBonus;
+    private final int defBonus;
 
     public Ring(String type) {
+        this(type, GameConfig.RING_STR_BONUS, 0);
+    }
+
+    public Ring(String type, int strBonus, int defBonus) {
         super(type);
-        this.strBonus = GameConfig.RING_STR_BONUS;
+        this.strBonus = strBonus;
+        this.defBonus = defBonus;
     }
 
     public int getStrBonus() {
         return strBonus;
+    }
+
+    public int getDefBonus() {
+        return defBonus;
     }
 }

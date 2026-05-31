@@ -20,6 +20,7 @@ import domain.gameobjects.RangedWeapon;
 import domain.gameobjects.Ring;
 import domain.gameobjects.Scroll;
 import domain.gameobjects.Storage;
+import domain.gameobjects.ThrustWeapon;
 import domain.world.Map;
 
 public class GameObjectFactory {
@@ -161,6 +162,155 @@ public class GameObjectFactory {
                 scroll.addAction(Actions.READ_SHADOW_SCROLL);
                 scroll.addAction(Actions.DISCARD);
                 object = scroll;
+                break;
+            }
+
+            case "sword_fancy": {
+                MeleeWeapon swordFancy = new MeleeWeapon(
+                        type,
+                        GameConfig.SWORD_FANCY_ATK,
+                        GameConfig.SWORD_FANCY_COOLDOWN_SECONDS,
+                        GameConfig.MELEE_ARC_RADIUS,
+                        GameConfig.SWORD_FANCY_ARC_HALF_ANGLE_DEG);
+                swordFancy.addAction(Actions.TAKE);
+                swordFancy.addAction(Actions.EQUIP);
+                swordFancy.addAction(Actions.UNEQUIP);
+                swordFancy.addAction(Actions.DISCARD);
+                object = swordFancy;
+                break;
+            }
+
+            case "sword_dark": {
+                MeleeWeapon swordDark = new MeleeWeapon(
+                        type,
+                        GameConfig.SWORD_DARK_ATK,
+                        GameConfig.SWORD_DARK_COOLDOWN_SECONDS);
+                swordDark.addAction(Actions.TAKE);
+                swordDark.addAction(Actions.EQUIP);
+                swordDark.addAction(Actions.UNEQUIP);
+                swordDark.addAction(Actions.DISCARD);
+                object = swordDark;
+                break;
+            }
+
+            case "axe": {
+                MeleeWeapon axe = new MeleeWeapon(
+                        type,
+                        GameConfig.AXE_ATK,
+                        GameConfig.AXE_COOLDOWN_SECONDS,
+                        GameConfig.AXE_ARC_RADIUS,
+                        GameConfig.AXE_ARC_HALF_ANGLE_DEG);
+                axe.addAction(Actions.TAKE);
+                axe.addAction(Actions.EQUIP);
+                axe.addAction(Actions.UNEQUIP);
+                axe.addAction(Actions.DISCARD);
+                object = axe;
+                break;
+            }
+
+            case "hammer": {
+                MeleeWeapon hammer = new MeleeWeapon(
+                        type,
+                        GameConfig.HAMMER_ATK,
+                        GameConfig.HAMMER_COOLDOWN_SECONDS,
+                        GameConfig.HAMMER_ARC_RADIUS,
+                        GameConfig.HAMMER_ARC_HALF_ANGLE_DEG);
+                hammer.addAction(Actions.TAKE);
+                hammer.addAction(Actions.EQUIP);
+                hammer.addAction(Actions.UNEQUIP);
+                hammer.addAction(Actions.DISCARD);
+                object = hammer;
+                break;
+            }
+
+            case "staff": {
+                MeleeWeapon staff = new MeleeWeapon(
+                        type,
+                        GameConfig.STAFF_ATK,
+                        GameConfig.STAFF_COOLDOWN_SECONDS,
+                        GameConfig.STAFF_ARC_RADIUS,
+                        GameConfig.STAFF_ARC_HALF_ANGLE_DEG);
+                staff.addAction(Actions.TAKE);
+                staff.addAction(Actions.EQUIP);
+                staff.addAction(Actions.UNEQUIP);
+                staff.addAction(Actions.DISCARD);
+                object = staff;
+                break;
+            }
+
+            case "dagger": {
+                ThrustWeapon dagger = new ThrustWeapon(
+                        type,
+                        GameConfig.DAGGER_ATK,
+                        GameConfig.DAGGER_COOLDOWN_SECONDS,
+                        GameConfig.DAGGER_THRUST_LENGTH,
+                        GameConfig.DAGGER_THRUST_WIDTH);
+                dagger.addAction(Actions.TAKE);
+                dagger.addAction(Actions.EQUIP);
+                dagger.addAction(Actions.UNEQUIP);
+                dagger.addAction(Actions.DISCARD);
+                object = dagger;
+                break;
+            }
+
+            case "spear": {
+                ThrustWeapon spear = new ThrustWeapon(
+                        type,
+                        GameConfig.SPEAR_ATK,
+                        GameConfig.SPEAR_COOLDOWN_SECONDS,
+                        GameConfig.SPEAR_THRUST_LENGTH,
+                        GameConfig.SPEAR_THRUST_WIDTH);
+                spear.addAction(Actions.TAKE);
+                spear.addAction(Actions.EQUIP);
+                spear.addAction(Actions.UNEQUIP);
+                spear.addAction(Actions.DISCARD);
+                object = spear;
+                break;
+            }
+
+            case "magic_staff": {
+                RangedWeapon magicStaff = new RangedWeapon(
+                        type,
+                        GameConfig.MAGIC_STAFF_ATK,
+                        GameConfig.MAGIC_STAFF_COOLDOWN_SECONDS,
+                        GameConfig.MAGIC_STAFF_PROJECTILE_SPEED,
+                        GameConfig.MAGIC_STAFF_MAX_RANGE);
+                magicStaff.addAction(Actions.TAKE);
+                magicStaff.addAction(Actions.EQUIP);
+                magicStaff.addAction(Actions.UNEQUIP);
+                magicStaff.addAction(Actions.DISCARD);
+                object = magicStaff;
+                break;
+            }
+
+            case "potion_blue": {
+                Consumable manaPot = new Consumable(type);
+                manaPot.addAction(Actions.TAKE);
+                manaPot.addAction(Actions.EAT);
+                manaPot.addAction(Actions.DISCARD);
+                Stats restoreMana = new Stats();
+                restoreMana.setMana(GameConfig.MANA_POTION_RESTORE_AMOUNT);
+                manaPot.setRestoreStats(restoreMana);
+                object = manaPot;
+                break;
+            }
+
+            case "potion_green": {
+                Consumable speedPot = new Consumable(type);
+                speedPot.addAction(Actions.TAKE);
+                speedPot.addAction(Actions.DRINK_SPEED_POTION);
+                speedPot.addAction(Actions.DISCARD);
+                object = speedPot;
+                break;
+            }
+
+            case "ring_blue": {
+                Ring ringBlue = new Ring(type, 0, GameConfig.RING_BLUE_DEF_BONUS);
+                ringBlue.addAction(Actions.TAKE);
+                ringBlue.addAction(Actions.EQUIP_RING);
+                ringBlue.addAction(Actions.UNEQUIP);
+                ringBlue.addAction(Actions.DISCARD);
+                object = ringBlue;
                 break;
             }
 

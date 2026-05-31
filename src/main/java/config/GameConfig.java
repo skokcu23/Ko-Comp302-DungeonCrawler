@@ -78,12 +78,46 @@ public final class GameConfig {
     // =====================================================================
     public static final int SWORD_ATK = 6;
     public static final double SWORD_COOLDOWN_SECONDS = 0.5;
-    // NOTE: was 0.6. Slightly faster to make swordplay feel snappy.
+
+    public static final int SWORD_FANCY_ATK = 5;
+    public static final double SWORD_FANCY_COOLDOWN_SECONDS = 0.35;
+    public static final double SWORD_FANCY_ARC_HALF_ANGLE_DEG = 70.0;
+
+    public static final int SWORD_DARK_ATK = 9;
+    public static final double SWORD_DARK_COOLDOWN_SECONDS = 0.75;
+
+    public static final int AXE_ATK = 8;
+    public static final double AXE_COOLDOWN_SECONDS = 0.7;
+    public static final double AXE_ARC_RADIUS = 1.4 * TILE_SIZE;
+    public static final double AXE_ARC_HALF_ANGLE_DEG = 65.0;
+
+    public static final int HAMMER_ATK = 11;
+    public static final double HAMMER_COOLDOWN_SECONDS = 1.1;
+    public static final double HAMMER_ARC_RADIUS = 1.3 * TILE_SIZE;
+    public static final double HAMMER_ARC_HALF_ANGLE_DEG = 75.0;
+
+    public static final int STAFF_ATK = 4;
+    public static final double STAFF_COOLDOWN_SECONDS = 0.4;
+    public static final double STAFF_ARC_RADIUS = 2.0 * TILE_SIZE;
+    public static final double STAFF_ARC_HALF_ANGLE_DEG = 40.0;
+
+    public static final int DAGGER_ATK = 4;
+    public static final double DAGGER_COOLDOWN_SECONDS = 0.25;
+    public static final double DAGGER_THRUST_LENGTH = 1.5 * TILE_SIZE;
+    public static final double DAGGER_THRUST_WIDTH = 0.5 * TILE_SIZE;
+
+    public static final int SPEAR_ATK = 7;
+    public static final double SPEAR_COOLDOWN_SECONDS = 0.6;
+    public static final double SPEAR_THRUST_LENGTH = 2.5 * TILE_SIZE;
+    public static final double SPEAR_THRUST_WIDTH = 0.6 * TILE_SIZE;
+
+    public static final int MAGIC_STAFF_ATK = 8;
+    public static final double MAGIC_STAFF_COOLDOWN_SECONDS = 1.2;
+    public static final double MAGIC_STAFF_PROJECTILE_SPEED = 300.0;
+    public static final double MAGIC_STAFF_MAX_RANGE = 12 * TILE_SIZE;
 
     public static final int BOW_ATK = 3;
     public static final double BOW_COOLDOWN_SECONDS = 0.9;
-    // NOTE: was 1.0. Bow is ranged + safe distance, so slower than sword
-    // is correct, but 0.9 lets you fire enough arrows to matter.
 
     public static final double BOW_PROJECTILE_SPEED = 520.0;
     public static final double BOW_MAX_RANGE = 8 * TILE_SIZE;
@@ -118,6 +152,11 @@ public final class GameConfig {
 
     public static final int ARMOR_DEF_BONUS = 4;
     public static final int RING_STR_BONUS = 3;
+    public static final int RING_BLUE_DEF_BONUS = 3;
+
+    public static final int MANA_POTION_RESTORE_AMOUNT = 30;
+    public static final double SPEED_POTION_BONUS = 60.0;
+    public static final double SPEED_POTION_DURATION_SECONDS = 8.0;
 
     // =====================================================================
     // Items — Scrolls

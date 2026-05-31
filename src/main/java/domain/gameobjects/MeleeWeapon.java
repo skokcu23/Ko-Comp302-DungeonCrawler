@@ -13,8 +13,20 @@ import domain.character.Character;
  */
 public class MeleeWeapon extends Weapon {
 
+    private final double arcRadius;
+    private final double arcHalfAngleDeg;
+
     public MeleeWeapon(String type, int atk, double cooldownSeconds) {
+        this(type, atk, cooldownSeconds,
+                GameConfig.MELEE_ARC_RADIUS,
+                GameConfig.MELEE_ARC_HALF_ANGLE_DEG);
+    }
+
+    public MeleeWeapon(String type, int atk, double cooldownSeconds,
+                       double arcRadius, double arcHalfAngleDeg) {
         super(type, atk, cooldownSeconds);
+        this.arcRadius = arcRadius;
+        this.arcHalfAngleDeg = arcHalfAngleDeg;
     }
 
     @Override
@@ -24,9 +36,7 @@ public class MeleeWeapon extends Weapon {
         return new Hitbox(
                 attacker,
                 getAtk(),
-                new ArcShape(
-                        GameConfig.MELEE_ARC_RADIUS,
-                        Math.toRadians(GameConfig.MELEE_ARC_HALF_ANGLE_DEG)),
+                new ArcShape(arcRadius, Math.toRadians(arcHalfAngleDeg)),
                 new StaticMotion(),
                 new HitEachOncePolicy(),
                 "melee_arc:" + getType(),
@@ -34,6 +44,6 @@ public class MeleeWeapon extends Weapon {
                 attacker.getY(),
                 angle,
                 GameConfig.MELEE_HITBOX_LIFETIME_SECONDS,
-                true); // blocked by walls
+                true);
     }
 }

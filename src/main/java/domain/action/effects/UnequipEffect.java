@@ -41,6 +41,7 @@ public class UnequipEffect implements Effect {
             hero.setEquippedArmor(null);
         } else if (target instanceof Ring r && r == hero.getEquippedRing()) {
             hero.getStats().modifyBy(StatType.STR, -r.getStrBonus());
+            hero.getStats().modifyBy(StatType.DEF, -r.getDefBonus());
             hero.setEquippedRing(null);
         }
     }

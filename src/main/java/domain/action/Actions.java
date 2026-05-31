@@ -15,6 +15,7 @@ import domain.action.effects.RemoveFromInventoryEffect;
 import domain.action.effects.RemoveItemFromAnywhereEffect;
 import domain.action.effects.RemoveItemFromWorldEffect;
 import domain.action.effects.SpawnCloneEffect;
+import domain.action.effects.SpeedBoostEffect;
 import domain.action.effects.UnequipEffect;
 
 /**
@@ -104,6 +105,15 @@ public final class Actions {
         public static final Action DISCARD = new CompositeAction(
                         "discard",
                         List.of(new DiscardEffect()));
+
+        /**
+         * DRINK_SPEED_POTION — gives the hero a temporary speed boost.
+         * Used by potion_green. Blocked if a speed boost is already active.
+         */
+        public static final Action DRINK_SPEED_POTION = new CompositeAction(
+                        "drink",
+                        List.of(new SpeedBoostEffect(),
+                                        new RemoveItemFromAnywhereEffect()));
 
         /** Hero melee/ranged attack toward a click position. */
         public static final Action HERO_ATTACK = new CompositeAction(

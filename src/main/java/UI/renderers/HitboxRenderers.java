@@ -1,8 +1,10 @@
 package UI.renderers;
 
 import UI.hitboxrenderers.GlowOrbRenderer;
+import UI.hitboxrenderers.MagicStaffRenderer;
 import UI.hitboxrenderers.ProjectileRenderer;
 import UI.hitboxrenderers.SwingingMeleeRenderer;
+import UI.hitboxrenderers.ThrustRenderer;
 import UI.registeries.HitboxRendererRegistry;
 import UI.registeries.SpriteRegistry;
 
@@ -46,6 +48,13 @@ public final class HitboxRenderers {
         // Exact match overrides the prefix above.
         HitboxRendererRegistry.register("projectile:sorcerer",
                 new GlowOrbRenderer(MAGIC_BOLT_COLOR, MAGIC_BOLT_RADIUS));
+
+        // Magic staff orb with particle trail.
+        HitboxRendererRegistry.register("projectile:magic_staff",
+                new MagicStaffRenderer());
+
+        // Dagger and spear thrust animation.
+        HitboxRendererRegistry.registerPrefix("thrust:", new ThrustRenderer());
     }
 
     private HitboxRenderers() {

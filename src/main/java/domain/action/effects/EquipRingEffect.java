@@ -47,14 +47,16 @@ public class EquipRingEffect implements Effect {
         Hero hero = ctx.getWorld().getHero();
         Ring newRing = (Ring) ctx.getTarget();
 
-        // Revert the currently-equipped ring's bonus, if any.
+        // Revert the currently-equipped ring's bonuses, if any.
         Ring oldRing = hero.getEquippedRing();
         if (oldRing != null) {
             hero.getStats().modifyBy(StatType.STR, -oldRing.getStrBonus());
+            hero.getStats().modifyBy(StatType.DEF, -oldRing.getDefBonus());
         }
 
-        // Apply the new ring's bonus and update the equipped pointer.
+        // Apply the new ring's bonuses and update the equipped pointer.
         hero.getStats().modifyBy(StatType.STR, newRing.getStrBonus());
+        hero.getStats().modifyBy(StatType.DEF, newRing.getDefBonus());
         hero.setEquippedRing(newRing);
     }
 }
