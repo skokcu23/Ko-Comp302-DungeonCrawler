@@ -328,11 +328,36 @@ public class PersistenceManager {
     }
 
     private Hero buildHero(HeroDTO dto) {
-        // Phase II responsibility — the existing buildHero stays here
-        // for that work. For now, return null since Phase I doesn't load
-        // game saves from the UI. If your existing implementation does
-        // something more, paste it here.
-        return null;
+        if (dto == null)
+            return null;
+
+        Hero hero = new Hero();
+
+        hero.setX(dto.x);
+        hero.setY(dto.y);
+
+        if (dto.stats != null) {
+            Stats stats = new Stats();
+            stats.setHp(dto.stats.hp);
+            stats.setMana(dto.stats.mana);
+            stats.setStr(dto.stats.str);
+            stats.setDef(dto.stats.def);
+            stats.setEnergy(dto.stats.energy);
+            hero.setStats(stats);
+        }
+
+        if (dto.inventory != null) {
+            for (InventoryItemDTO iDTO : dto.inventory) {
+                GameObject obj = gameObjectFactory.createObject(iDTO.type);
+                if (obj instanceof Item item) {
+                    if (iDTO.name != null)
+                        item.setName(iDTO.name);
+                    hero.getInventory().addItem(item);
+                }
+            }
+        }
+
+        return hero;
     }
 
     private String readFile(String path) {

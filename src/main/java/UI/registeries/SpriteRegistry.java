@@ -120,26 +120,26 @@ public class SpriteRegistry {
         KNIGHT = new BufferedImage[4];
         SORCERER = new BufferedImage[4];
         for (int i = 0; i < 4; i++) {
-            KNIGHT[i] = cropPixel(sheet, i * TILE, 88, TILE, CHARACTER_HEIGHT);
-            HERO[i] = cropPixel(sheet, i * TILE, 152, TILE, CHARACTER_HEIGHT);
-            SORCERER[i] = cropPixel(sheet, i * TILE, 216, TILE, CHARACTER_HEIGHT);
+            KNIGHT[i] = sheet.getSubimage(i * TILE, 88, TILE, CHARACTER_HEIGHT);
+            HERO[i] = sheet.getSubimage(i * TILE, 152, TILE, CHARACTER_HEIGHT);
+            SORCERER[i] = sheet.getSubimage(i * TILE, 216, TILE, CHARACTER_HEIGHT);
         }
-        ARMOR = cropPixel(sheet, 64, 20, TILE, CHARACTER_HEIGHT);
+        ARMOR = sheet.getSubimage(64, 20, TILE, CHARACTER_HEIGHT);
     }
 
     private static void loadItems(BufferedImage sheet) {
         if (sheet == null)
             return;
-        KEY = crop(sheet, 0, 0);
-        KEY_GOLD = crop(sheet, 2, 0);
-        POTION_RED = crop(sheet, 0, 1);
-        POTION_BLUE = crop(sheet, 1, 1);
-        POTION_GREEN = crop(sheet, 2, 1);
-        RING = crop(sheet, 3, 1);
-        RING_BLUE = crop(sheet, 4, 1);
-        GEM = crop(sheet, 5, 1);
-        SCROLL = crop(sheet, 5, 3);
-        SCROLL_ALT = crop(sheet, 2, 3);
+        KEY = sheet.getSubimage(0 * TILE, 0 * TILE, TILE, TILE);
+        KEY_GOLD = sheet.getSubimage(2 * TILE, 0 * TILE, TILE, TILE);
+        POTION_RED = sheet.getSubimage(0 * TILE, 1 * TILE, TILE, TILE);
+        POTION_BLUE = sheet.getSubimage(1 * TILE, 1 * TILE, TILE, TILE);
+        POTION_GREEN = sheet.getSubimage(2 * TILE, 1 * TILE, TILE, TILE);
+        RING = sheet.getSubimage(3 * TILE, 1 * TILE, TILE, TILE);
+        RING_BLUE = sheet.getSubimage(4 * TILE, 1 * TILE, TILE, TILE);
+        GEM = sheet.getSubimage(5 * TILE, 1 * TILE, TILE, TILE);
+        SCROLL = sheet.getSubimage(5 * TILE, 3 * TILE, TILE, TILE);
+        SCROLL_ALT = sheet.getSubimage(2 * TILE, 3 * TILE, TILE, TILE);
     }
 
     private static void loadWeapons(BufferedImage sheet) {
@@ -160,24 +160,24 @@ public class SpriteRegistry {
     private static void loadContainers(BufferedImage sheet) {
         if (sheet == null)
             return;
-        CHEST_CLOSED = crop(sheet, 0, 0);
-        CHEST_OPEN = crop(sheet, 0, 2);
+        CHEST_CLOSED = sheet.getSubimage(0 * TILE, 0 * TILE, TILE, TILE);
+        CHEST_OPEN = sheet.getSubimage(0 * TILE, 2 * TILE, TILE, TILE);
         CRATE = sheet.getSubimage(64, 21, 31, 41);
-        FOOD_BAG = crop(sheet, 3, 4);
-        POTION_BAG = crop(sheet, 3, 5);
+        FOOD_BAG = sheet.getSubimage(3 * TILE, 4 * TILE, TILE, TILE);
+        POTION_BAG = sheet.getSubimage(3 * TILE, 5 * TILE, TILE, TILE);
     }
 
     private static void loadWalls(BufferedImage sheet) {
         if (sheet == null)
             return;
-        WALL_STONE = crop(sheet, 0, 1);
-        FLOOR_STONE = crop(sheet, 0, 4);
+        WALL_STONE = sheet.getSubimage(0 * TILE, 1 * TILE, TILE, TILE);
+        FLOOR_STONE = sheet.getSubimage(0 * TILE, 4 * TILE, TILE, TILE);
 
         CANDLE_FRAMES = new BufferedImage[8];
         CANDLE_BASE_FRAMES = new BufferedImage[8];
         for (int i = 0; i < 8; i++) {
-            CANDLE_FRAMES[i] = crop(sheet, i + 1, 6);
-            CANDLE_BASE_FRAMES[i] = crop(sheet, i + 1, 7);
+            CANDLE_FRAMES[i] = sheet.getSubimage((i + 1) * TILE, 6 * TILE, TILE, TILE);
+            CANDLE_BASE_FRAMES[i] = sheet.getSubimage((i + 1) * TILE, 7 * TILE, TILE, TILE);
         }
         CANDLE_STATIC = sheet.getSubimage(253, 216, 35, 35);
         COLUMN = sheet.getSubimage(383, 168, 37, 63);
@@ -405,16 +405,6 @@ public class SpriteRegistry {
             System.err.println("Failed to load sprite " + path + ": " + e.getMessage());
             return null;
         }
-    }
-
-    /** Cut a TILE×TILE sprite from a sheet by grid column/row. */
-    private static BufferedImage crop(BufferedImage sheet, int col, int row) {
-        return sheet.getSubimage(col * TILE, row * TILE, TILE, TILE);
-    }
-
-    /** Cut a sprite using raw pixel coordinates and explicit size. */
-    public static BufferedImage cropPixel(BufferedImage sheet, int x, int y, int w, int h) {
-        return sheet.getSubimage(x, y, w, h);
     }
 
     private SpriteRegistry() {

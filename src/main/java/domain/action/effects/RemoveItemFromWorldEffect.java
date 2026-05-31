@@ -84,9 +84,6 @@ public class RemoveItemFromWorldEffect implements Effect {
         @Override
         public void remove(World world) {
             chest.getItems().remove(item);
-            if (chest.getItems().isEmpty()) {
-                world.removeMapObject(chest.getTileX(), chest.getTileY());
-            }
         }
     }
 }
