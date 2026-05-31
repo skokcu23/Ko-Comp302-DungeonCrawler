@@ -249,10 +249,31 @@
       "y": 0
     },
     {
+      "name": "gem",
+      "type": "gem",
+      "x": 3,
+      "y": 10
+    },
+    {
       "name": "potion",
       "type": "potion",
       "x": 3,
       "y": 15
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 3,
+      "y": 17,
+      "lockId": "lock_2",
+      "contents": [
+        {
+          "name": "scroll",
+          "type": "scroll",
+          "x": 0,
+          "y": 0
+        }
+      ]
     },
     {
       "name": "wall",
@@ -273,6 +294,13 @@
       "y": 10
     },
     {
+      "name": "key",
+      "type": "key",
+      "x": 4,
+      "y": 21,
+      "unlocks": "lock_2"
+    },
+    {
       "name": "wall",
       "type": "wall",
       "x": 4,
@@ -288,7 +316,15 @@
       "name": "chest",
       "type": "chest",
       "x": 5,
-      "y": 3
+      "y": 3,
+      "contents": [
+        {
+          "name": "scroll",
+          "type": "scroll",
+          "x": 0,
+          "y": 0
+        }
+      ]
     },
     {
       "name": "scroll",
@@ -357,6 +393,12 @@
       "y": 10
     },
     {
+      "name": "armor",
+      "type": "armor",
+      "x": 7,
+      "y": 20
+    },
+    {
       "name": "wall",
       "type": "wall",
       "x": 7,
@@ -414,7 +456,15 @@
       "name": "chest",
       "type": "chest",
       "x": 8,
-      "y": 20
+      "y": 20,
+      "contents": [
+        {
+          "name": "potion",
+          "type": "potion",
+          "x": 0,
+          "y": 0
+        }
+      ]
     },
     {
       "name": "wall",
@@ -463,6 +513,12 @@
       "type": "wall",
       "x": 9,
       "y": 0
+    },
+    {
+      "name": "ring",
+      "type": "ring",
+      "x": 9,
+      "y": 3
     },
     {
       "name": "wall",
@@ -525,10 +581,31 @@
       "y": 0
     },
     {
+      "name": "key",
+      "type": "key",
+      "x": 11,
+      "y": 8,
+      "unlocks": "lock_2"
+    },
+    {
       "name": "wall",
       "type": "wall",
       "x": 11,
       "y": 10
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 11,
+      "y": 22,
+      "contents": [
+        {
+          "name": "potion",
+          "type": "potion",
+          "x": 0,
+          "y": 0
+        }
+      ]
     },
     {
       "name": "wall",
@@ -621,6 +698,34 @@
       "y": 10
     },
     {
+      "name": "chest",
+      "type": "chest",
+      "x": 14,
+      "y": 15,
+      "lockId": "lock_1",
+      "contents": [
+        {
+          "name": "gem",
+          "type": "gem",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "name": "sword",
+          "type": "sword",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 14,
+      "y": 16,
+      "unlocks": "lock_5"
+    },
+    {
       "name": "wall",
       "type": "wall",
       "x": 14,
@@ -675,6 +780,12 @@
       "y": 10
     },
     {
+      "name": "ring",
+      "type": "ring",
+      "x": 15,
+      "y": 29
+    },
+    {
       "name": "wall",
       "type": "wall",
       "x": 15,
@@ -715,6 +826,13 @@
       "type": "wall",
       "x": 17,
       "y": 4
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 17,
+      "y": 11,
+      "unlocks": "lock_1"
     },
     {
       "name": "candle",
@@ -765,12 +883,6 @@
       "y": 4
     },
     {
-      "name": "bow",
-      "type": "bow",
-      "x": 19,
-      "y": 22
-    },
-    {
       "name": "wall",
       "type": "wall",
       "x": 19,
@@ -781,6 +893,12 @@
       "type": "wall",
       "x": 20,
       "y": 0
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 20,
+      "y": 4
     },
     {
       "name": "ring",
@@ -825,6 +943,28 @@
       "y": 20
     },
     {
+      "name": "key",
+      "type": "key",
+      "x": 20,
+      "y": 22,
+      "unlocks": "lock_4"
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 20,
+      "y": 27,
+      "lockId": "lock_2",
+      "contents": [
+        {
+          "name": "scroll",
+          "type": "scroll",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
       "name": "wall",
       "type": "wall",
       "x": 20,
@@ -835,6 +975,12 @@
       "type": "wall",
       "x": 21,
       "y": 0
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 21,
+      "y": 4
     },
     {
       "name": "wall",
@@ -853,12 +999,6 @@
       "type": "wall",
       "x": 22,
       "y": 0
-    },
-    {
-      "name": "armor",
-      "type": "armor",
-      "x": 22,
-      "y": 8
     },
     {
       "name": "wall",
@@ -885,6 +1025,12 @@
       "y": 15
     },
     {
+      "name": "sword",
+      "type": "sword",
+      "x": 22,
+      "y": 26
+    },
+    {
       "name": "wall",
       "type": "wall",
       "x": 22,
@@ -907,6 +1053,12 @@
       "type": "wall",
       "x": 23,
       "y": 15
+    },
+    {
+      "name": "armor",
+      "type": "armor",
+      "x": 23,
+      "y": 19
     },
     {
       "name": "wall",
@@ -951,12 +1103,6 @@
       "y": 0
     },
     {
-      "name": "gem",
-      "type": "gem",
-      "x": 25,
-      "y": 8
-    },
-    {
       "name": "column",
       "type": "column",
       "x": 25,
@@ -966,7 +1112,33 @@
       "name": "chest",
       "type": "chest",
       "x": 25,
-      "y": 25
+      "y": 25,
+      "contents": [
+        {
+          "name": "armor",
+          "type": "armor",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "name": "armor",
+          "type": "armor",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "name": "key",
+          "type": "key",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "sword",
+      "type": "sword",
+      "x": 25,
+      "y": 30
     },
     {
       "name": "wall",
@@ -979,6 +1151,12 @@
       "type": "wall",
       "x": 26,
       "y": 0
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 26,
+      "y": 6
     },
     {
       "name": "column",
@@ -1003,6 +1181,21 @@
       "type": "wall",
       "x": 27,
       "y": 0
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 27,
+      "y": 12,
+      "lockId": "lock_4",
+      "contents": [
+        {
+          "name": "key",
+          "type": "key",
+          "x": 0,
+          "y": 0
+        }
+      ]
     },
     {
       "name": "column",
@@ -1047,6 +1240,12 @@
       "y": 0
     },
     {
+      "name": "scroll",
+      "type": "scroll",
+      "x": 29,
+      "y": 30
+    },
+    {
       "name": "wall",
       "type": "wall",
       "x": 29,
@@ -1074,6 +1273,12 @@
       "name": "wall",
       "type": "wall",
       "x": 30,
+      "y": 19
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 30,
       "y": 21
     },
     {
@@ -1087,12 +1292,6 @@
       "type": "wall",
       "x": 31,
       "y": 0
-    },
-    {
-      "name": "potion",
-      "type": "potion",
-      "x": 31,
-      "y": 8
     },
     {
       "name": "wall",
@@ -1170,6 +1369,18 @@
       "name": "wall",
       "type": "wall",
       "x": 32,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 32,
+      "y": 26
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 32,
       "y": 31
     },
     {
@@ -1182,7 +1393,27 @@
       "name": "wall",
       "type": "wall",
       "x": 33,
+      "y": 17
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 33,
       "y": 21
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 33,
+      "y": 22,
+      "contents": [
+        {
+          "name": "sword",
+          "type": "sword",
+          "x": 0,
+          "y": 0
+        }
+      ]
     },
     {
       "name": "wall",
@@ -1215,10 +1446,32 @@
       "y": 0
     },
     {
+      "name": "chest",
+      "type": "chest",
+      "x": 35,
+      "y": 10,
+      "lockId": "lock_5",
+      "contents": [
+        {
+          "name": "gem",
+          "type": "gem",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
       "name": "wall",
       "type": "wall",
       "x": 35,
       "y": 21
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 35,
+      "y": 30,
+      "unlocks": "lock_1"
     },
     {
       "name": "wall",
@@ -1251,12 +1504,6 @@
       "y": 15
     },
     {
-      "name": "potion",
-      "type": "potion",
-      "x": 37,
-      "y": 18
-    },
-    {
       "name": "wall",
       "type": "wall",
       "x": 37,
@@ -1273,6 +1520,33 @@
       "type": "sword",
       "x": 38,
       "y": 1
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 38,
+      "y": 11,
+      "lockId": "lock_1",
+      "contents": [
+        {
+          "name": "key",
+          "type": "key",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "name": "ring",
+          "type": "ring",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "sword",
+      "type": "sword",
+      "x": 38,
+      "y": 22
     },
     {
       "name": "wall",

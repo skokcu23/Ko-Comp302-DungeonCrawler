@@ -76,11 +76,11 @@ public final class GameConfig {
     // =====================================================================
     // Weapons
     // =====================================================================
-    public static final int SWORD_ATK = 4;
+    public static final int SWORD_ATK = 6;
     public static final double SWORD_COOLDOWN_SECONDS = 0.5;
     // NOTE: was 0.6. Slightly faster to make swordplay feel snappy.
 
-    public static final int BOW_ATK = 2;
+    public static final int BOW_ATK = 3;
     public static final double BOW_COOLDOWN_SECONDS = 0.9;
     // NOTE: was 1.0. Bow is ranged + safe distance, so slower than sword
     // is correct, but 0.9 lets you fire enough arrows to matter.
@@ -106,18 +106,18 @@ public final class GameConfig {
     // =====================================================================
     // Items — Stats and Effects
     // =====================================================================
-    public static final int POTION_HEAL_AMOUNT = 12;
+    public static final int POTION_HEAL_AMOUNT = 16;
     // NOTE: was 5. With HERO_STARTING_HP = 50 and knight hits dealing
     // ~6-10 damage, healing 5 felt almost useless. 12 = a meaningful
     // "drink to survive" choice without trivializing combat.
 
-    public static final int FOOD_ENERGY_AMOUNT = 30;
+    public static final int FOOD_ENERGY_AMOUNT = 35;
     // NOTE: was 5. Food restores energy; given ATTACK_ENERGY_COST = 3 and
     // walking drains energy continuously, 5 barely covered one attack.
     // 30 lets food meaningfully refresh you.
 
-    public static final int ARMOR_DEF_BONUS = 2;
-    public static final int RING_STR_BONUS = 2;
+    public static final int ARMOR_DEF_BONUS = 4;
+    public static final int RING_STR_BONUS = 3;
 
     // =====================================================================
     // Items — Scrolls
@@ -143,12 +143,12 @@ public final class GameConfig {
     // =====================================================================
     // Enemies — Knight
     // =====================================================================
-    public static final int KNIGHT_STARTING_HP = 25;
-    public static final int KNIGHT_DEF = 1; // armor reduces incoming by 1
-    public static final int KNIGHT_BASE_ATK = 4; // spec: 4HP damage
+    public static final int KNIGHT_STARTING_HP = 60;
+    public static final int KNIGHT_DEF = 10; // armor reduces incoming by 1
+    public static final int KNIGHT_BASE_ATK = 10; // spec: 4HP damage
     // Note: was duplicated as KNIGHT_DAMAGE elsewhere. Single name now.
     public static final int KNIGHT_VISION_RANGE = 5; // spec: 5 tiles
-    public static final double KNIGHT_ATTACK_COOLDOWN_SECONDS = 1.5;
+    public static final double KNIGHT_ATTACK_COOLDOWN_SECONDS = 1.2;
     // NOTE: was 3.0. The knight at 3s attacks once every three seconds,
     // which makes them feel passive (just a moving target). 1.5s gives
     // them rhythm — fast enough to feel threatening, slow enough to
@@ -156,19 +156,19 @@ public final class GameConfig {
 
     public static final double KNIGHT_ARC_RADIUS = 1.4 * TILE_SIZE;
 
-    public static final double ENEMY_SPEED = 100.0; // pixels per second
+    public static final double ENEMY_SPEED = 130.0; // pixels per second
     public static final double DIAGONAL_FACTOR = 0.7071; // 1 / sqrt(2)
 
     // =====================================================================
     // Enemies — Sorcerer
     // =====================================================================
-    public static final int SORCERER_STARTING_HP = 15;
-    public static final int SORCERER_PROJECTILE_DAMAGE = 10;
+    public static final int SORCERER_STARTING_HP = 40;
+    public static final int SORCERER_PROJECTILE_DAMAGE = 25;
     // NOTE: was 10. Spec says 8HP damage (page 8).
-    public static final int SORCERER_PROJECTILE_INTERVAL_SECONDS = 5; // spec
+    public static final int SORCERER_PROJECTILE_COOLDOWN_SECONDS = 2; // spec
     public static final int SORCERER_TELEPORT_INTERVAL_SECONDS = 7; // spec
     public static final double SORCERER_TELEPORT_CHANCE = 0.50; // spec
-    public static final int SORCERER_ATTACK_RANGE = 8; // tiles; design choice
+    public static final int SORCERER_ATTACK_RANGE = 10; // tiles; design choice
 
     // =====================================================================
     // Containers

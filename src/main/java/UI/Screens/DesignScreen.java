@@ -287,6 +287,7 @@ public class DesignScreen extends JPanel implements Screen {
     }
 
     private void onRun() {
+        gameManager.resetSession();
         Map current = editor.getCurrentMap();
         if (current == null) {
             DungeonDialogs.info(this, "Run", "No map to play.");

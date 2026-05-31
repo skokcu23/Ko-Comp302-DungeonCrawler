@@ -1,4 +1,5 @@
 package domain.character.enemy.ai;
+
 import java.util.Random;
 import config.GameConfig;
 import domain.character.Character;
@@ -37,6 +38,7 @@ public class SorcererStrategy implements AIStrategy {
     private double projectileCooldown = 5.0;
     private double teleportCooldown = 7.0;
     private long lastUpdateTime = System.nanoTime();
+
     @Override
     public void updateAI(Enemy self, World world) {
         // Sorcerer doesn't walk, so we always zero linear velocity.
@@ -50,23 +52,21 @@ public class SorcererStrategy implements AIStrategy {
         // When combat lands, the AIStrategy interface will likely gain a
         // deltaTime parameter — at which point sorcerer's timers tick
         // and tryFireProjectile / tryTeleport are invoked when ready.
-        
-
 
         long now = System.nanoTime();
         double deltaTime = (now - lastUpdateTime) / 1_000_000_000.0;
         lastUpdateTime = now;
         projectileCooldown -= deltaTime;
-        
+
         teleportCooldown -= deltaTime;
         if (projectileCooldown <= 0) {
             tryFireProjectile(self, world);
-            projectileCooldown = GameConfig.SORCERER_PROJECTILE_INTERVAL_SECONDS;
+            projectileCooldown = GameConfig.SORCERER_PROJECTILE_COOLDOWN_SECONDS;
         }
         if (teleportCooldown <= 0 && pickNearestTarget(self, world) == null) {
-            
-                tryTeleport(self, world);
-            
+
+            tryTeleport(self, world);
+
             teleportCooldown = GameConfig.SORCERER_TELEPORT_INTERVAL_SECONDS;
         }
     }
@@ -114,18 +114,17 @@ public class SorcererStrategy implements AIStrategy {
         // 3. If random < 0.5, pick a random empty tile from the map
         // and self.placeAtTile(x, y).
         List<int[]> emptyTiles = world.getMap().getEmptyTiles();
-        if (emptyTiles.isEmpty()) return;
-        
+        if (emptyTiles.isEmpty())
+            return;
+
         int[] tile = emptyTiles.get(getRandom(emptyTiles.size()));
         self.placeAtTile(tile[0], tile[1]);
-       
 
     }
-    private int getRandom(int l){
+
+    private int getRandom(int l) {
         Random rand = new Random();
         return rand.nextInt(l);
-
-        
 
     }
 
@@ -136,7 +135,6 @@ public class SorcererStrategy implements AIStrategy {
      * Differs from KnightMeleeStrategy.pickTarget by skipping the
      * KNIGHT_VISION_RANGE filter.
      */
-
 
     private Character pickNearestTarget(Enemy self, World world) {
         Character best = null;
