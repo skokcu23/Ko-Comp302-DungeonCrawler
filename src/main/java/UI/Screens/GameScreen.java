@@ -40,6 +40,7 @@ public class GameScreen extends JPanel
     private GameManager gameManager;
     private ScreenManager screenManager;
     private GameState currentState;
+    private JPopupMenu activeActionMenu;
 
     private final AnimationManager anim = new AnimationManager();
     private final GameRenderer renderer = new GameRenderer(anim);
@@ -216,6 +217,13 @@ public class GameScreen extends JPanel
 
     @Override
     public void mousePressed(MouseEvent e) {
+        // If an action menu is already open, a click anywhere closes it
+        // instead of opening another. Toggle behavior.
+        if (activeActionMenu != null && activeActionMenu.isVisible()) {
+            activeActionMenu.setVisible(false);
+            activeActionMenu = null;
+            return;
+        }
 
         int mx = e.getX();
         int my = e.getY();
@@ -258,7 +266,7 @@ public class GameScreen extends JPanel
     private void showActionMenu(int x, int y, Targetable target, List<Action> actions) {
         Hero hero = gameManager.getPlayManager().getHero();
         World world = gameManager.getPlayManager();
-        new ActionMenuPresenter(hero, world, this::repaint)
+        activeActionMenu = new ActionMenuPresenter(hero, world, this::repaint)
                 .show(this, x, y, target, actions);
     }
 

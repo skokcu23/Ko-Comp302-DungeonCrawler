@@ -78,7 +78,7 @@ public final class ActionMenuPresenter {
      * Shows the action menu for a target at position (x, y), anchored to
      * the given component.
      */
-    public void show(JComponent parent, int x, int y,
+    public JPopupMenu show(JComponent parent, int x, int y,
             Targetable target, List<Action> actions) {
         JPopupMenu menu = new JPopupMenu();
         menu.setBorder(BorderFactory.createLineBorder(ACCENT, 2));
@@ -142,6 +142,7 @@ public final class ActionMenuPresenter {
 
         menu.show(parent, x, y);
         SwingUtilities.invokeLater(content::requestFocusInWindow);
+        return menu; // NEW
     }
 
     /** Applies the selection highlight to row `index`, clears the rest. */
