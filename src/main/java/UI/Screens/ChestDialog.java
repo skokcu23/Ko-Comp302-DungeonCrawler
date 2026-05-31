@@ -1,6 +1,8 @@
 package UI.Screens;
 
 import controller.GameManager;
+import domain.action.ActionContext;
+import domain.action.Actions;
 import domain.character.Hero;
 import domain.gameobjects.Chest;
 import domain.gameobjects.Item;
@@ -13,6 +15,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 
 import UI.registeries.SpriteRegistry;
 
@@ -22,10 +25,7 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -168,7 +168,15 @@ public class ChestDialog extends JDialog {
 
             @Override
             public void mouseClicked(MouseEvent e) {
-                actionMenu.show(slot, e.getX(), e.getY(), item, item.getInteractions());
+                if (SwingUtilities.isRightMouseButton(e)) {
+                    actionMenu.show(slot, e.getX(), e.getY(), item, item.getInteractions());
+                } else {
+                    ActionContext ctx = new ActionContext(item, hero, world);
+                    if (Actions.TAKE.canExecute(ctx)) {
+                        Actions.TAKE.execute(ctx);
+                        refresh();
+                    }
+                }
             }
         });
         return slot;

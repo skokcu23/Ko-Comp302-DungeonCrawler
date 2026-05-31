@@ -42,6 +42,10 @@ public class MainMenuScreen extends JPanel implements Screen {
         buttons.add(menuButton("New Game", () -> startNewGame()));
         buttons.add(Box.createVerticalStrut(15));
 
+        buttons.add(menuButton("Design",
+                () -> screenManager.showScreen(ScreenManager.ScreenType.DESIGN)));
+        buttons.add(Box.createVerticalStrut(15));
+
         buttons.add(menuButton("Load Game",
                 () -> screenManager.showScreen(ScreenManager.ScreenType.LOAD_GAME)));
         buttons.add(Box.createVerticalStrut(15));
@@ -73,7 +77,8 @@ public class MainMenuScreen extends JPanel implements Screen {
     }
 
     private void startNewGame() {
-        screenManager.showScreen(ScreenType.DESIGN);
+        gameManager.startGame();
+        screenManager.showScreen(ScreenType.GAME);
     }
 
     @Override
