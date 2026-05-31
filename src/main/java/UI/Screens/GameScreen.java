@@ -1,14 +1,9 @@
 package UI.Screens;
 
 import domain.action.Action;
-import domain.action.ActionContext;
-import domain.action.Actions;
 import domain.action.ClickResult;
 import domain.character.Hero;
 import domain.character.Character;
-import domain.gameobjects.Chest;
-import domain.gameobjects.GameObject;
-import domain.gameobjects.Item;
 import UI.interfaces.GameListener;
 import UI.interfaces.Screen;
 import UI.managers.AnimationManager;
@@ -21,8 +16,6 @@ import domain.world.Targetable;
 import domain.world.World;
 import config.GameConfig;
 import controller.GameManager;
-import controller.PlayManager;
-
 import javax.swing.*;
 
 import java.util.List;
@@ -41,6 +34,8 @@ public class GameScreen extends JPanel
     private ScreenManager screenManager;
     private GameState currentState;
     private JPopupMenu activeActionMenu;
+    private long menuClosedAtMs = 0; // NEW — timestamp of last menu dismissal
+    private static final long MENU_CLICK_GRACE_MS = 120; // swallow clicks this soon after close
 
     private final AnimationManager anim = new AnimationManager();
     private final GameRenderer renderer = new GameRenderer(anim);
@@ -217,11 +212,19 @@ public class GameScreen extends JPanel
 
     @Override
     public void mousePressed(MouseEvent e) {
-        // If an action menu is already open, a click anywhere closes it
-        // instead of opening another. Toggle behavior.
+        // Explicit toggle: clicking while a menu is visibly open closes it.
         if (activeActionMenu != null && activeActionMenu.isVisible()) {
             activeActionMenu.setVisible(false);
             activeActionMenu = null;
+            return;
+        }
+
+        // Click-away dismissal: Swing hides the popup on this same click
+        // before mousePressed runs, so the toggle check above misses it.
+        // Swallow any click that lands within the grace window after a menu
+        // closed — this prevents the dismissing click from also attacking
+        // and wasting energy.
+        if (System.currentTimeMillis() - menuClosedAtMs < MENU_CLICK_GRACE_MS) {
             return;
         }
 
@@ -268,6 +271,25 @@ public class GameScreen extends JPanel
         World world = gameManager.getPlayManager();
         activeActionMenu = new ActionMenuPresenter(hero, world, this::repaint)
                 .show(this, x, y, target, actions);
+
+        // Record when this menu closes, so the dismissing click doesn't also
+        // trigger an attack. Covers all close paths: selection, escape, and
+        // click-away.
+        activeActionMenu.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+            @Override
+            public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {
+            }
+
+            @Override
+            public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {
+                menuClosedAtMs = System.currentTimeMillis();
+            }
+
+            @Override
+            public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) {
+                menuClosedAtMs = System.currentTimeMillis();
+            }
+        });
     }
 
     @Override
