@@ -49,7 +49,8 @@ public class DesignScreen extends JPanel implements Screen {
     private static final String[] PALETTE_TYPES = {
             "wall", "column", "candle", "crate", "chest",
             "potion", "food", "key", "gem", "sword", "bow",
-            "armor", "ring", "scroll", "column"
+            "armor", "ring", "scroll", "column", "sword_fancy", "sword_dark", "axe", "hammer", "staff", "dagger",
+            "spear", "magic_staff", "potion_blue", "potion_green", "ring_blue"
     };
 
     private final ScreenManager screenManager;

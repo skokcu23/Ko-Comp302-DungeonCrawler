@@ -154,6 +154,7 @@ public class SpriteRegistry {
         SPEAR = sheet.getSubimage(119, 256, 49, 60);
         HAMMER = sheet.getSubimage(27, 76, 42, 48);
         MAGIC_STAFF = sheet.getSubimage(88, 255, 49, 61);
+        STAFF = sheet.getSubimage(56, 255, 49, 61);
         ARROW = sheet.getSubimage(155, 277, 41, 42);
     }
 
