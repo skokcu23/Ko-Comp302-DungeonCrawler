@@ -6,9 +6,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import config.GameConfig;
 import domain.action.Actions;
-import domain.action.CompositeAction;
-import domain.action.effects.OpenContainerEffect;
-import domain.action.effects.UnlockChestEffect;
 import domain.character.Stats;
 import domain.gameobjects.Armor;
 import domain.gameobjects.Chest;

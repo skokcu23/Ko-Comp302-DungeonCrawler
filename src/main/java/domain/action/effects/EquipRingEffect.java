@@ -30,21 +30,16 @@ public class EquipRingEffect implements Effect {
 
     @Override
     public boolean canApply(ActionContext ctx) {
-        if (!(ctx.getTarget() instanceof Ring)) {
+        if (!(ctx.getTarget() instanceof Ring target))
             return false;
-        }
         Hero hero = ctx.getWorld().getHero();
-        if (hero == null) {
+        if (hero == null)
             return false;
-        }
-        Ring target = (Ring) ctx.getTarget();
-        if (!hero.getInventory().getItems().contains(target)) {
-            return false;
-        }
-        if (target == hero.getEquippedRing()) {
-            return false; // already equipped — nothing to do
-        }
-        return true;
+        if (target == hero.getEquippedRing())
+            return false; // already equipped
+
+        boolean inInventory = hero.getInventory().getItems().contains(target);
+        return inInventory || !hero.getInventory().isFull();
     }
 
     @Override

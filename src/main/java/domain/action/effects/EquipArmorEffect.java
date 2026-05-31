@@ -30,13 +30,16 @@ public class EquipArmorEffect implements Effect {
 
     @Override
     public boolean canApply(ActionContext ctx) {
-        if (!(ctx.getTarget() instanceof Armor))
+        if (!(ctx.getTarget() instanceof Armor target))
             return false;
         Hero hero = ctx.getWorld().getHero();
         if (hero == null)
             return false;
+        if (target == hero.getEquippedArmor())
+            return false; // already equipped
 
-        return true;
+        boolean inInventory = hero.getInventory().getItems().contains(target);
+        return inInventory || !hero.getInventory().isFull();
     }
 
     @Override
