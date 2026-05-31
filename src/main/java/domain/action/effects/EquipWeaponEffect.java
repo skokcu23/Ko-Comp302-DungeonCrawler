@@ -36,25 +36,17 @@ public class EquipWeaponEffect implements Effect {
 
     @Override
     public boolean canApply(ActionContext ctx) {
-        // Was: target instanceof Item.
-        // Now: target must be a Weapon — type system guarantees you can't
-        // equip a potion or scroll. This is the type-safety win from item
-        // polymorphism.
-        if (!(ctx.getTarget() instanceof Weapon)) {
+        if (!(ctx.getTarget() instanceof Weapon target))
             return false;
-        }
         Hero hero = ctx.getWorld().getHero();
-        if (hero == null) {
+        if (hero == null)
             return false;
-        }
-        Weapon target = (Weapon) ctx.getTarget();
-        if (!hero.getInventory().getItems().contains(target)) {
-            return false;
-        }
-        if (target == hero.getEquippedWeapon()) {
-            return false;
-        }
-        return true;
+        if (target == hero.getEquippedWeapon())
+            return false; // already equipped
+
+        // Accept if it's in inventory OR can be brought in (equip-from-ground).
+        boolean inInventory = hero.getInventory().getItems().contains(target);
+        return inInventory || !hero.getInventory().isFull();
     }
 
     @Override

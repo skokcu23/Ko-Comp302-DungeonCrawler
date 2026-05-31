@@ -6,12 +6,14 @@ import config.GameConfig;
 import domain.action.effects.AddToInventoryEffect;
 import domain.action.effects.AttackEffect;
 import domain.action.effects.ConsumeStatBonusEffect;
+import domain.action.effects.EnsureInInventoryEffect;
 import domain.action.effects.EquipArmorEffect;
 import domain.action.effects.EquipRingEffect;
 import domain.action.effects.EquipWeaponEffect;
 import domain.action.effects.OpenChestEffect;
 import domain.action.effects.RemoveFromInventoryEffect;
 import domain.action.effects.RemoveFromMapEffect;
+import domain.action.effects.RemoveItemFromAnywhereEffect;
 import domain.action.effects.RemoveItemFromWorldEffect;
 import domain.action.effects.SpawnCloneEffect;
 import domain.action.effects.UnequipEffect;
@@ -35,7 +37,7 @@ public final class Actions {
         public static final Action EAT = new CompositeAction(
                         "eat",
                         List.of(new ConsumeStatBonusEffect(),
-                                        new RemoveFromInventoryEffect()));
+                                        new RemoveItemFromAnywhereEffect()));
 
         /**
          * WEAR — equips armor or a ring. Uses the same ConsumeStatBonusEffect
@@ -46,19 +48,20 @@ public final class Actions {
         public static final Action WEAR = new CompositeAction(
                         "wear",
                         List.of(new ConsumeStatBonusEffect(),
-                                        new RemoveFromInventoryEffect()));
+                                        new RemoveItemFromAnywhereEffect()));
 
         public static final Action EQUIP = new CompositeAction(
                         "equip",
-                        List.of(new EquipWeaponEffect()));
-
+                        List.of(new EnsureInInventoryEffect(),
+                                        new EquipWeaponEffect()));
         /**
          * EQUIP_ARMOR — equips an Armor piece into the armor slot.
          * Stays in inventory; replaces old armor and reverses its DEF bonus.
          */
         public static final Action EQUIP_ARMOR = new CompositeAction(
                         "equip",
-                        List.of(new EquipArmorEffect()));
+                        List.of(new EnsureInInventoryEffect(),
+                                        new EquipArmorEffect()));
 
         /**
          * EQUIP_RING — equips a Ring into the ring slot.
