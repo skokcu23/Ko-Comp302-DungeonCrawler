@@ -243,7 +243,7 @@ public class GameScreen extends JPanel
             int slotSz = 40;
             int col = (hudX - 10) / slotSz;
             int row = (my - 170) / slotSz;
-            if (col >= 0 && col < 4 && row >= 0 && row < 2) {
+            if (col >= 0 && col < 4 && row >= 0 && row < GameConfig.INVENTORY_MAX_SIZE / 4) {
                 ClickResult inv = gameManager.inventoryItemClicked(row * 4 + col);
                 if (inv.isValid())
                     showActionMenu(mx, my, inv.getTarget(), inv.getActions());
