@@ -6,6 +6,7 @@ import config.GameConfig;
 import domain.action.effects.AddToInventoryEffect;
 import domain.action.effects.AttackEffect;
 import domain.action.effects.ConsumeStatBonusEffect;
+import domain.action.effects.DiscardEffect;
 import domain.action.effects.EnsureInInventoryEffect;
 import domain.action.effects.EquipArmorEffect;
 import domain.action.effects.EquipRingEffect;
@@ -90,6 +91,10 @@ public final class Actions {
         public static final Action UNEQUIP = new CompositeAction(
                         "unequip",
                         List.of(new UnequipEffect()));
+
+        public static final Action DISCARD = new CompositeAction(
+                        "discard",
+                        List.of(new DiscardEffect()));
 
         public static final Action HERO_ATTACK = new CompositeAction(
                         "attack",

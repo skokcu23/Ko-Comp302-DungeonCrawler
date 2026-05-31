@@ -76,6 +76,7 @@ public class GameObjectFactory {
                 Consumable potion = new Consumable(type);
                 potion.addAction(Actions.TAKE);
                 potion.addAction(Actions.EAT);
+                potion.addAction(Actions.DISCARD);
                 Stats heal = new Stats();
                 heal.setHp(GameConfig.POTION_HEAL_AMOUNT);
                 potion.setRestoreStats(heal);
@@ -87,6 +88,7 @@ public class GameObjectFactory {
                 Consumable food = new Consumable(type);
                 food.addAction(Actions.TAKE);
                 food.addAction(Actions.EAT);
+                food.addAction(Actions.DISCARD);
                 Stats nourish = new Stats();
                 nourish.setEnergy(GameConfig.FOOD_ENERGY_AMOUNT);
                 food.setRestoreStats(nourish);
@@ -95,13 +97,16 @@ public class GameObjectFactory {
             }
 
             case "key":
-                object = new Key(type);
-                object.addAction(Actions.TAKE);
+                Key key = new Key(type);
+                key.addAction(Actions.TAKE);
+                key.addAction(Actions.DISCARD);
+                object = key;
                 break;
 
             case "gem":
                 object = new GenericItem(type);
                 object.addAction(Actions.TAKE);
+                object.addAction(Actions.DISCARD);
                 break;
 
             case "sword": {
@@ -112,6 +117,7 @@ public class GameObjectFactory {
                 sword.addAction(Actions.TAKE);
                 sword.addAction(Actions.EQUIP);
                 sword.addAction(Actions.UNEQUIP);
+                sword.addAction(Actions.DISCARD);
                 object = sword;
                 break;
             }
@@ -126,6 +132,7 @@ public class GameObjectFactory {
                 bow.addAction(Actions.TAKE);
                 bow.addAction(Actions.EQUIP);
                 bow.addAction(Actions.UNEQUIP);
+                bow.addAction(Actions.DISCARD);
                 object = bow;
                 break;
             }
@@ -136,6 +143,7 @@ public class GameObjectFactory {
                 armor.addAction(Actions.TAKE);
                 armor.addAction(Actions.EQUIP_ARMOR);
                 armor.addAction(Actions.UNEQUIP);
+                armor.addAction(Actions.DISCARD);
                 object = armor;
                 break;
             }
@@ -145,6 +153,7 @@ public class GameObjectFactory {
                 ring.addAction(Actions.TAKE);
                 ring.addAction(Actions.EQUIP_RING);
                 ring.addAction(Actions.UNEQUIP);
+                ring.addAction(Actions.DISCARD);
                 object = ring;
                 break;
             }
@@ -153,6 +162,7 @@ public class GameObjectFactory {
                 Scroll scroll = new Scroll(type);
                 scroll.addAction(Actions.TAKE);
                 scroll.addAction(Actions.READ_SHADOW_SCROLL);
+                scroll.addAction(Actions.DISCARD);
                 object = scroll;
                 break;
             }
