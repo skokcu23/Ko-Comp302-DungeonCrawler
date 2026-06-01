@@ -85,6 +85,7 @@ public class SpriteRegistry {
     // Tiles and static decor
     public static BufferedImage FLOOR_STONE;
     public static BufferedImage WALL_STONE;
+    public static BufferedImage SEARCHABLE_LOCATION;
     public static BufferedImage CANDLE_STATIC;
     public static BufferedImage COLUMN;
 
@@ -182,6 +183,7 @@ public class SpriteRegistry {
         }
         CANDLE_STATIC = sheet.getSubimage(253, 216, 35, 35);
         COLUMN = sheet.getSubimage(383, 168, 37, 63);
+        SEARCHABLE_LOCATION = sheet.getSubimage(672, 159, 32, 32);
     }
 
     // ───────────────────────────────────────────────────────────────────────
@@ -272,6 +274,8 @@ public class SpriteRegistry {
                 return CANDLE_STATIC;
             case "chest":
                 return CHEST_CLOSED;
+            case "searchable":
+                return SEARCHABLE_LOCATION;
             default:
                 return null;
         }
@@ -385,6 +389,8 @@ public class SpriteRegistry {
                 return new java.awt.Color(110, 100, 90);
             case "candle":
                 return new java.awt.Color(255, 200, 60);
+            case "searchable":
+                return new java.awt.Color(70, 90, 110);
             default:
                 return new java.awt.Color(140, 140, 160);
         }

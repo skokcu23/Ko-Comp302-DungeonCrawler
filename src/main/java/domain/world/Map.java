@@ -8,6 +8,7 @@ import domain.character.Character;
 import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.Obstacle;
+import domain.gameobjects.SearchableLocation;
 import domain.gameobjects.Storage;
 
 public class Map {
@@ -178,6 +179,8 @@ public class Map {
         if (grid[x][y] instanceof Chest)
             return false;
         if (grid[x][y] instanceof Storage)
+            return false;
+        if (grid[x][y] instanceof SearchableLocation)
             return false;
         return true;
     }

@@ -14,6 +14,7 @@ import domain.action.effects.OpenChestEffect;
 import domain.action.effects.RemoveFromInventoryEffect;
 import domain.action.effects.RemoveItemFromAnywhereEffect;
 import domain.action.effects.RemoveItemFromWorldEffect;
+import domain.action.effects.SearchEffect;
 import domain.action.effects.SpawnCloneEffect;
 import domain.action.effects.SpeedBoostEffect;
 import domain.action.effects.UnequipEffect;
@@ -119,6 +120,11 @@ public final class Actions {
         public static final Action HERO_ATTACK = new CompositeAction(
                         "attack",
                         List.of(new AttackEffect()));
+
+        /** SEARCH — reveals a hidden item in a searchable location, if any. */
+        public static final Action SEARCH = new CompositeAction(
+                        "search",
+                        List.of(new SearchEffect()));
 
         private Actions() {
         }

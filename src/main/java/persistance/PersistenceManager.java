@@ -12,6 +12,7 @@ import domain.gameobjects.Inventory;
 import domain.gameobjects.Item;
 import domain.gameobjects.Key;
 import domain.gameobjects.Ring;
+import domain.gameobjects.SearchableLocation;
 import domain.gameobjects.Weapon;
 import domain.world.Map;
 import factory.GameObjectFactory;
@@ -137,6 +138,17 @@ public class PersistenceManager {
                     GameObject inner = buildObject(itemDTO);
                     if (inner instanceof Item item) {
                         chest.getItems().add(item);
+                    }
+                }
+            }
+        }
+        if (obj instanceof SearchableLocation loc) {
+            loc.setSearched(dto.searched);
+            if (dto.contents != null) {
+                for (GameObjectDTO itemDTO : dto.contents) {
+                    GameObject inner = buildObject(itemDTO);
+                    if (inner instanceof Item item) {
+                        loc.getItems().add(item);
                     }
                 }
             }
@@ -294,6 +306,13 @@ public class PersistenceManager {
                 dto.contents.add(toObjectDTO(item));
             }
         }
+        if (obj instanceof SearchableLocation loc) {
+            dto.searched = loc.isSearched();
+            dto.contents = new ArrayList<>();
+            for (Item item : loc.getItems()) {
+                dto.contents.add(toObjectDTO(item));
+            }
+        }
         if (obj instanceof Key key) {
             dto.unlocks = key.getUnlocks();
         }
@@ -321,8 +340,8 @@ public class PersistenceManager {
             iDTO.name = item.getName();
             iDTO.type = item.getType();
             iDTO.equipped = (item == hero.getEquippedWeapon())
-                         || (item == hero.getEquippedArmor())
-                         || (item == hero.getEquippedRing());
+                    || (item == hero.getEquippedArmor())
+                    || (item == hero.getEquippedRing());
             dto.inventory.add(iDTO);
         }
 
@@ -364,9 +383,12 @@ public class PersistenceManager {
                 hero.getInventory().addItem(item);
                 // Restore equipped state
                 if (iDTO.equipped) {
-                    if (item instanceof Weapon w)      hero.setEquippedWeapon(w);
-                    else if (item instanceof Armor a)  hero.setEquippedArmor(a);
-                    else if (item instanceof Ring r)   hero.setEquippedRing(r);
+                    if (item instanceof Weapon w)
+                        hero.setEquippedWeapon(w);
+                    else if (item instanceof Armor a)
+                        hero.setEquippedArmor(a);
+                    else if (item instanceof Ring r)
+                        hero.setEquippedRing(r);
                 }
             }
         }

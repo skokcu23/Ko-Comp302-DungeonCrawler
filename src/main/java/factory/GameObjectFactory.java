@@ -19,6 +19,7 @@ import domain.gameobjects.Obstacle;
 import domain.gameobjects.RangedWeapon;
 import domain.gameobjects.Ring;
 import domain.gameobjects.Scroll;
+import domain.gameobjects.SearchableLocation;
 import domain.gameobjects.Storage;
 import domain.gameobjects.ThrustWeapon;
 import domain.world.Map;
@@ -314,6 +315,12 @@ public class GameObjectFactory {
                 break;
             }
 
+            case "searchable": {
+                SearchableLocation loc = new SearchableLocation(type);
+                loc.addAction(Actions.SEARCH);
+                object = loc;
+                break;
+            }
             default:
                 object = new GameObject();
                 break;
@@ -393,6 +400,22 @@ public class GameObjectFactory {
             if (loot instanceof Item item) {
                 chest.getItems().add(item);
             }
+        }
+    }
+
+    /** Fills a searchable location with random loot, same mechanic as chests. */
+    public void fillSearchableRandomly(SearchableLocation loc) {
+        java.util.Random random = new java.util.Random();
+        GameObject seed = createRandomItem(1).get(0);
+        if (seed instanceof Item seedItem)
+            loc.getItems().add(seedItem);
+        while (true) {
+            int roll = random.nextInt(GameConfig.CONTAINER_FILL_MAX_ROLL) + 1;
+            if (roll < GameConfig.CONTAINER_FILL_THRESHOLD)
+                break;
+            GameObject loot = createRandomItem(1).get(0);
+            if (loot instanceof Item item)
+                loc.getItems().add(item);
         }
     }
 }

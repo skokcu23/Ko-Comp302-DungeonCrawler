@@ -15,6 +15,7 @@ import domain.combat.Hitbox;
 import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.Item;
+import domain.gameobjects.SearchableLocation;
 import domain.world.Map;
 import domain.world.World;
 import domain.character.Character;
@@ -79,7 +80,7 @@ public class PlayManager implements World {
      */
     public void startGameWithMap(Map map) {
         reset();
-        fillEmptyChests(map); // ensure no chest is a dud
+        fillEmptyContainers(map); // ensure no chest is a dud
         List<Character> characters = characterFactory.initializeCharacters();
         this.currentMap = map;
         currentMap.placeCharacter(characters);
@@ -94,18 +95,14 @@ public class PlayManager implements World {
         initializeSubsystems();
     }
 
-    /**
-     * Fills any empty chest on the map with random loot. Covers chests the
-     * designer placed by hand (which start empty) so every chest is worth
-     * opening. Chests already containing items (from random-fill or a
-     * loaded save) are left untouched.
-     */
-    private void fillEmptyChests(Map map) {
+    private void fillEmptyContainers(Map map) {
         GameObject[][] grid = map.getGrid();
         for (int x = 0; x < map.getWidth(); x++) {
             for (int y = 0; y < map.getHeight(); y++) {
                 if (grid[x][y] instanceof Chest chest && chest.getItems().isEmpty()) {
                     gameObjectFactory.fillChestRandomly(chest);
+                } else if (grid[x][y] instanceof SearchableLocation loc && loc.getItems().isEmpty()) {
+                    gameObjectFactory.fillSearchableRandomly(loc);
                 }
             }
         }

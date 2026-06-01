@@ -236,6 +236,6 @@ public final class GameConfig {
     public static final String[] ITEM_TYPES = {
             "potion", "food", "key", "gem", "sword", "bow",
             "armor", "ring", "scroll", "column", "sword_fancy", "sword_dark", "axe", "hammer", "staff", "dagger",
-            "spear", "magic_staff", "potion_blue", "potion_green", "ring_blue"
+            "spear", "magic_staff", "potion_blue", "potion_green", "ring_blue", "searchable"
     };
 }

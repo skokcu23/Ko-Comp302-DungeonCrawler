@@ -30,6 +30,8 @@ public class SaveDTOs {
 
         // Key-specific (null for non-keys).
         public String unlocks; // matches a chest's lockId
+        // Searchable-specific.
+        public boolean searched; // whether it's been searched (contents reuse `contents`)
     }
 
     public static class HeroDTO {

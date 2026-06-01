@@ -4,6 +4,7 @@ import domain.action.ActionContext;
 import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.Item;
+import domain.gameobjects.SearchableLocation;
 import domain.world.Map;
 import domain.world.World;
 
@@ -65,6 +66,15 @@ public class RemoveItemFromWorldEffect implements Effect {
                 }
             }
         }
+        // In findLocation, after the chest scan loop, add a searchable scan:
+        for (int x = 0; x < map.getWidth(); x++) {
+            for (int y = 0; y < map.getHeight(); y++) {
+                if (grid[x][y] instanceof SearchableLocation loc
+                        && loc.getItems().contains(item)) {
+                    return new SearchableItemLocation(loc, item);
+                }
+            }
+        }
         return null;
     }
 
@@ -84,6 +94,15 @@ public class RemoveItemFromWorldEffect implements Effect {
         @Override
         public void remove(World world) {
             chest.getItems().remove(item);
+        }
+    }
+
+    private record SearchableItemLocation(SearchableLocation loc, Item item) implements Location {
+        @Override
+        public void remove(World world) {
+            loc.getItems().remove(item);
+            // Searchable stays on the map even when emptied — it's a static
+            // wall feature, not a pickup. (Chests vanish; locations don't.)
         }
     }
 }

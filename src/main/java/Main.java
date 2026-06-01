@@ -3,6 +3,7 @@ import UI.managers.ScreenManager;
 import UI.managers.ScreenManager.ScreenType;
 import controller.*;
 import domain.gameobjects.ChestEventBus;
+import domain.gameobjects.SearchableEventBus;
 import factory.CharacterFactory;
 import factory.GameObjectFactory;
 import persistance.PersistenceManager;
@@ -30,9 +31,15 @@ public class Main {
                 new ChestDialog(parent, chest, gameManager).setVisible(true);
                 gameManager.resumeGame();
             });
+            SearchableEventBus.subscribe(location -> {
+                JFrame parent = screenManager.getFrame();
+                gameManager.pauseGame();
+                new SearchableDialog(parent, location, gameManager).setVisible(true);
+                gameManager.resumeGame();
+            });
             MainMenuScreen mainMenuScreen = new MainMenuScreen(screenManager, gameManager);
             LoadGameScreen loadGameScreen = new LoadGameScreen(screenManager, gameManager);
-            LoadMapScreen  loadMapScreen  = new LoadMapScreen(screenManager, gameManager);
+            LoadMapScreen loadMapScreen = new LoadMapScreen(screenManager, gameManager);
             DesignScreen designScreen = new DesignScreen(screenManager, gameManager);
 
             gameManager.setGameListener(gameScreen);
@@ -42,7 +49,7 @@ public class Main {
             screenManager.addScreen(ScreenManager.ScreenType.MAIN_MENU, mainMenuScreen);
             screenManager.addScreen(ScreenManager.ScreenType.GAME, gameScreen);
             screenManager.addScreen(ScreenManager.ScreenType.LOAD_GAME, loadGameScreen);
-            screenManager.addScreen(ScreenManager.ScreenType.LOAD_MAP,  loadMapScreen);
+            screenManager.addScreen(ScreenManager.ScreenType.LOAD_MAP, loadMapScreen);
             screenManager.addScreen(ScreenManager.ScreenType.GAME_OVER, gameOverScreen);
             screenManager.addScreen(ScreenManager.ScreenType.DESIGN, designScreen);
 
