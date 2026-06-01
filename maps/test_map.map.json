@@ -1,6 +1,6 @@
 {
   "width": 40,
-  "height": 32,
+  "height": 26,
   "objects": [
     {
       "name": "wall",
@@ -161,42 +161,6 @@
     {
       "name": "wall",
       "type": "wall",
-      "x": 0,
-      "y": 26
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 0,
-      "y": 27
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 0,
-      "y": 28
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 0,
-      "y": 29
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 0,
-      "y": 30
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 0,
-      "y": 31
-    },
-    {
-      "name": "wall",
-      "type": "wall",
       "x": 1,
       "y": 0
     },
@@ -213,18 +177,6 @@
       "y": 10
     },
     {
-      "name": "bow",
-      "type": "bow",
-      "x": 1,
-      "y": 26
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 1,
-      "y": 31
-    },
-    {
       "name": "wall",
       "type": "wall",
       "x": 2,
@@ -235,12 +187,6 @@
       "type": "crate",
       "x": 2,
       "y": 9
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 2,
-      "y": 31
     },
     {
       "name": "wall",
@@ -278,12 +224,6 @@
     {
       "name": "wall",
       "type": "wall",
-      "x": 3,
-      "y": 31
-    },
-    {
-      "name": "wall",
-      "type": "wall",
       "x": 4,
       "y": 0
     },
@@ -299,12 +239,6 @@
       "x": 4,
       "y": 21,
       "unlocks": "lock_2"
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 4,
-      "y": 31
     },
     {
       "name": "wall",
@@ -341,12 +275,6 @@
     {
       "name": "wall",
       "type": "wall",
-      "x": 5,
-      "y": 31
-    },
-    {
-      "name": "wall",
-      "type": "wall",
       "x": 6,
       "y": 0
     },
@@ -367,18 +295,6 @@
       "type": "wall",
       "x": 6,
       "y": 25
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 6,
-      "y": 26
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 6,
-      "y": 31
     },
     {
       "name": "wall",
@@ -427,12 +343,6 @@
       "type": "ring",
       "x": 7,
       "y": 25
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 7,
-      "y": 31
     },
     {
       "name": "wall",
@@ -499,18 +409,6 @@
     {
       "name": "wall",
       "type": "wall",
-      "x": 8,
-      "y": 26
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 8,
-      "y": 31
-    },
-    {
-      "name": "wall",
-      "type": "wall",
       "x": 9,
       "y": 0
     },
@@ -531,12 +429,6 @@
       "type": "wall",
       "x": 9,
       "y": 25
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 9,
-      "y": 31
     },
     {
       "name": "wall",
@@ -567,12 +459,6 @@
       "type": "wall",
       "x": 10,
       "y": 25
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 10,
-      "y": 31
     },
     {
       "name": "wall",
@@ -612,12 +498,6 @@
       "type": "wall",
       "x": 11,
       "y": 25
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 11,
-      "y": 31
     },
     {
       "name": "wall",
@@ -664,12 +544,6 @@
     {
       "name": "wall",
       "type": "wall",
-      "x": 12,
-      "y": 31
-    },
-    {
-      "name": "wall",
-      "type": "wall",
       "x": 13,
       "y": 0
     },
@@ -678,12 +552,6 @@
       "type": "wall",
       "x": 13,
       "y": 10
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 13,
-      "y": 31
     },
     {
       "name": "wall",
@@ -724,12 +592,6 @@
       "x": 14,
       "y": 16,
       "unlocks": "lock_5"
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 14,
-      "y": 31
     },
     {
       "name": "wall",
@@ -780,18 +642,6 @@
       "y": 10
     },
     {
-      "name": "ring",
-      "type": "ring",
-      "x": 15,
-      "y": 29
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 15,
-      "y": 31
-    },
-    {
       "name": "wall",
       "type": "wall",
       "x": 16,
@@ -802,18 +652,6 @@
       "type": "wall",
       "x": 16,
       "y": 4
-    },
-    {
-      "name": "candle",
-      "type": "candle",
-      "x": 16,
-      "y": 28
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 16,
-      "y": 31
     },
     {
       "name": "wall",
@@ -833,18 +671,6 @@
       "x": 17,
       "y": 11,
       "unlocks": "lock_1"
-    },
-    {
-      "name": "candle",
-      "type": "candle",
-      "x": 17,
-      "y": 28
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 17,
-      "y": 31
     },
     {
       "name": "wall",
@@ -867,12 +693,6 @@
     {
       "name": "wall",
       "type": "wall",
-      "x": 18,
-      "y": 31
-    },
-    {
-      "name": "wall",
-      "type": "wall",
       "x": 19,
       "y": 0
     },
@@ -881,12 +701,6 @@
       "type": "wall",
       "x": 19,
       "y": 4
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 19,
-      "y": 31
     },
     {
       "name": "wall",
@@ -950,27 +764,6 @@
       "unlocks": "lock_4"
     },
     {
-      "name": "chest",
-      "type": "chest",
-      "x": 20,
-      "y": 27,
-      "lockId": "lock_2",
-      "contents": [
-        {
-          "name": "scroll",
-          "type": "scroll",
-          "x": 0,
-          "y": 0
-        }
-      ]
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 20,
-      "y": 31
-    },
-    {
       "name": "wall",
       "type": "wall",
       "x": 21,
@@ -987,12 +780,6 @@
       "type": "wall",
       "x": 21,
       "y": 15
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 21,
-      "y": 31
     },
     {
       "name": "wall",
@@ -1025,18 +812,6 @@
       "y": 15
     },
     {
-      "name": "sword",
-      "type": "sword",
-      "x": 22,
-      "y": 26
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 22,
-      "y": 31
-    },
-    {
       "name": "wall",
       "type": "wall",
       "x": 23,
@@ -1063,12 +838,6 @@
     {
       "name": "wall",
       "type": "wall",
-      "x": 23,
-      "y": 31
-    },
-    {
-      "name": "wall",
-      "type": "wall",
       "x": 24,
       "y": 0
     },
@@ -1089,12 +858,6 @@
       "type": "wall",
       "x": 24,
       "y": 15
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 24,
-      "y": 31
     },
     {
       "name": "wall",
@@ -1135,18 +898,6 @@
       ]
     },
     {
-      "name": "sword",
-      "type": "sword",
-      "x": 25,
-      "y": 30
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 25,
-      "y": 31
-    },
-    {
       "name": "wall",
       "type": "wall",
       "x": 26,
@@ -1169,12 +920,6 @@
       "type": "column",
       "x": 26,
       "y": 25
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 26,
-      "y": 31
     },
     {
       "name": "wall",
@@ -1206,12 +951,6 @@
     {
       "name": "wall",
       "type": "wall",
-      "x": 27,
-      "y": 31
-    },
-    {
-      "name": "wall",
-      "type": "wall",
       "x": 28,
       "y": 0
     },
@@ -1230,26 +969,8 @@
     {
       "name": "wall",
       "type": "wall",
-      "x": 28,
-      "y": 31
-    },
-    {
-      "name": "wall",
-      "type": "wall",
       "x": 29,
       "y": 0
-    },
-    {
-      "name": "scroll",
-      "type": "scroll",
-      "x": 29,
-      "y": 30
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 29,
-      "y": 31
     },
     {
       "name": "wall",
@@ -1284,12 +1005,6 @@
     {
       "name": "wall",
       "type": "wall",
-      "x": 30,
-      "y": 31
-    },
-    {
-      "name": "wall",
-      "type": "wall",
       "x": 31,
       "y": 0
     },
@@ -1304,12 +1019,6 @@
       "type": "wall",
       "x": 31,
       "y": 21
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 31,
-      "y": 31
     },
     {
       "name": "wall",
@@ -1374,18 +1083,6 @@
     {
       "name": "wall",
       "type": "wall",
-      "x": 32,
-      "y": 26
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 32,
-      "y": 31
-    },
-    {
-      "name": "wall",
-      "type": "wall",
       "x": 33,
       "y": 0
     },
@@ -1418,12 +1115,6 @@
     {
       "name": "wall",
       "type": "wall",
-      "x": 33,
-      "y": 31
-    },
-    {
-      "name": "wall",
-      "type": "wall",
       "x": 34,
       "y": 0
     },
@@ -1432,12 +1123,6 @@
       "type": "wall",
       "x": 34,
       "y": 21
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 34,
-      "y": 31
     },
     {
       "name": "wall",
@@ -1467,29 +1152,10 @@
       "y": 21
     },
     {
-      "name": "key",
-      "type": "key",
-      "x": 35,
-      "y": 30,
-      "unlocks": "lock_1"
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 35,
-      "y": 31
-    },
-    {
       "name": "wall",
       "type": "wall",
       "x": 36,
       "y": 0
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 36,
-      "y": 31
     },
     {
       "name": "wall",
@@ -1502,12 +1168,6 @@
       "type": "armor",
       "x": 37,
       "y": 15
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 37,
-      "y": 31
     },
     {
       "name": "wall",
@@ -1547,12 +1207,6 @@
       "type": "sword",
       "x": 38,
       "y": 22
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 38,
-      "y": 31
     },
     {
       "name": "wall",
@@ -1713,38 +1367,242 @@
     {
       "name": "wall",
       "type": "wall",
-      "x": 39,
-      "y": 26
+      "x": 0,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 1,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 2,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 3,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 4,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 5,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 6,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 7,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 8,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 9,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 10,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 11,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 12,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 13,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 14,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 15,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 16,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 17,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 18,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 19,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 20,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 21,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 22,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 23,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 24,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 25,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 26,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 27,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 28,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 29,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 30,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 31,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 32,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 33,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 34,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 35,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 36,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 37,
+      "y": 25
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 38,
+      "y": 25
     },
     {
       "name": "wall",
       "type": "wall",
       "x": 39,
-      "y": 27
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 39,
-      "y": 28
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 39,
-      "y": 29
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 39,
-      "y": 30
-    },
-    {
-      "name": "wall",
-      "type": "wall",
-      "x": 39,
-      "y": 31
+      "y": 25
     }
   ]
 }

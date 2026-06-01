@@ -17,7 +17,7 @@ public final class GameConfig {
     // Map & Rendering
     // =====================================================================
     public static final int MAP_DEFAULT_WIDTH = 40;
-    public static final int MAP_DEFAULT_HEIGHT = 32;
+    public static final int MAP_DEFAULT_HEIGHT = 26;
     public static final int TILE_SIZE = 32; // pixels per tile
     public static final int MAP_PIXEL_WIDTH = MAP_DEFAULT_WIDTH * TILE_SIZE;
     public static final int MAP_PIXEL_HEIGHT = MAP_DEFAULT_HEIGHT * TILE_SIZE;
