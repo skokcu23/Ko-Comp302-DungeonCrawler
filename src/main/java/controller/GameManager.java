@@ -98,6 +98,12 @@ public class GameManager {
             return;
         }
 
+        if (playManager.isGameWon()) {
+            gameLoop.stop();
+            screenManager.showScreen(ScreenManager.ScreenType.GAME_WON);
+            return;
+        }
+
         if (listener != null) {
             GameState state = new GameState(
                     playManager.getCurrentMap(),

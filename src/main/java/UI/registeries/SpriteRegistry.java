@@ -61,6 +61,7 @@ public class SpriteRegistry {
     public static BufferedImage GEM;
     public static BufferedImage SCROLL;
     public static BufferedImage SCROLL_ALT;
+    public static BufferedImage FINISH_SCROLL;
 
     // Weapons
     public static BufferedImage SWORD;
@@ -141,6 +142,7 @@ public class SpriteRegistry {
         GEM = sheet.getSubimage(5 * TILE, 1 * TILE, TILE, TILE);
         SCROLL = sheet.getSubimage(5 * TILE, 3 * TILE, TILE, TILE);
         SCROLL_ALT = sheet.getSubimage(2 * TILE, 3 * TILE, TILE, TILE);
+        FINISH_SCROLL = sheet.getSubimage(1 * TILE, 3 * TILE, TILE, TILE);
     }
 
     private static void loadWeapons(BufferedImage sheet) {
@@ -276,6 +278,8 @@ public class SpriteRegistry {
                 return CHEST_CLOSED;
             case "searchable":
                 return SEARCHABLE_LOCATION;
+            case "finish_scroll":
+                return FINISH_SCROLL;
             default:
                 return null;
         }

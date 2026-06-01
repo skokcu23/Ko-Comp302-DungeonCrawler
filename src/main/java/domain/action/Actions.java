@@ -10,6 +10,7 @@ import domain.action.effects.EnsureInInventoryEffect;
 import domain.action.effects.EquipArmorEffect;
 import domain.action.effects.EquipRingEffect;
 import domain.action.effects.EquipWeaponEffect;
+import domain.action.effects.FinishGameEffect;
 import domain.action.effects.OpenChestEffect;
 import domain.action.effects.RemoveFromInventoryEffect;
 import domain.action.effects.RemoveItemFromAnywhereEffect;
@@ -18,6 +19,7 @@ import domain.action.effects.SearchEffect;
 import domain.action.effects.SpawnCloneEffect;
 import domain.action.effects.SpeedBoostEffect;
 import domain.action.effects.UnequipEffect;
+import domain.action.effects.FinishGameEffect;
 
 /**
  * Centralized constants for the standard action types. Each constant is
@@ -125,6 +127,12 @@ public final class Actions {
         public static final Action SEARCH = new CompositeAction(
                         "search",
                         List.of(new SearchEffect()));
+
+        public static final Action READ_FINISH_SCROLL = new CompositeAction(
+                        "read",
+                        List.of(
+                                        new FinishGameEffect(),
+                                        new RemoveFromInventoryEffect()));
 
         private Actions() {
         }

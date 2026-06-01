@@ -53,6 +53,10 @@ public class Main {
             screenManager.addScreen(ScreenManager.ScreenType.GAME_OVER, gameOverScreen);
             screenManager.addScreen(ScreenManager.ScreenType.DESIGN, designScreen);
 
+            GameWonScreen gameWonScreen = new GameWonScreen(screenManager);
+
+            screenManager.addScreen(ScreenManager.ScreenType.GAME_WON, gameWonScreen);
+
             screenManager.showScreen(ScreenType.MAIN_MENU);
             screenManager.launch();
         });

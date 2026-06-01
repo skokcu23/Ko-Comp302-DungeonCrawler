@@ -58,6 +58,7 @@ public class PlayManager implements World {
     }
 
     public void loadGame(Map map, Hero hero) {
+        gameWon = false;
         this.currentMap = map;
         this.hero = hero;
         this.enemies = new ArrayList<>();
@@ -66,6 +67,7 @@ public class PlayManager implements World {
     }
 
     public void startGame(String mapName) {
+        gameWon = false;
         Map loaded = persistenceManager.loadMap(mapName);
         startGameWithMap(loaded);
     }
@@ -305,5 +307,15 @@ public class PlayManager implements World {
         all.addAll(enemies);
         all.addAll(clones);
         return all;
+    }
+
+    private boolean gameWon = false;
+
+    public boolean isGameWon() {
+        return gameWon;
+    }
+
+    public void setGameWon(boolean gameWon) {
+        this.gameWon = gameWon;
     }
 }

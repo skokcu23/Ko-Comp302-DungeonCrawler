@@ -321,6 +321,17 @@ public class GameObjectFactory {
                 object = loc;
                 break;
             }
+            case "finish_scroll": {
+                Scroll scroll = new Scroll(type);
+                scroll.setName("Finish Game Scroll");
+
+                scroll.addAction(Actions.TAKE);
+                scroll.addAction(Actions.READ_FINISH_SCROLL);
+                scroll.addAction(Actions.DISCARD);
+
+                object = scroll;
+                break;
+            }
             default:
                 object = new GameObject();
                 break;

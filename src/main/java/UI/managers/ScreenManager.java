@@ -20,7 +20,8 @@ public class ScreenManager {
         LOAD_GAME,
         LOAD_MAP,
         DESIGN,
-        GAME_OVER
+        GAME_OVER,
+        GAME_WON
     }
 
     public ScreenManager() {
