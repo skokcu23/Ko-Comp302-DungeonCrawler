@@ -71,7 +71,9 @@ public class AttackEffect implements Effect {
             cooldownSec = GameConfig.UNARMED_COOLDOWN_SECONDS;
         }
 
-        hero.getStats().modifyBy(StatType.ENERGY, -GameConfig.ATTACK_ENERGY_COST);
+        int energy_cost = (hero.getEquippedWeapon() != null) ? -GameConfig.ATTACK_ENERGY_COST : 0;
+
+        hero.getStats().modifyBy(StatType.ENERGY, energy_cost);
         hero.getStatusContainer().add(new AttackCooldownStatus(cooldownSec));
         ctx.getWorld().spawnHitbox(hitbox);
     }
