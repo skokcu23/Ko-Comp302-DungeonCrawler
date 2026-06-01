@@ -2,3 +2,6 @@ target/
 .idea/
 saves/a.save.json
 saves/b.save.json
+docs/generate_report.py
+docs/Final_Integrated_Report.docx
+docs/~$nal_Integrated_Report.docx
