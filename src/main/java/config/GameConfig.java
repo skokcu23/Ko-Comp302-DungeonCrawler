@@ -61,6 +61,7 @@ public final class GameConfig {
     // Hero Combat — Attack pacing, energy, unarmed
     // =====================================================================
     public static final int ATTACK_ENERGY_COST = 3;
+    public static final int MAGIC_STAFF_MANA_COST = 15;
     // NOTE: was 5. Lowered so the player can sustain more swings before
     // needing food. Combined with energy drain on movement, 5 felt
     // punishingly restrictive.

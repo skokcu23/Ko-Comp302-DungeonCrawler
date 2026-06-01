@@ -464,13 +464,15 @@ public class GameRenderer {
         drawStatBar(g2, x + 10, 35, 175, 10,
                 stats.getHp(), GameConfig.HERO_STARTING_HP,
                 new Color(200, 50, 50), new Color(50, 180, 50), "HP");
-        drawStatBar(g2, x + 10, 55, 175, 10,
+        drawStatBar(g2, x + 10, 52, 175, 10,
                 stats.getEnergy(), GameConfig.HERO_STARTING_ENERGY,
-                new Color(60, 60, 60), new Color(60, 180, 220), "EN");
+                new Color(60, 60, 60), new Color(220, 190, 30), "EN");
+        drawStatBar(g2, x + 10, 69, 175, 10,
+                stats.getMana(), GameConfig.HERO_STARTING_MANA,
+                new Color(30, 30, 80), new Color(60, 100, 255), "MP");
 
         g2.setFont(new Font("Monospaced", Font.PLAIN, 11));
         g2.setColor(Color.LIGHT_GRAY);
-        g2.drawString("MANA:   " + stats.getMana(), x + 10, 75);
         g2.drawString("STR:    " + stats.getStr(), x + 10, 90);
         g2.drawString("DEF:    " + stats.getDef(), x + 10, 105);
     }

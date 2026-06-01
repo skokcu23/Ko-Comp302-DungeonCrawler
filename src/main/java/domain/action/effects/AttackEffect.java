@@ -2,7 +2,6 @@ package domain.action.effects;
 
 import config.GameConfig;
 import domain.action.ActionContext;
-import domain.character.Character;
 import domain.character.Hero;
 import domain.character.StatType;
 import domain.combat.Hitbox;
@@ -41,18 +40,21 @@ public class AttackEffect implements Effect {
 
     @Override
     public boolean canApply(ActionContext ctx) {
-        if (!(ctx.getSource() instanceof Hero))
+        if (!(ctx.getSource() instanceof Hero hero))
             return false;
         if (!ctx.hasClickPosition())
             return false;
-
-        Character source = ctx.getSource();
-        if (source.getStatusContainer().hasStatus(AttackCooldownStatus.class))
-            return false;
-        if (source.getStats().getEnergy() < GameConfig.ATTACK_ENERGY_COST)
+        if (hero.getStatusContainer().hasStatus(AttackCooldownStatus.class))
             return false;
 
-        return true;
+        Weapon equipped = hero.getEquippedWeapon();
+        if (isMagicStaff(equipped)) {
+            return hero.getStats().getMana() >= GameConfig.MAGIC_STAFF_MANA_COST;
+        }
+        if (equipped != null) {
+            return hero.getStats().getEnergy() >= GameConfig.ATTACK_ENERGY_COST;
+        }
+        return true; // unarmed costs nothing
     }
 
     @Override
@@ -66,16 +68,22 @@ public class AttackEffect implements Effect {
         if (equipped != null) {
             hitbox = equipped.createAttackHitbox(hero, ctx.getClickX(), ctx.getClickY());
             cooldownSec = equipped.getCooldownSeconds();
+            if (isMagicStaff(equipped)) {
+                hero.getStats().modifyBy(StatType.MANA, -GameConfig.MAGIC_STAFF_MANA_COST);
+            } else {
+                hero.getStats().modifyBy(StatType.ENERGY, -GameConfig.ATTACK_ENERGY_COST);
+            }
         } else {
             hitbox = createUnarmedHitbox(hero, ctx.getClickX(), ctx.getClickY());
             cooldownSec = GameConfig.UNARMED_COOLDOWN_SECONDS;
         }
 
-        int energy_cost = (hero.getEquippedWeapon() != null) ? -GameConfig.ATTACK_ENERGY_COST : 0;
-
-        hero.getStats().modifyBy(StatType.ENERGY, energy_cost);
         hero.getStatusContainer().add(new AttackCooldownStatus(cooldownSec));
         ctx.getWorld().spawnHitbox(hitbox);
+    }
+
+    private boolean isMagicStaff(Weapon weapon) {
+        return weapon != null && "magic_staff".equals(weapon.getType());
     }
 
     /**
