@@ -42,6 +42,10 @@ public class MainMenuScreen extends JPanel implements Screen {
         buttons.add(menuButton("New Game", () -> startNewGame()));
         buttons.add(Box.createVerticalStrut(15));
 
+        buttons.add(menuButton("Play Map",
+                () -> screenManager.showScreen(ScreenManager.ScreenType.LOAD_MAP)));
+        buttons.add(Box.createVerticalStrut(15));
+
         buttons.add(menuButton("Design",
                 () -> screenManager.showScreen(ScreenManager.ScreenType.DESIGN)));
         buttons.add(Box.createVerticalStrut(15));
