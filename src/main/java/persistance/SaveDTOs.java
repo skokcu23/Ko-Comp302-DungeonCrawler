@@ -50,5 +50,7 @@ public class SaveDTOs {
     public static class InventoryItemDTO {
         public String name;
         public String type;
+        /** True if this item was equipped (weapon, armor, or ring) when saved. */
+        public boolean equipped;
     }
 }

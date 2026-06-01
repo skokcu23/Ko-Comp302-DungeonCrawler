@@ -18,6 +18,7 @@ public class ScreenManager {
         MAIN_MENU,
         GAME,
         LOAD_GAME,
+        LOAD_MAP,
         DESIGN,
         GAME_OVER
     }

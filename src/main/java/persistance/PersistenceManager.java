@@ -5,11 +5,14 @@ import com.google.gson.GsonBuilder;
 
 import domain.character.Hero;
 import domain.character.Stats;
+import domain.gameobjects.Armor;
 import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.Inventory;
 import domain.gameobjects.Item;
 import domain.gameobjects.Key;
+import domain.gameobjects.Ring;
+import domain.gameobjects.Weapon;
 import domain.world.Map;
 import factory.GameObjectFactory;
 import persistance.SaveDTOs.*;
@@ -317,6 +320,9 @@ public class PersistenceManager {
             InventoryItemDTO iDTO = new InventoryItemDTO();
             iDTO.name = item.getName();
             iDTO.type = item.getType();
+            iDTO.equipped = (item == hero.getEquippedWeapon())
+                         || (item == hero.getEquippedArmor())
+                         || (item == hero.getEquippedRing());
             dto.inventory.add(iDTO);
         }
 
@@ -349,10 +355,18 @@ public class PersistenceManager {
         if (dto.inventory != null) {
             for (InventoryItemDTO iDTO : dto.inventory) {
                 GameObject obj = gameObjectFactory.createObject(iDTO.type);
-                if (obj instanceof Item item) {
-                    if (iDTO.name != null)
-                        item.setName(iDTO.name);
-                    hero.getInventory().addItem(item);
+                if (!(obj instanceof Item item)) {
+                    System.err.println("PersistenceManager: unknown item type '" + iDTO.type + "' — skipped on load");
+                    continue;
+                }
+                if (iDTO.name != null)
+                    item.setName(iDTO.name);
+                hero.getInventory().addItem(item);
+                // Restore equipped state
+                if (iDTO.equipped) {
+                    if (item instanceof Weapon w)      hero.setEquippedWeapon(w);
+                    else if (item instanceof Armor a)  hero.setEquippedArmor(a);
+                    else if (item instanceof Ring r)   hero.setEquippedRing(r);
                 }
             }
         }

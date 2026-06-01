@@ -1,0 +1,874 @@
+{
+  "width": 40,
+  "height": 26,
+  "objects": [
+    {
+      "name": "ring",
+      "type": "ring",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 0,
+      "y": 13,
+      "lockId": "lock_18",
+      "contents": [
+        {
+          "name": "potion_green",
+          "type": "potion_green",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "magic_staff",
+      "type": "magic_staff",
+      "x": 1,
+      "y": 11
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 1,
+      "y": 16,
+      "lockId": "lock_15",
+      "contents": [
+        {
+          "name": "sword_dark",
+          "type": "sword_dark",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 2,
+      "y": 23,
+      "contents": [
+        {
+          "name": "scroll",
+          "type": "scroll",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 2,
+      "y": 25,
+      "unlocks": "lock_19"
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 3,
+      "y": 8,
+      "unlocks": "lock_13"
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 3,
+      "y": 19,
+      "lockId": "lock_11",
+      "contents": [
+        {
+          "name": "spear",
+          "type": "spear",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 3,
+      "y": 23,
+      "unlocks": "lock_7"
+    },
+    {
+      "name": "potion",
+      "type": "potion",
+      "x": 4,
+      "y": 19
+    },
+    {
+      "name": "column",
+      "type": "column",
+      "x": 4,
+      "y": 20
+    },
+    {
+      "name": "potion",
+      "type": "potion",
+      "x": 4,
+      "y": 22
+    },
+    {
+      "name": "potion_blue",
+      "type": "potion_blue",
+      "x": 5,
+      "y": 1
+    },
+    {
+      "name": "sword_fancy",
+      "type": "sword_fancy",
+      "x": 5,
+      "y": 4
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 5,
+      "y": 25,
+      "lockId": "lock_2",
+      "contents": [
+        {
+          "name": "potion_green",
+          "type": "potion_green",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 6,
+      "y": 2,
+      "lockId": "lock_12",
+      "contents": [
+        {
+          "name": "staff",
+          "type": "staff",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 6,
+      "y": 6,
+      "lockId": "lock_19",
+      "contents": [
+        {
+          "name": "axe",
+          "type": "axe",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 6,
+      "y": 11,
+      "lockId": "lock_4",
+      "contents": [
+        {
+          "name": "magic_staff",
+          "type": "magic_staff",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "ring",
+      "type": "ring",
+      "x": 6,
+      "y": 17
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 6,
+      "y": 23,
+      "unlocks": "lock_2"
+    },
+    {
+      "name": "food",
+      "type": "food",
+      "x": 7,
+      "y": 10
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 8,
+      "y": 8,
+      "unlocks": "lock_4"
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 8,
+      "y": 9,
+      "lockId": "lock_5",
+      "contents": [
+        {
+          "name": "food",
+          "type": "food",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 8,
+      "y": 21,
+      "unlocks": "lock_3"
+    },
+    {
+      "name": "axe",
+      "type": "axe",
+      "x": 9,
+      "y": 0
+    },
+    {
+      "name": "axe",
+      "type": "axe",
+      "x": 9,
+      "y": 19
+    },
+    {
+      "name": "food",
+      "type": "food",
+      "x": 10,
+      "y": 19
+    },
+    {
+      "name": "bow",
+      "type": "bow",
+      "x": 10,
+      "y": 24
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 11,
+      "y": 10,
+      "unlocks": "lock_15"
+    },
+    {
+      "name": "armor",
+      "type": "armor",
+      "x": 11,
+      "y": 12
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 11,
+      "y": 15,
+      "unlocks": "lock_12"
+    },
+    {
+      "name": "ring",
+      "type": "ring",
+      "x": 11,
+      "y": 16
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 11,
+      "y": 18,
+      "unlocks": "lock_8"
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 11,
+      "y": 20,
+      "lockId": "lock_16",
+      "contents": [
+        {
+          "name": "key",
+          "type": "key",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "sword_fancy",
+      "type": "sword_fancy",
+      "x": 12,
+      "y": 13
+    },
+    {
+      "name": "column",
+      "type": "column",
+      "x": 13,
+      "y": 3
+    },
+    {
+      "name": "sword_dark",
+      "type": "sword_dark",
+      "x": 13,
+      "y": 4
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 13,
+      "y": 22,
+      "contents": [
+        {
+          "name": "ring_blue",
+          "type": "ring_blue",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "sword_fancy",
+      "type": "sword_fancy",
+      "x": 13,
+      "y": 25
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 14,
+      "y": 5,
+      "unlocks": "lock_22"
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 14,
+      "y": 13,
+      "unlocks": "lock_10"
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 16,
+      "y": 19,
+      "unlocks": "lock_11"
+    },
+    {
+      "name": "staff",
+      "type": "staff",
+      "x": 17,
+      "y": 10
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 17,
+      "y": 17,
+      "unlocks": "lock_5"
+    },
+    {
+      "name": "bow",
+      "type": "bow",
+      "x": 17,
+      "y": 20
+    },
+    {
+      "name": "dagger",
+      "type": "dagger",
+      "x": 19,
+      "y": 1
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 19,
+      "y": 7,
+      "unlocks": "lock_23"
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 19,
+      "y": 12,
+      "lockId": "lock_22",
+      "contents": [
+        {
+          "name": "hammer",
+          "type": "hammer",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "sword",
+      "type": "sword",
+      "x": 20,
+      "y": 3
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 20,
+      "y": 8,
+      "contents": [
+        {
+          "name": "potion_blue",
+          "type": "potion_blue",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "scroll",
+      "type": "scroll",
+      "x": 20,
+      "y": 12
+    },
+    {
+      "name": "ring_blue",
+      "type": "ring_blue",
+      "x": 21,
+      "y": 1
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 21,
+      "y": 11,
+      "lockId": "lock_6",
+      "contents": [
+        {
+          "name": "spear",
+          "type": "spear",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "column",
+      "type": "column",
+      "x": 22,
+      "y": 3
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 22,
+      "y": 11,
+      "unlocks": "lock_17"
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 22,
+      "y": 13,
+      "contents": [
+        {
+          "name": "sword",
+          "type": "sword",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 22,
+      "y": 20,
+      "lockId": "lock_21",
+      "contents": [
+        {
+          "name": "gem",
+          "type": "gem",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 23,
+      "y": 1,
+      "lockId": "lock_3",
+      "contents": [
+        {
+          "name": "food",
+          "type": "food",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "axe",
+      "type": "axe",
+      "x": 23,
+      "y": 9
+    },
+    {
+      "name": "food",
+      "type": "food",
+      "x": 24,
+      "y": 9
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 25,
+      "y": 1,
+      "lockId": "lock_17",
+      "contents": [
+        {
+          "name": "scroll",
+          "type": "scroll",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "name": "sword_dark",
+          "type": "sword_dark",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "column",
+      "type": "column",
+      "x": 25,
+      "y": 11
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 25,
+      "y": 20,
+      "unlocks": "lock_18"
+    },
+    {
+      "name": "food",
+      "type": "food",
+      "x": 26,
+      "y": 3
+    },
+    {
+      "name": "sword_fancy",
+      "type": "sword_fancy",
+      "x": 26,
+      "y": 12
+    },
+    {
+      "name": "sword",
+      "type": "sword",
+      "x": 26,
+      "y": 13
+    },
+    {
+      "name": "staff",
+      "type": "staff",
+      "x": 26,
+      "y": 16
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 27,
+      "y": 10,
+      "unlocks": "lock_9"
+    },
+    {
+      "name": "food",
+      "type": "food",
+      "x": 27,
+      "y": 12
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 28,
+      "y": 4,
+      "lockId": "lock_8",
+      "contents": [
+        {
+          "name": "food",
+          "type": "food",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "name": "sword_dark",
+          "type": "sword_dark",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "name": "potion_green",
+          "type": "potion_green",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "name": "potion",
+          "type": "potion",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 28,
+      "y": 12,
+      "lockId": "lock_9",
+      "contents": [
+        {
+          "name": "sword_dark",
+          "type": "sword_dark",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "hammer",
+      "type": "hammer",
+      "x": 29,
+      "y": 12
+    },
+    {
+      "name": "hammer",
+      "type": "hammer",
+      "x": 29,
+      "y": 17
+    },
+    {
+      "name": "ring",
+      "type": "ring",
+      "x": 29,
+      "y": 25
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 30,
+      "y": 0,
+      "lockId": "lock_20",
+      "contents": [
+        {
+          "name": "armor",
+          "type": "armor",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "name": "sword",
+          "type": "sword",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "name": "potion",
+          "type": "potion",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "potion_blue",
+      "type": "potion_blue",
+      "x": 30,
+      "y": 9
+    },
+    {
+      "name": "sword_fancy",
+      "type": "sword_fancy",
+      "x": 30,
+      "y": 11
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 30,
+      "y": 15,
+      "lockId": "lock_10",
+      "contents": [
+        {
+          "name": "potion_blue",
+          "type": "potion_blue",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 30,
+      "y": 24,
+      "unlocks": "lock_6"
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 31,
+      "y": 0,
+      "lockId": "lock_7",
+      "contents": [
+        {
+          "name": "spear",
+          "type": "spear",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "food",
+      "type": "food",
+      "x": 31,
+      "y": 2
+    },
+    {
+      "name": "sword_fancy",
+      "type": "sword_fancy",
+      "x": 33,
+      "y": 23
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 33,
+      "y": 25,
+      "unlocks": "lock_1"
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 34,
+      "y": 0,
+      "lockId": "lock_13",
+      "contents": [
+        {
+          "name": "bow",
+          "type": "bow",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "gem",
+      "type": "gem",
+      "x": 34,
+      "y": 24
+    },
+    {
+      "name": "food",
+      "type": "food",
+      "x": 35,
+      "y": 15
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 35,
+      "y": 19,
+      "unlocks": "lock_20"
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 35,
+      "y": 20,
+      "unlocks": "lock_14"
+    },
+    {
+      "name": "hammer",
+      "type": "hammer",
+      "x": 36,
+      "y": 0
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 37,
+      "y": 0,
+      "unlocks": "lock_16"
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 37,
+      "y": 7,
+      "unlocks": "lock_21"
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 37,
+      "y": 11,
+      "lockId": "lock_23",
+      "contents": [
+        {
+          "name": "staff",
+          "type": "staff",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 38,
+      "y": 7,
+      "lockId": "lock_14",
+      "contents": [
+        {
+          "name": "armor",
+          "type": "armor",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "name": "ring",
+      "type": "ring",
+      "x": 39,
+      "y": 12
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 39,
+      "y": 24,
+      "lockId": "lock_1",
+      "contents": [
+        {
+          "name": "magic_staff",
+          "type": "magic_staff",
+          "x": 0,
+          "y": 0
+        }
+      ]
+    }
+  ]
+}
