@@ -142,7 +142,7 @@ public class SpriteRegistry {
         GEM = sheet.getSubimage(5 * TILE, 1 * TILE, TILE, TILE);
         SCROLL = sheet.getSubimage(5 * TILE, 3 * TILE, TILE, TILE);
         SCROLL_ALT = sheet.getSubimage(2 * TILE, 3 * TILE, TILE, TILE);
-        FINISH_SCROLL = sheet.getSubimage(1 * TILE, 3 * TILE, TILE, TILE);
+        FINISH_SCROLL = sheet.getSubimage(2 * TILE, 3 * TILE, TILE, TILE);
     }
 
     private static void loadWeapons(BufferedImage sheet) {

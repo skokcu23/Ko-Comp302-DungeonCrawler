@@ -47,7 +47,7 @@ public class DesignScreen extends JPanel implements Screen {
 
     /** The brush types available in the palette. Order is display order. */
     private static final String[] PALETTE_TYPES = {
-            "wall", "column", "candle", "crate", "chest", "searchable",
+            "wall", "column", "candle", "crate", "chest", "searchable", "finish_scroll",
             "potion", "food", "key", "gem", "sword", "bow",
             "armor", "ring", "scroll", "column", "sword_fancy", "sword_dark", "axe", "hammer", "staff", "dagger",
             "spear", "magic_staff", "potion_blue", "potion_green", "ring_blue"

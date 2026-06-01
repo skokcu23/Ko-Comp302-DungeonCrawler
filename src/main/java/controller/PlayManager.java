@@ -2,6 +2,7 @@ package controller;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 
 import config.GameConfig;
@@ -15,6 +16,7 @@ import domain.combat.Hitbox;
 import domain.gameobjects.Chest;
 import domain.gameobjects.GameObject;
 import domain.gameobjects.Item;
+import domain.gameobjects.Scroll;
 import domain.gameobjects.SearchableLocation;
 import domain.world.Map;
 import domain.world.World;
@@ -83,6 +85,7 @@ public class PlayManager implements World {
     public void startGameWithMap(Map map) {
         reset();
         fillEmptyContainers(map); // ensure no chest is a dud
+        ensureFinishScrollExists(map);
         List<Character> characters = characterFactory.initializeCharacters();
         this.currentMap = map;
         currentMap.placeCharacter(characters);
@@ -317,5 +320,42 @@ public class PlayManager implements World {
 
     public void setGameWon(boolean gameWon) {
         this.gameWon = gameWon;
+    }
+
+    private void ensureFinishScrollExists(Map map) {
+
+        List<Chest> chests = new ArrayList<>();
+
+        GameObject[][] grid = map.getGrid();
+
+        for (int x = 0; x < map.getWidth(); x++) {
+            for (int y = 0; y < map.getHeight(); y++) {
+
+                if (grid[x][y] instanceof Chest chest) {
+                    chests.add(chest);
+
+                    for (Item item : chest.getItems()) {
+                        if (item instanceof Scroll scroll &&
+                                "finish_scroll".equals(scroll.getType())) {
+                            return; // already exists
+                        }
+                    }
+                }
+            }
+        }
+
+        if (chests.isEmpty()) {
+            return;
+        }
+
+        Random random = new Random();
+
+        Chest selectedChest = chests.get(random.nextInt(chests.size()));
+
+        Scroll finishScroll = (Scroll) gameObjectFactory.createObject("finish_scroll");
+
+        selectedChest.getItems().add(finishScroll);
+
+        System.out.println("Placed finish scroll in chest at (" + selectedChest.getTileX() + "," + selectedChest.getTileY() + ")");
     }
 }
