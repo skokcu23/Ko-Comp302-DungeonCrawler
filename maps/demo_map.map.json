@@ -1,0 +1,1789 @@
+{
+  "width": 40,
+  "height": 26,
+  "objects": [
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 1,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 2,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 3,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 4,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 5,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 6,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 7,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 8,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 9,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 11,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 12,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 13,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 14,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 15,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 16,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 17,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 18,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 19,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 20,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 21,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 22,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 23,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 24,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 0,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 1,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "ring",
+      "type": "ring",
+      "x": 1,
+      "y": 3,
+      "searched": false
+    },
+    {
+      "name": "food",
+      "type": "food",
+      "x": 1,
+      "y": 4,
+      "searched": false
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 1,
+      "y": 8,
+      "searched": false
+    },
+    {
+      "name": "crate",
+      "type": "crate",
+      "x": 1,
+      "y": 9,
+      "searched": false
+    },
+    {
+      "name": "crate",
+      "type": "crate",
+      "x": 1,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "spear",
+      "type": "spear",
+      "x": 1,
+      "y": 12,
+      "searched": false
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 1,
+      "y": 24,
+      "lockId": "lock_4",
+      "contents": [
+        {
+          "name": "axe",
+          "type": "axe",
+          "x": 0,
+          "y": 0,
+          "searched": false
+        },
+        {
+          "name": "potion",
+          "type": "potion",
+          "x": 0,
+          "y": 0,
+          "searched": false
+        }
+      ],
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 1,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 2,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "crate",
+      "type": "crate",
+      "x": 2,
+      "y": 9,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 2,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 3,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 3,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 4,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 4,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "scroll",
+      "type": "scroll",
+      "x": 4,
+      "y": 24,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 4,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 5,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 5,
+      "y": 8,
+      "lockId": "lock_3",
+      "contents": [
+        {
+          "name": "armor",
+          "type": "armor",
+          "x": 0,
+          "y": 0,
+          "searched": false
+        }
+      ],
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 5,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "sword_dark",
+      "type": "sword_dark",
+      "x": 5,
+      "y": 16,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 5,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 6,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 6,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 6,
+      "y": 20,
+      "lockId": "lock_1",
+      "contents": [
+        {
+          "name": "potion",
+          "type": "potion",
+          "x": 0,
+          "y": 0,
+          "searched": false
+        }
+      ],
+      "searched": false
+    },
+    {
+      "name": "food",
+      "type": "food",
+      "x": 6,
+      "y": 23,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 6,
+      "y": 24,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 6,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 7,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 7,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 7,
+      "y": 21,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 7,
+      "y": 22,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 7,
+      "y": 23,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 7,
+      "y": 24,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 7,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 8,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "magic_staff",
+      "type": "magic_staff",
+      "x": 8,
+      "y": 7,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 8,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 8,
+      "y": 19,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 8,
+      "y": 21,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 8,
+      "y": 22,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 8,
+      "y": 23,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 8,
+      "y": 24,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 8,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 9,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "potion",
+      "type": "potion",
+      "x": 9,
+      "y": 6,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 9,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 9,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 10,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 10,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "sword_fancy",
+      "type": "sword_fancy",
+      "x": 10,
+      "y": 23,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 10,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 11,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 11,
+      "y": 9,
+      "unlocks": "lock_3",
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 11,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 11,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 12,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 12,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "candle",
+      "type": "candle",
+      "x": 12,
+      "y": 15,
+      "searched": false
+    },
+    {
+      "name": "candle",
+      "type": "candle",
+      "x": 12,
+      "y": 16,
+      "searched": false
+    },
+    {
+      "name": "candle",
+      "type": "candle",
+      "x": 12,
+      "y": 17,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 12,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 13,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 13,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 13,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 14,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 14,
+      "y": 5,
+      "unlocks": "lock_5",
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 14,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "dagger",
+      "type": "dagger",
+      "x": 14,
+      "y": 17,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 14,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 15,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 15,
+      "y": 4,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 15,
+      "y": 5,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 15,
+      "y": 6,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 15,
+      "y": 7,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 15,
+      "y": 8,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 15,
+      "y": 9,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 15,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 15,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 16,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 16,
+      "y": 4,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 16,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 17,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 17,
+      "y": 4,
+      "searched": false
+    },
+    {
+      "name": "armor",
+      "type": "armor",
+      "x": 17,
+      "y": 5,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 17,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 18,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 18,
+      "y": 4,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 18,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 19,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 19,
+      "y": 4,
+      "searched": false
+    },
+    {
+      "name": "potion_green",
+      "type": "potion_green",
+      "x": 19,
+      "y": 19,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 19,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 20,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 20,
+      "y": 4,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 20,
+      "y": 15,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 20,
+      "y": 16,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 20,
+      "y": 17,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 20,
+      "y": 18,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 20,
+      "y": 19,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 20,
+      "y": 20,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 20,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 21,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 21,
+      "y": 4,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 21,
+      "y": 15,
+      "searched": false
+    },
+    {
+      "name": "candle",
+      "type": "candle",
+      "x": 21,
+      "y": 20,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 21,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 22,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 22,
+      "y": 11,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 22,
+      "y": 12,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 22,
+      "y": 13,
+      "searched": false
+    },
+    {
+      "name": "dagger",
+      "type": "dagger",
+      "x": 22,
+      "y": 14,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 22,
+      "y": 15,
+      "searched": false
+    },
+    {
+      "name": "candle",
+      "type": "candle",
+      "x": 22,
+      "y": 20,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 22,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 23,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 23,
+      "y": 6,
+      "lockId": "lock_5",
+      "contents": [
+        {
+          "name": "scroll",
+          "type": "scroll",
+          "x": 0,
+          "y": 0,
+          "searched": false
+        },
+        {
+          "name": "hammer",
+          "type": "hammer",
+          "x": 0,
+          "y": 0,
+          "searched": false
+        }
+      ],
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 23,
+      "y": 13,
+      "searched": false
+    },
+    {
+      "name": "Searchable Location",
+      "type": "searchable",
+      "x": 23,
+      "y": 14,
+      "contents": [],
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 23,
+      "y": 15,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 23,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 24,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "sword_fancy",
+      "type": "sword_fancy",
+      "x": 24,
+      "y": 4,
+      "searched": false
+    },
+    {
+      "name": "potion_green",
+      "type": "potion_green",
+      "x": 24,
+      "y": 11,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 24,
+      "y": 13,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 24,
+      "y": 14,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 24,
+      "y": 15,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 24,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 25,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "column",
+      "type": "column",
+      "x": 25,
+      "y": 24,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 25,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 26,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 26,
+      "y": 12,
+      "lockId": "lock_6",
+      "contents": [
+        {
+          "name": "sword_fancy",
+          "type": "sword_fancy",
+          "x": 0,
+          "y": 0,
+          "searched": false
+        }
+      ],
+      "searched": false
+    },
+    {
+      "name": "column",
+      "type": "column",
+      "x": 26,
+      "y": 24,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 26,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 27,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 27,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 28,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "chest",
+      "type": "chest",
+      "x": 28,
+      "y": 2,
+      "lockId": "lock_2",
+      "contents": [
+        {
+          "name": "key",
+          "type": "key",
+          "x": 0,
+          "y": 0,
+          "searched": false
+        }
+      ],
+      "searched": false
+    },
+    {
+      "name": "food",
+      "type": "food",
+      "x": 28,
+      "y": 19,
+      "searched": false
+    },
+    {
+      "name": "hammer",
+      "type": "hammer",
+      "x": 28,
+      "y": 23,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 28,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 29,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "food",
+      "type": "food",
+      "x": 29,
+      "y": 2,
+      "searched": false
+    },
+    {
+      "name": "dagger",
+      "type": "dagger",
+      "x": 29,
+      "y": 19,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 29,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 30,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 30,
+      "y": 17,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 30,
+      "y": 18,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 30,
+      "y": 19,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 30,
+      "y": 21,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 30,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 31,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "axe",
+      "type": "axe",
+      "x": 31,
+      "y": 7,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 31,
+      "y": 17,
+      "searched": false
+    },
+    {
+      "name": "Searchable Location",
+      "type": "searchable",
+      "x": 31,
+      "y": 18,
+      "contents": [],
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 31,
+      "y": 21,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 31,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 32,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 32,
+      "y": 17,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 32,
+      "y": 18,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 32,
+      "y": 19,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 32,
+      "y": 20,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 32,
+      "y": 21,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 32,
+      "y": 22,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 32,
+      "y": 23,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 32,
+      "y": 24,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 32,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 33,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "potion_blue",
+      "type": "potion_blue",
+      "x": 33,
+      "y": 4,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 33,
+      "y": 17,
+      "searched": false
+    },
+    {
+      "name": "sword_fancy",
+      "type": "sword_fancy",
+      "x": 33,
+      "y": 19,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 33,
+      "y": 21,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 33,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 34,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 34,
+      "y": 21,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 34,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 35,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 35,
+      "y": 15,
+      "unlocks": "lock_2",
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 35,
+      "y": 21,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 35,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 36,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 36,
+      "y": 2,
+      "unlocks": "lock_4",
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 36,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 37,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 37,
+      "y": 16,
+      "unlocks": "lock_6",
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 37,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 38,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "key",
+      "type": "key",
+      "x": 38,
+      "y": 2,
+      "unlocks": "lock_1",
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 38,
+      "y": 25,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 0,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 1,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 2,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 3,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 4,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 5,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 6,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 7,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 8,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 9,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 10,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 11,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 12,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 13,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 14,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 15,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 16,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 17,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 18,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 19,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 20,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 21,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 22,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 23,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 24,
+      "searched": false
+    },
+    {
+      "name": "wall",
+      "type": "wall",
+      "x": 39,
+      "y": 25,
+      "searched": false
+    }
+  ]
+}
