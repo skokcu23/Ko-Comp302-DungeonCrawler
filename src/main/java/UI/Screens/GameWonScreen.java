@@ -19,7 +19,7 @@ public class GameWonScreen extends JPanel implements Screen {
 
         JLabel title = new JLabel("YOU WON!");
         title.setFont(new Font("Monospaced", Font.BOLD, 48));
-        title.setForeground(new Color(200, 50, 50));
+        title.setForeground(new Color(50, 200, 50));
 
         JButton menuBtn = new JButton("MAIN MENU");
         menuBtn.setFont(new Font("Monospaced", Font.BOLD, 16));
