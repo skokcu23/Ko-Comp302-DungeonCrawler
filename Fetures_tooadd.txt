@@ -1,3 +1,0 @@
-2-Chests should be filled 
-3- keys should be consumed after opening Chests
-4- Chest need locking logic, there is no chest locked currently
